@@ -1,0 +1,35 @@
+# --- secrets (never) ---
+.env
+.env.*
+*.key
+*.pem
+
+# --- heavy / transient outputs (they live on the cluster or a release, not in git) ---
+artifacts/review/
+*.mp4
+*.gif
+*.safetensors
+*.bin
+*.pt
+*.parquet
+checkpoints/
+frames/
+.cache/
+
+# --- cluster-side job log written by the guard (per clone) ---
+jobs/submissions.log
+
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+
+# --- os / editor ---
+.DS_Store
+.idea/
+.vscode/
+*.swp

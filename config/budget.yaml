@@ -1,0 +1,13 @@
+# Budget guard (enforced by scripts/sbatch_guard.sh on EVERY submission; never call sbatch directly).
+# Discovery bills SUs per MINUTE of reserved resources: CPU 1, 4 GB memory 1, A100/A40/L40S GPU 8,
+# V100/P100 GPU 4 (a full A100 node = 144 SU/min = 8,640 SU/hour). The guard counts used SUs (sacct) +
+# the remaining reservation of every queued/running job + the new job at its full time limit
+# (x its array tasks; a whole node for --exclusive).
+max_project_sus: 250000        # hard cap for THIS project (< 1% of the 30M-SU class allocation; the account is shared)
+max_concurrent_jobs: 8         # running + pending; every array task counts as a job
+max_gpu_nodes_per_job: 2
+max_job_hours: 47.5            # gpu/main partitions allow 48 h; leave room to checkpoint
+warn_at_fraction: 0.7
+project_start_date: "2026-11-14"   # sacct counts this project's jobs from this date
+account: "anakano_429"
+job_name_prefix: "carved-light-"        # "this project's jobs" = jobs named like this; the guard refuses other names

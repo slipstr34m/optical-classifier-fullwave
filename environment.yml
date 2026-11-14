@@ -1,0 +1,18 @@
+# One environment file, two environments:
+#   laptop:  export MAMBA_ROOT_PREFIX=~/micromamba    (in ~/.zshrc: EVERY micromamba call needs it, not just create)
+#            micromamba create -y -n carved-light-dev -f environment.yml && micromamba run -n carved-light-dev pytest -q
+#   cluster: scripts/remote.sh 'scripts/sbatch_guard.sh jobs/build_cpu_env.sbatch'   (-> $KIT_CLUSTER_CPU_ENV)
+# Pin exact versions the day they work and record them in CHANGELOG.md ("Pins").
+name: carved-light-dev
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - pytest
+      - pyyaml
+      - numpy
+      - matplotlib
+      - huggingface_hub
+      - -e .
