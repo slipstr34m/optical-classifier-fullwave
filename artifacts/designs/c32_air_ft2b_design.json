@@ -1,0 +1,30 @@
+{
+ "n_lo": 1.0,
+ "n_hi": 1.5,
+ "steps": 200,
+ "seed": 0,
+ "batch": 256,
+ "hard_batch": 256,
+ "model": {
+  "background": 1.5,
+  "gap_window": true,
+  "up": 3,
+  "sub": 2
+ },
+ "soft_model": {
+  "background": 1.5,
+  "gap_window": true,
+  "up": 1,
+  "sub": 1
+ },
+ "init": "runs/design/c32_air_ft1",
+ "correction": "artifacts/basis/c32_air_ft1_r6_s90",
+ "learning_rate": 0.005,
+ "cells_changed_from_init": 0.00052642822265625,
+ "holdout": 10000,
+ "kept_step": 25,
+ "validation_accuracy_kept": 0.9015,
+ "validation_accuracy_first_check": 0.901,
+ "torch": "2.15.0",
+ "numpy": "2.5.4"
+}

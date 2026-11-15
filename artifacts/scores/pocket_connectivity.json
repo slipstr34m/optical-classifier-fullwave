@@ -46,5 +46,21 @@
   "largest_pocket_share_of_pocket_volume": 0.4242,
   "sealed_share_of_pocket_volume": 0.1387,
   "polymer_pieces": 1
+ },
+ {
+  "design": "c32_air_ft1",
+  "pocket_share_of_block": 0.0675,
+  "separate_pockets": 129,
+  "largest_pocket_share_of_pocket_volume": 0.4198,
+  "sealed_share_of_pocket_volume": 0.1671,
+  "polymer_pieces": 1
+ },
+ {
+  "design": "c32_water",
+  "pocket_share_of_block": 0.0845,
+  "separate_pockets": 29,
+  "largest_pocket_share_of_pocket_volume": 0.9115,
+  "sealed_share_of_pocket_volume": 0.0241,
+  "polymer_pieces": 1
  }
 ]

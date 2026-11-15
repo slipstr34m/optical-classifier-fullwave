@@ -4,6 +4,7 @@
                                 [--up 1 --sub 1] [--soft-up 1 --soft-sub 1] [--batch 64] [--hard-batch 64]
                                 [--legacy-gaps] [--device cpu|mps]
                                 [--init <design dir> [--correct <dir of full-wave pixel fields of that design>] [--lr 0.02]]
+                                [--holdout 10000 --eval-every 25]
 
 The first 70% of the steps let a cell be partly polymer (soft), with the sharpness ramped up; the last 30% train
 the exact two-material block (hard).  --soft-up/--soft-sub choose the one-way model used in the soft phase and
@@ -16,6 +17,11 @@ solver's field for every input pixel of the starting block is known (a 196-solve
 only trusted for how the field CHANGES when the block changes,
     field(block) = cheap(block) + [full-wave(start) - cheap(start)].
 At the starting block this is the full-wave answer for every digit; a new sweep after some steps re-anchors it.
+
+With --holdout N the last N training digits are never trained on, and with --eval-every K the block is scored on
+them every K steps; the block that is written out is the best one on those held-out digits.  Decisions about a
+design (which step to keep, whether a correction round is worth a cluster sweep) are made on these digits; the
+10,000 test digits are only reported.
 
 Writes <out>/device.bin (for solver/wave3d), solid.npy, theta.npy, design.json, snaps.npy + snaps.json (training
 replay), pred_oneway.npy and train.log, whose last line is the model's own score for the finished block.
@@ -157,6 +163,8 @@ def main(argv=None) -> None:
     ap.add_argument("--init", default="", help="continue from this finished design (hard phase only)")
     ap.add_argument("--correct", default="", help="directory with the solver's pixNNN.field files for the --init design")
     ap.add_argument("--lr", type=float, default=0.05)
+    ap.add_argument("--holdout", type=int, default=0, help="keep the last N training digits out of training, for validation")
+    ap.add_argument("--eval-every", type=int, default=0, help="score on the held-out digits every K steps and keep the best block")
     a = ap.parse_args(argv)
     g = dataclasses.replace(ow.SMALL, n_lo=a.nlo)
     hard_model = ow.Model(a.background, not a.legacy_gaps, a.up, a.sub)
@@ -171,6 +179,10 @@ def main(argv=None) -> None:
 
     xtr, ytr = load(g, "train")
     xte, yte = load(g, "test")
+    xval, yval = xtr[len(ytr) - a.holdout:], ytr[len(ytr) - a.holdout:]
+    xtr, ytr = xtr[:len(ytr) - a.holdout], ytr[:len(ytr) - a.holdout]
+    if a.eval_every and not a.holdout:
+        raise SystemExit("--eval-every needs --holdout")
     torch.manual_seed(a.seed)
     torch.set_num_threads(6)
     dev = a.device
@@ -197,6 +209,20 @@ def main(argv=None) -> None:
 
     soft_steps = 0 if a.init else int(a.steps * 0.7)
     tdelta = torch.tensor(delta, device=dev) if delta is not None else None
+    best = {"acc": -1.0}
+
+    def validate(step):
+        """Score the current two-material block on the held-out digits; remember it if it is the best so far."""
+        with torch.no_grad():
+            now = (density(48.0, True).numpy() > 0.5).astype(np.uint8)
+        b = pixel_basis(g, now, hard_model)
+        acc = score_from_basis(g, b + delta if delta is not None else b, xval, yval)["accuracy"]
+        better = acc > best["acc"]
+        if better:
+            best.update(acc=acc, step=step, solid=now, theta=theta.detach().clone())
+        if "start" not in best:
+            best["start"] = acc
+        say("validation at step %4d: %.4f on %d held-out digits%s" % (step, acc, len(yval), " (best so far)" if better else ""))
     snap_at = sorted({0, 25, 50, 100, *range(200, a.steps, 100)})
     snaps, info, accs = [], [], []
     rng = np.random.default_rng(a.seed)
@@ -208,6 +234,8 @@ def main(argv=None) -> None:
         soft_steps, soft_model.name, a.batch, a.steps - soft_steps, hard_model.name, a.hard_batch or a.batch, a.seed, torch.__version__, np.__version__))
     for i in range(a.steps):
         hard = i >= soft_steps
+        if a.eval_every and hard and (i - soft_steps) % a.eval_every == 0:
+            validate(i)
         model = hard_model if hard else soft_model
         batch = (a.hard_batch or a.batch) if hard else a.batch
         idx = rng.integers(0, len(ytr), batch)
@@ -233,15 +261,22 @@ def main(argv=None) -> None:
             say("step %4d beta %5.1f %s loss %.4f recent acc %.3f light on detectors %.3f (%.0f s)" % (
                 i, beta, "hard" if hard else "soft", loss.item(), np.mean(accs[-25:]), (p.sum(1) / tot).mean().item(), time.time() - t0))
     solid = (density(48.0, True).detach().numpy() > 0.5).astype(np.uint8)
+    final_theta = theta.detach()
+    if a.eval_every:                                                         # keep the block that did best on the held-out digits
+        validate(a.steps)
+        solid, final_theta = best["solid"], best["theta"]
+        say("kept the block of step %d: %.4f on the held-out digits (%.4f at the first check)" % (best["step"], best["acc"], best["start"]))
     snaps.append(np.packbits(solid.reshape(-1)))
     info.append([a.steps, round(100 * float(np.mean(accs[-25:])), 1)])
     np.save(os.path.join(a.out, "solid.npy"), solid)
-    np.save(os.path.join(a.out, "theta.npy"), theta.detach().numpy())
+    np.save(os.path.join(a.out, "theta.npy"), final_theta.numpy())
     np.save(os.path.join(a.out, "snaps.npy"), np.stack(snaps))
     json.dump(info, open(os.path.join(a.out, "snaps.json"), "w"))
     json.dump({"n_lo": g.n_lo, "n_hi": g.n_hi, "steps": a.steps, "seed": a.seed, "batch": a.batch, "hard_batch": a.hard_batch or a.batch,
                "model": dataclasses.asdict(hard_model), "soft_model": dataclasses.asdict(soft_model), "init": a.init, "correction": a.correct,
                "learning_rate": a.lr, "cells_changed_from_init": float((solid != solid0).mean()) if solid0 is not None else None,
+               "holdout": a.holdout, "kept_step": best.get("step"), "validation_accuracy_kept": best.get("acc") if a.eval_every else None,
+               "validation_accuracy_first_check": best.get("start"),
                "torch": torch.__version__, "numpy": np.__version__}, open(os.path.join(a.out, "design.json"), "w"), indent=1)
     ow.write_device(os.path.join(a.out, "device.bin"), g, solid)
     basis = pixel_basis(g, solid, hard_model)

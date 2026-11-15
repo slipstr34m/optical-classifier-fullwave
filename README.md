@@ -41,8 +41,8 @@ for each of 196 inputs.
 4. *The repair.* An air-pocket block designed with that refined model, with no full-wave solve in the design
    loop, reads 87.4% of the digits in the full simulation (its own model promised 90.3%): the gap between promise
    and measurement falls from 19 points to 3. One correction round, in which the cheap model is anchored to the
-   solver's fields and trusted only for the change, lifts it to 89.1% (predicted 89.4%). A block meant to sit in
-   water, the printable version, reads 91.5% (promised 91.7%).
+   solver's fields and trusted only for the change, lifts it to 89.1% (predicted 89.4%). A block whose pockets
+   hold water instead of air, the version a printer could make, reads 91.5% (promised 91.7%).
 
 **So what.** The full solver earns its cost as a referee and as an anchor: it shows which cheap model can be
 trusted and corrects it where it is off, so design stays at laptop cost (half an hour on a laptop GPU) plus one
@@ -74,7 +74,7 @@ material contrasts, with the size of each of the cheap model's errors measured.
 |---|---|
 | Input | 14 × 14 image (MNIST, 2 × 2 averaged), each pixel one wavelength wide, as a grey-level stencil in the beam |
 | Block | 64 × 64 × 32 cells of half a wavelength (32 × 32 × 16 wavelengths); each cell is polymer (n = 1.5) or a second material |
-| Second material | air (n = 1.0), or a liquid the printed block would be immersed in (tried: n = 1.45, 1.40, 1.33 = water, 1.30) |
+| Second material | air (n = 1.0), or a liquid that fills the pockets (tried: n = 1.45, 1.40, 1.33 = water, 1.30); the gaps in front of and behind the block are air in every case |
 | Output | ten detectors, 4 wavelengths square, 12 wavelengths behind the block; the brightest is the answer |
 | Design | gradient descent on the 131,072 cells (1,400 steps), 3 to 30 minutes on a laptop |
 
@@ -83,7 +83,7 @@ light is not attempted here. Half-wavelength cells are printable by two-photon l
 (about 4 µm wavelength: 2 µm cells, a 128 × 128 × 64 µm block) and not for visible light [11]. A printer leaves
 liquid resin in every pocket, which can only be washed out, and replaced by air or another liquid, if the pocket
 connects to the outside. Most of the pocket volume of the low-contrast blocks is one connected network, so
-immersing the printed block in a liquid is plausible; a large part of the air blocks' pocket volume is sealed in:
+filling the pockets with a liquid is plausible; a large part of the air blocks' pocket volume is sealed in:
 
 | block | pockets, share of the block | separate pockets | largest pocket, share of pocket volume | sealed inside the polymer |
 |---|---|---|---|---|
@@ -93,9 +93,11 @@ immersing the printed block in a liquid is plausible; a large part of the air bl
 | b_nlo1.30 | 9.1% | 79 | 74% | 9% |
 | b_nlo1.40 | 11.9% | 26 | 90% | 4% |
 | b_nlo1.45 | 12.8% | 22 | 93% | 5% |
+| c32_water (water, refined design model) | 8.5% | 29 | 91% | 2% |
 
 Source: `artifacts/scores/pocket_connectivity.json` (`scripts/pocket_connectivity.py`). The design has no
-connectivity constraint yet.
+connectivity constraint yet. Absorption is left out as well: every material is treated as perfectly clear, which
+real polymers and liquids are not (water in the mid-infrared, for one).
 
 ## The solver (`solver/wave3d.c`)
 
@@ -327,11 +329,15 @@ corrected model predicted 89.4% and a fresh sweep of the new block measured 89.1
 (`artifacts/designs/c32_air_ft1_train.log`, `artifacts/scores/c32_air_ft1_r6.json`). A round costs one sweep,
 about 2,700 service units and 75 minutes on the cluster, plus a few minutes of training on the laptop.
 
-A second round with the same recipe run twice as long was predicted, by the corrected model itself, to lose
-0.6 points (`artifacts/designs/c32_air_ft2_train.log`), so it was not run on the cluster. Two cautions: the
-decisions to run round one and to skip round two were made from predictions on the test digits, which a clean
-protocol would make on held-out training digits; and after one round the block is already within 1.2 points of
-what its own design model promises, so what remains to gain is small.
+Two attempts at a second round were made on the laptop, and neither was worth a sweep. The same recipe run twice
+as long was predicted, by the corrected model itself, to lose 0.6 points (`artifacts/designs/c32_air_ft2_train.log`).
+A gentler one (a quarter of the learning rate, batches four times larger) was judged every 25 steps on 10,000
+training digits that were kept out of training: it peaked after 25 steps, 0.05 points above where it started
+(90.15% against 90.10%, 5 digits in 10,000), and fell after that (`artifacts/designs/c32_air_ft2b_train.log`).
+So with this recipe one round is what the correction gives. That fits the numbers: after one round the block is
+within 1.2 points of what its own design model promises, and two random starts differ by 0.8. One caution: the
+decisions to run round one and to skip the first attempt at round two were made from predictions on the test
+digits; only the gentler attempt used held-out digits, as a clean protocol should from the start.
 
 ### Where the light goes
 
@@ -390,8 +396,7 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 
 ## Not done yet
 
-- A second correction round that helps (smaller steps, a validation set to choose the stopping point), more
-  than two seeds per design, and the water block with a pocket-connectivity constraint.
+- More than two seeds per design, and the water block with a pocket-connectivity constraint.
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
   cluster does not exist yet.
 - Polarised light; a connectivity constraint so that pockets can be emptied.

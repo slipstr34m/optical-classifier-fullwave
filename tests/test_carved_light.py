@@ -230,3 +230,56 @@ def test_backward_run_gives_the_same_gradient_as_changing_one_cell_at_a_time(tmp
             f.append(run("fd", rho, False)["loss"])
         fd = -(-3 * f[0] + 4 * f[1] - f[2]) / (2 * 10 / 255)
         assert abs(grad[idx] / fd - 1) < 0.05, (idx, float(grad[idx]), fd)
+
+
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "data", "train_x28.u8")), reason="needs MNIST in data/")
+def test_the_block_that_is_kept_is_the_one_that_did_best_on_digits_kept_out_of_training(tmp_path, capsys):
+    import re
+
+    from carved_light import design
+    first, nxt = str(tmp_path / "first"), str(tmp_path / "next")
+    design.main([first, "--steps", "3", "--batch", "8"])
+    with pytest.raises(SystemExit):
+        design.main([nxt, "--steps", "2", "--batch", "8", "--init", first, "--eval-every", "1"])     # nothing held out
+    design.main([nxt, "--steps", "4", "--batch", "8", "--init", first, "--lr", "0.2", "--holdout", "500", "--eval-every", "2"])
+    capsys.readouterr()
+    meta = json.load(open(os.path.join(nxt, "design.json")))
+    checks = [(int(s), float(a)) for s, a in re.findall(r"validation at step +(\d+): ([0-9.]+) on 500 held-out", open(os.path.join(nxt, "train.log")).read())]
+    assert [s for s, _ in checks] == [0, 2, 4] and meta["holdout"] == 500
+    best = max(a for _, a in checks)
+    assert abs(meta["validation_accuracy_kept"] - best) < 5e-5 and abs(meta["validation_accuracy_first_check"] - checks[0][1]) < 5e-5
+    assert meta["kept_step"] == next(s for s, a in checks if a == best)                # the first of equals
+    g, model = design.read_design(nxt)
+    x, y = design.load(g, "train")
+    kept = design.score_from_basis(g, design.pixel_basis(g, np.load(os.path.join(nxt, "solid.npy")), model), x[-500:], y[-500:])
+    assert abs(kept["accuracy"] - best) < 5e-5                                         # solid.npy is that block
+
+
+def page_build():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("page_build", os.path.join(ROOT, "page", "build.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_fields_stored_for_the_page_keep_their_values():
+    quantise = page_build().quantise
+    rng = np.random.default_rng(0)
+    a = (rng.standard_normal((5, 300)) + 1j * rng.standard_normal((5, 300))) * rng.uniform(1e-3, 10, (5, 1))
+    a[3] = 0                                                       # a pixel that sends no light anywhere
+    for bits, top in ((16, 32767), (8, 127)):
+        q, scale = quantise(a, bits)
+        back = (q[..., 0] + 1j * q[..., 1]) * scale[:, None]
+        assert q.shape == (5, 300, 2) and q.dtype.itemsize == bits // 8 and np.abs(q).max() == top
+        assert (np.abs(back - a).max(1) <= scale * 0.7072).all() and scale[3] == 0 and not q[3].any()
+    b = a.reshape(5, 3, 100)                                       # one scale per pixel and plane
+    q, scale = quantise(b, 8)
+    assert scale.shape == (5, 3) and (np.abs(q).max((2, 3))[[0, 1, 2, 4]] == 127).all()
+
+
+def test_every_blank_in_the_page_template_is_filled_by_the_build():
+    import re
+    blanks = set(re.findall(r"__[A-Z]+__", open(os.path.join(ROOT, "page", "template.html")).read()))
+    filled = set(re.findall(r'"(__[A-Z]+__)"', open(os.path.join(ROOT, "page", "build.py")).read()))
+    assert blanks == filled and len(blanks) > 5

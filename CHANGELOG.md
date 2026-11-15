@@ -2,21 +2,25 @@
 
 ## Status
 - **Phase:** 1 (solver v2 with a verified backward run) done; 2 (exact scores) done for nine blocks; 3 (a design
-  that survives): air pockets 86.6% and 87.4% from two random starts, 89.1% after one correction round; water
-  immersion 91.5%; 4 (scaling) done on one and two nodes and written up; 5 (report and page): README current,
-  page and slides not started
-- **Next task:** (1) Hold out the last 10,000 training digits as a validation set in `design.py` and use it, not
-  the test set, to decide between correction rounds; then try a gentler second correction round. (2) Interactive
-  page from full-wave fields (construction replay, then light through the block; export fields with
-  `--volume 1`). (3) Slides. (4) Ask the human about the AI-use statement and about giving the professor access
-  to the private repository.
+  that survives): air pockets 86.6% and 87.4% from two random starts, 89.1% after one correction round (a second
+  round gains nothing); water-filled pockets 91.5%; 4 (scaling) done on one and two nodes and written up;
+  5 (report and page): README current; the page is built from the full simulation's detector fields and checked
+  in a browser, its light cloud waits for the all-planes sweep; slides not started
+- **Next task:** (1) When job 14264762 has finished: `scripts/pull_artifacts.sh path basisvol/c32_water_r6_s90`,
+  then `python page/build.py runs/design/c32_water artifacts/scores/c32_water_r6.json
+  artifacts/review/c32_water_r6_s90 --same-as artifacts/basis/c32_water_r6_s90`, `python page/check.py`, copy
+  `page/dist/build.json` and the check's output to `artifacts/page/`, show the page to the human, add a section
+  with a screenshot to the README. (2) Slides (the note on AI use goes there, not in the README). (3) Ask the
+  human where the live page should be hosted.
 - **Blockers:** none
 - **SUs used / cap:** 29,104 / 250,000 (`docs/cluster/sacct_2026-11-15_0632.txt`: sweeps 26,273, one-node scaling
-  1,800, two-node scaling 996, smoke 36)
-- **Last job ids:** nothing queued or running. Last finished: 14261471 (basis c32_air_s1), 14261195 (basis c34_air)
-- **Cluster clone commit:** d2c492a or later
-- **NEEDS HUMAN:** (a) should the README say how AI agents were used? (b) the repository is private: the
-  professor needs access before the 2026-11-20 meeting
+  1,800, two-node scaling 996, smoke 36); job 14264762 is not in that figure yet
+- **Last job ids:** 14264762 (all-planes sweep of c32_water for the page, pending, estimated start 08:55 on
+  2026-11-15). Last finished: 14261471 (basis c32_air_s1), 14261195 (basis c34_air)
+- **Cluster clone commit:** a95e389
+- **NEEDS HUMAN:** nothing blocking. Decided by the human on 2026-11-15: the README carries no statement about AI
+  use (it is reserved for the slides); the human will make the repository public themselves. Open question:
+  where the live page should be hosted (their own site, or GitHub Pages from this repository once it is public).
 - **Scheduled:** nothing
 
 ## Known limitations
@@ -31,6 +35,54 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-15 08:20 — held-out digits for correction rounds; the page, from the full simulation's fields
+
+### Done
+- `design.py --holdout N --eval-every K`: the last N training digits are never trained on; every K steps the
+  current two-material block is scored on them with the (corrected) model and the best block is the one kept.
+  Test: `test_the_block_that_is_kept_is_the_one_that_did_best_on_digits_kept_out_of_training`.
+- A gentler second correction round for the air-pocket block (c32_air_ft2b: from c32_air_ft1, learning rate 0.005
+  instead of 0.02, batch 256 instead of 64, 200 steps, 10,000 digits held out, checked every 25 steps): 90.10% on
+  the held-out digits at the start, 90.15% after 25 steps (kept), then 88.5% to 90.1%
+  (`artifacts/designs/c32_air_ft2b_train.log`, `artifacts/designs/c32_air_ft2b_design.json`). The corrected model
+  predicts 89.09% on the test digits against 89.06% measured for the starting block. Not swept.
+- The interactive page: `page/template.html` (design replay that fades between the 17 recorded design steps, then
+  light through the block, a drawing pad, a self-check), `page/build.py` (packs the 196 full-wave pixel fields,
+  the recorded design steps and 120 test digits; refuses fields that are not this block's sweep or do not
+  reproduce the score file), `page/check.py` (drives the built page in Chrome at desktop and phone width). Built
+  for the water-pocket block c32_water from sweep 14258694.
+- Pocket connectivity of c32_water and c32_air_ft1 added (`artifacts/scores/pocket_connectivity.json`): 2% of the
+  water block's pocket volume is sealed in, 29 pockets, the largest holds 91%.
+- README: the correction section reports both attempts at a second round; the water block is described as
+  "pockets hold water" (in both models only the pockets hold the liquid; the gaps are air), not "immersed"; a
+  sentence that absorption is left out.
+
+### Metrics
+- The fields as the page stores them (16-bit, detector window of 48 x 48 cells) give the full simulation's answer
+  on 10,000 of 10,000 test digits (printed by `page/build.py`; to be saved in `artifacts/page/build.json` with the
+  final build). In Chrome the page's own arithmetic agrees on 120 of 120 gallery digits and reads 111 of them
+  correctly; a drawn 7 is read as 7; no errors, no sideways scrolling at 400 px (`page/check.py`, output to be
+  saved with the final build).
+- Tests: 219 passed, 8 skipped (the kit's Hugging Face tests).
+- Service units: unchanged, 29,104 (`docs/cluster/sacct_2026-11-15_0632.txt`); the all-planes sweep is pending.
+
+### Failed approaches and why
+- A second correction round, twice: run longer it loses accuracy by its own prediction; run gently and stopped on
+  held-out digits it gains 0.05 points, which is 5 digits in 10,000. Do not retry with this recipe; what is left
+  (1.2 points to the design model's promise, run-to-run spread 0.8) is too small to see.
+- Headless Chrome's `--virtual-time-budget` does not advance the page's animation after its data has loaded, so
+  timed screenshots all showed the first frame. `page/check.py` uses Playwright for Python with the installed
+  Chrome instead (`uv run --no-project --with playwright`); the laptop's own `node` is not needed.
+
+### Decisions
+- Correction rounds stop at one for the air-pocket block.
+- The page features the water-pocket block (91.5%), and is honest about what the cloud is drawn from: until the
+  all-planes sweep is in, the build falls back to the design model for the cloud and says so on the page.
+- The page's view is from the input side, so the digit and the detector numbers read left to right.
+
+### Pins
+- playwright 1.65.2 from PyPI through `uv run --with playwright` (only for `page/check.py`), Google Chrome 157.0.8103.78.
 
 ## 2026-11-15 06:40 — second seed and the finer-steps block
 

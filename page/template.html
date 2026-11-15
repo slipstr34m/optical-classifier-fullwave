@@ -1,0 +1,264 @@
+<title>Carved Light</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: one column; the 3-D scene is the hero, the drawing pad and the read-out sit under it, notes last */
+:root{--bg:#0d0c0e;--panel:#161417;--stage:#040304;--fg:#f0ebea;--muted:#a39b9b;--faint:#7d7576;--line:#2d2729;--light:#ff4a33;--warm:#ffc27a;--pocket:#6f8fd8;--btn:#f0ebea;--btn-fg:#151213;
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);padding-block:28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:2.1rem;font-weight:300;margin:0;letter-spacing:.01em;text-wrap:balance}
+h2{font-size:.95rem;font-weight:600;margin:0 0 6px}
+p{margin:0;line-height:1.55;color:var(--muted)}
+.lede{max-width:66ch;margin-top:6px}
+.tag{display:inline-block;font:600 .68rem var(--mono);letter-spacing:.12em;color:var(--warm);border:1px solid var(--warm);border-radius:999px;padding:2px 9px;margin-right:8px;vertical-align:middle}
+.stage{background:var(--stage);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.view{position:relative;width:100%;aspect-ratio:16/9;max-width:100%;touch-action:pan-y;cursor:grab}
+@media (max-width:640px){.view{aspect-ratio:4/3}}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:6px}
+#ov{pointer-events:none}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px 16px;flex-wrap:wrap;font:.7rem var(--mono);color:var(--faint)}
+.steps .on{color:var(--warm)}.steps .done{color:var(--muted)}
+.cap{font:.68rem var(--mono);letter-spacing:.04em;color:var(--faint);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media (max-width:640px){.panel,.notes{grid-template-columns:minmax(0,1fr)}}
+.label{font:.7rem var(--mono);letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin-bottom:8px}
+.digit{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+#pad{width:150px;height:150px;border:1px solid var(--line);border-radius:8px;background:var(--stage);touch-action:none;cursor:crosshair}
+.mini{display:flex;flex-direction:column;gap:4px;font:.68rem var(--mono);color:var(--faint);max-width:100px}
+.mini canvas{width:84px;height:84px;border:1px solid var(--line);border-radius:8px;background:var(--stage);image-rendering:pixelated}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{font:500 .85rem var(--mono);padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+button.primary{background:var(--btn);color:var(--btn-fg);border-color:var(--btn)}
+button:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.row{display:grid;grid-template-columns:1.2em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font:.82rem var(--mono);font-variant-numeric:tabular-nums;padding:2px 0}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--light);border-radius:3px}
+.row.win{color:var(--warm)}.row.win .bar i{background:var(--warm)}
+.row span:last-child{text-align:right}
+#verdict{font:.85rem var(--mono);margin-top:10px;min-height:1.3em}
+.small{font:.72rem var(--mono);color:var(--faint);line-height:1.5;margin-top:8px}
+table{border-collapse:collapse;font:.8rem var(--mono);font-variant-numeric:tabular-nums;width:100%;margin-top:8px}
+td{padding:5px 0;border-bottom:1px solid var(--line);color:var(--muted)}td:last-child{text-align:right;color:var(--fg);padding-left:12px;white-space:nowrap}
+.foot{font:.72rem var(--mono);color:var(--faint);line-height:1.6}
+</style>
+<main>
+  <header>
+    <h1>Carved Light</h1>
+    <p class="lede"><span class="tag">SIMULATION</span>A block of clear plastic with tiny pockets carved into it reads a handwritten digit using nothing but light. Draw a digit and watch the light find its answer.</p>
+  </header>
+
+  <div class="stage">
+    <ol class="steps" id="steps"><li>1 · Training carves the pockets</li><li>2 · A digit goes in as light</li><li>3 · The pockets bend it</li><li>4 · The brightest detector answers</li></ol>
+    <div class="view" id="view"><canvas id="gl" aria-label="Three-dimensional view of light passing through a block of plastic with pockets, towards ten detectors"></canvas><canvas id="ov"></canvas></div>
+    <div class="cap"><span>drag to turn · red: where the light is · blue: the walls of the pockets</span><span id="capright">32 wavelengths across; the block is 16 thick</span></div>
+  </div>
+
+  <div class="panel">
+    <div>
+      <div class="label">Your digit</div>
+      <div class="digit">
+        <canvas id="pad" width="150" height="150" aria-label="Draw a digit here"></canvas>
+        <div class="mini"><canvas id="v14" width="14" height="14"></canvas>what the light carries: 14 × 14 squares</div>
+      </div>
+      <div class="btns">
+        <button class="primary" id="run" type="button" disabled>Read my digit</button>
+        <button id="clear" type="button">Clear</button>
+        <button id="sample" type="button" disabled>Try a test digit</button>
+        <button id="auto" type="button" aria-pressed="true">Auto-play: on</button>
+        <button id="orbit" type="button" aria-pressed="true">Turning: on</button>
+        <button id="blockBtn" type="button" aria-pressed="false">Show block only</button>
+        <button id="buildBtn" type="button" disabled>Replay carving</button>
+      </div>
+      <div class="small" id="src">Loading the simulation data (__MB__ MB)…</div>
+    </div>
+    <div>
+      <div class="label">Share of the detected light</div>
+      <div id="bars"></div>
+      <div id="verdict"></div>
+      <div class="small" id="eff"></div>
+      <div class="small" id="check"></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div>
+      <h2>What you are seeing</h2>
+      <p>First the page replays how the block was designed: it starts as solid plastic, and step by step a computer carves pockets into it until light carrying a handwritten digit lands on the detector for that digit. Then a digit is sent through. The digit is a stencil in a beam of light, the pockets bend the light on its way through, and ten detectors behind the block measure where it lands. The brightest one is the answer. Nothing electronic does the recognising. The red glow is the steady pattern the light settles into, uncovered from front to back.</p>
+    </div>
+    <div>
+      <h2>How good is it</h2>
+      <p>Measured on 10,000 handwritten digits the design never saw, with a full simulation of the light wave run on a university computing cluster:</p>
+      <table>
+        <tr><td>digits read correctly</td><td>__ACC__%</td></tr>
+        <tr><td>what the fast design simulator had promised</td><td>__PROMISED__%</td></tr>
+        <tr><td>light that lands on a detector</td><td>__EFF__%</td></tr>
+        <tr><td>grid cells in one run of the full simulation</td><td>__CELLS__</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>Why your drawing gets the real answer</h2>
+      <p>One run of the full simulation takes about __WALL__ on __RANKS__ processor cores of the cluster, far too slow for a web page. But light adds up: the result for any picture is the sum of the results for its squares. So the full simulation was run once for each of the 196 input squares, and this page mixes those 196 results according to your drawing. __VOLNOTE__</p>
+    </div>
+    <div>
+      <h2>What it is not</h2>
+      <p>It is a simulation, not a built device. The light is one colour, its polarisation is ignored, and the materials are treated as perfectly clear. For infrared light with a wavelength of 4 thousandths of a millimetre the block would be about an eighth of a millimetre across, printed in plastic, with __MEDIUM__ in the pockets. __SEALED__% of the pocket volume is sealed inside the plastic and could not be filled.</p>
+    </div>
+  </div>
+  <p class="foot">Carved Light is a course project for USC CSCI 596 by Shresth Rana. Code, method and every number: github.com/slipstr34m/carved-light. Handwritten digits: MNIST (LeCun, Cortes, Burges), CC BY-SA 3.0.</p>
+</main>
+<script>
+(function(){
+var CFG=__CFG__;
+var $=function(id){return document.getElementById(id)};
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var N=CFG.n,S=CFG.s,GIN=CFG.gap_in,M=CFG.m,NPIX=CFG.pixn*CFG.pixn,PIXN=CFG.pixn;
+var W0=CFG.win0,WN=CFG.winn,ND=WN*WN;                     /* detector-plane window: cells W0 .. W0+WN-1 */
+var PL=CFG.planes,NPL=PL.length,L0=CFG.lat0,LSTEP=CFG.latstep,LN=CFG.latn,NL=LN*LN;   /* volume samples */
+var DET=null,VOL=null,BLK=null,GAL=null,ready=false;
+function b64(s){var b=atob(s),n=b.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=b.charCodeAt(i);return u}
+GAL=b64(CFG.gallery);
+var DETC=[];CFG.rows.forEach(function(r){r[1].forEach(function(x){DETC.push([r[0],x])})});
+var HALF=CFG.det/2;
+
+/* ---------- the light: mix the 196 stored results of the full simulation according to the drawing ---------- */
+var detR=new Float32Array(ND),detI=new Float32Array(ND),volR=new Float32Array(NPL*NL),volI=new Float32Array(NPL*NL),INT=new Float32Array(NPL*NL);
+function mix(img,withVolume){var p,k,s,x;detR.fill(0);detI.fill(0);if(withVolume){volR.fill(0);volI.fill(0)}
+for(p=0;p<NPIX;p++){x=img[p];if(!x)continue;var sd=x*CFG.det_scale[p],o=p*ND*2;
+for(k=0;k<ND;k++){detR[k]+=sd*DET[o+2*k];detI[k]+=sd*DET[o+2*k+1]}
+if(withVolume)for(s=0;s<NPL;s++){var sv=x*CFG.vol_scale[p*NPL+s],ov=(p*NPL+s)*NL*2,ob=s*NL;
+for(k=0;k<NL;k++){volR[ob+k]+=sv*VOL[ov+2*k];volI[ob+k]+=sv*VOL[ov+2*k+1]}}}
+var P=new Float64Array(10),c,y,xx;for(c=0;c<10;c++){var sum=0;for(y=DETC[c][0]-HALF;y<DETC[c][0]+HALF;y++)for(xx=DETC[c][1]-HALF;xx<DETC[c][1]+HALF;xx++){k=(y-W0)*WN+(xx-W0);sum+=detR[k]*detR[k]+detI[k]*detI[k]}P[c]=sum}
+return P}
+function sent(img){var t=0;for(var p=0;p<NPIX;p++)t+=img[p]*img[p];return t*CFG.pixsize*CFG.pixsize}
+
+/* ---------- 3-D drawing ---------- */
+var glc=$('gl'),ovc=$('ov'),gl=glc.getContext('webgl',{antialias:true,alpha:false}),ov=ovc.getContext('2d');
+var ZLEN=1.6,PER=3600,NPT=0,pts=new Float32Array(NPL*PER*4),ptBuf,lineBuf,nLine=0,prog,lprog,BB=[];
+function zd(m){return m/M*ZLEN}
+function sh(t,src){var o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o}
+function mk(vs,fs){var p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);return p}
+if(gl){prog=mk('attribute vec4 a;uniform mat4 m;uniform float front,size;uniform mediump float mode;varying float b;void main(){b=a.w;gl_Position=m*vec4(a.xyz,1.);if(a.z>front)gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=size*(mode>.5?1.5:1.)/gl_Position.w;}',
+'precision mediump float;varying float b;uniform float mode,gain;void main(){float d=length(gl_PointCoord-.5);float f=smoothstep(.5,.05,d);vec3 c=mode>.5?vec3(.30,.44,.80)*gain*(.3+.7*b):mix(vec3(1.,.13,.07),vec3(1.,.84,.72),b*b)*(.30+.70*b);gl_FragColor=vec4(c*f,1.);}');
+lprog=mk('attribute vec3 a;uniform mat4 m;void main(){gl_Position=m*vec4(a,1.);}','precision mediump float;uniform vec4 col;void main(){gl_FragColor=col;}');
+ptBuf=gl.createBuffer();lineBuf=gl.createBuffer();
+(function(){var L=[];function sq(z){var p=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];for(var k=0;k<4;k++){var u=p[k],v=p[(k+1)%4];L.push(u[0],u[1],z,v[0],v[1],z)}}
+var za=zd(GIN),zb=zd(GIN+S);sq(0);sq(za);sq(zb);sq(ZLEN);[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].forEach(function(c){L.push(c[0],c[1],za,c[0],c[1],zb)});
+nLine=L.length/3;gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(L),gl.STATIC_DRAW)})()}
+/* one dot per chosen wall cell of a pocket; the choice and the dot's place inside its cell are fixed, so dots stay put between training steps */
+function buildBlocks(){var NN=N*N,BYTES=S*NN/8;for(var k=0;k<CFG.snaps.length;k++){var base=k*BYTES,a=[],s,i,j,q,h;
+var bit=function(b){return(BLK[base+(b>>3)]>>(7-(b&7)))&1};
+for(s=0;s<S;s++)for(i=9;i<N-9;i++)for(j=9;j<N-9;j++){q=s*NN+i*N+j;h=Math.imul(q+1,0x9E3779B1)>>>0;if((h>>>7)%3)continue;if(!bit(q))continue;
+if(bit(q-1)&&bit(q+1)&&bit(q-N)&&bit(q+N)&&(s===0||bit(q-NN))&&(s===S-1||bit(q+NN)))continue;
+a.push((j+((h>>>2)&63)/64)/N-.5,.5-(i+((h>>>12)&63)/64)/N,zd(GIN+s+((h>>>20)&63)/64),.25+.75*((h>>>26)/64))}
+var buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);BB.push({buf:buf,n:a.length/4})}}
+var cum=new Float64Array(NL);
+function samplePoints(){var o=0,s,k,tot=new Float64Array(NPL),mxt=0;
+for(s=0;s<NPL;s++){var t=0;for(k=0;k<NL;k++){var q=s*NL+k,v=volR[q]*volR[q]+volI[q]*volI[q];INT[q]=v;t+=v}tot[s]=t;if(t>mxt)mxt=t}
+for(s=0;s<NPL;s++){if(!(tot[s]>0))continue;var n=Math.max(150,Math.round(PER*tot[s]/mxt)),run=0,mx=0;
+for(k=0;k<NL;k++){run+=INT[s*NL+k];cum[k]=run;if(INT[s*NL+k]>mx)mx=INT[s*NL+k]}
+var zl=s>0?PL[s-1]:PL[s],zh=s<NPL-1?PL[s+1]:PL[s];
+for(var i=0;i<n;i++){var r=(i+Math.random())/n*run,lo=0,hi=NL-1;while(lo<hi){var mid=(lo+hi)>>1;if(cum[mid]<r)lo=mid+1;else hi=mid}
+var cy=L0+((lo/LN)|0)*LSTEP,cx=L0+(lo%LN)*LSTEP;
+pts[o++]=(cx+.5+(Math.random()-.5)*LSTEP)/N-.5;pts[o++]=.5-(cy+.5+(Math.random()-.5)*LSTEP)/N;
+pts[o++]=Math.max(0,Math.min(ZLEN,zd(PL[s]+(Math.random()-.5)*.5*(zh-zl))));pts[o++]=Math.sqrt(INT[s*NL+lo]/mx)}}
+NPT=o/4;if(gl){gl.bindBuffer(gl.ARRAY_BUFFER,ptBuf);gl.bufferData(gl.ARRAY_BUFFER,pts.subarray(0,o),gl.DYNAMIC_DRAW)}}
+var YAW0=0.62,yaw=YAW0,pitch=0.24,MX=new Float32Array(16),orbit=true,dragging=false,lx=0,ly=0;
+function matrix(asp){var cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),sc=Math.min(1.75,1.31*asp),dist=4.6,f=1/Math.tan(.36),n=.1,fa=30;
+function tf(x,y,z){var X=(z-ZLEN/2)*sc,Y=y*sc,Z=x*sc;var x1=X*cy+Z*sy,z1=-X*sy+Z*cy;var y2=Y*cp-z1*sp,z2=Y*sp+z1*cp;return[x1,y2+.2,z2-dist]}
+var o=tf(0,0,0),ex=tf(1,0,0),ey=tf(0,1,0),ez=tf(0,0,1),c,r;var A=[[ex[0]-o[0],ey[0]-o[0],ez[0]-o[0],o[0]],[ex[1]-o[1],ey[1]-o[1],ez[1]-o[1],o[1]],[ex[2]-o[2],ey[2]-o[2],ez[2]-o[2],o[2]],[0,0,0,1]];
+var P=[[f/asp,0,0,0],[0,f,0,0],[0,0,(fa+n)/(n-fa),2*fa*n/(n-fa)],[0,0,-1,0]];
+for(c=0;c<4;c++)for(r=0;r<4;r++){var v=0;for(var k=0;k<4;k++)v+=P[r][k]*A[k][c];MX[c*4+r]=v}}
+function proj(x,y,z,w,h){var X=MX[0]*x+MX[4]*y+MX[8]*z+MX[12],Y=MX[1]*x+MX[5]*y+MX[9]*z+MX[13],Wc=MX[3]*x+MX[7]*y+MX[11]*z+MX[15];return[(X/Wc*.5+.5)*w,(.5-Y/Wc*.5)*h]}
+var front=ZLEN+1,shares=null,best=-1,t0=0,pending=null,T1=1.4,T2=5.4,blockOnly=false,building=false,tb0=0,BUILD=12,ub=0;
+function stage(n){var li=$('steps').children;for(var i=0;i<4;i++)li[i].className=i===n?'on':(i<n?'done':'')}
+function frame(now){var t=reduce?99:(now-t0)/1000,dpr=Math.min(2,window.devicePixelRatio||1),w=glc.clientWidth,h=glc.clientHeight;
+if(glc.width!==Math.round(w*dpr)||glc.height!==Math.round(h*dpr)){glc.width=ovc.width=Math.round(w*dpr);glc.height=ovc.height=Math.round(h*dpr)}
+if(orbit&&!dragging&&!reduce)yaw=YAW0+0.32*Math.sin(now/5200);
+var NS=CFG.snaps.length,kb=NS-1,kf=0;   /* the replay fades from each recorded design step to the next */
+if(building){ub=(now-tb0)/1000/BUILD;if(ub>=1){endBuild();t=0}else{var u=Math.max(0,Math.min(NS-1,ub/.85*(NS-1)));kb=Math.min(NS-2,Math.floor(u));kf=u-kb}}
+front=(building||!ready)?-1:(t<T1?0.03:Math.min(ZLEN+1,(t-T1)/(T2-T1)*(ZLEN+.1)));
+if(!building&&ready&&t>=T2&&pending){pending();pending=null}
+stage(!ready?-1:(building?0:(t<T1?1:(t<T2?2:3))));
+matrix(w/h);
+if(gl){gl.viewport(0,0,glc.width,glc.height);gl.clearColor(.016,.012,.016,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+gl.useProgram(lprog);gl.uniformMatrix4fv(gl.getUniformLocation(lprog,'m'),false,MX);gl.uniform4f(gl.getUniformLocation(lprog,'col'),.30,.27,.28,1);
+gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf);var la=gl.getAttribLocation(lprog,'a');gl.enableVertexAttribArray(la);gl.vertexAttribPointer(la,3,gl.FLOAT,false,0,0);gl.drawArrays(gl.LINES,0,nLine);
+gl.useProgram(prog);gl.uniformMatrix4fv(gl.getUniformLocation(prog,'m'),false,MX);var pa=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(pa);
+gl.uniform1f(gl.getUniformLocation(prog,'size'),h*dpr*0.0150);
+if(BB.length){var gn=(blockOnly||building)?.6:.2;gl.uniform1f(gl.getUniformLocation(prog,'mode'),1);gl.uniform1f(gl.getUniformLocation(prog,'front'),99);
+[[kb,1-kf],[kb+1,kf]].forEach(function(d){if(!(d[1]>0)||!BB[d[0]]||!BB[d[0]].n)return;gl.uniform1f(gl.getUniformLocation(prog,'gain'),gn*d[1]);
+gl.bindBuffer(gl.ARRAY_BUFFER,BB[d[0]].buf);gl.vertexAttribPointer(pa,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,BB[d[0]].n)})}
+if(NPT&&!blockOnly){gl.uniform1f(gl.getUniformLocation(prog,'mode'),0);gl.uniform1f(gl.getUniformLocation(prog,'front'),front);gl.bindBuffer(gl.ARRAY_BUFFER,ptBuf);gl.vertexAttribPointer(pa,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,0,NPT)}}
+var W=ovc.width,H=ovc.height;ov.clearRect(0,0,W,H);ov.textAlign='center';ov.textBaseline='middle';
+for(var c=0;c<10;c++){var cx=DETC[c][1]/N-.5,cyy=.5-DETC[c][0]/N,hs=HALF/N,q=[proj(cx-hs,cyy-hs,ZLEN,W,H),proj(cx+hs,cyy-hs,ZLEN,W,H),proj(cx+hs,cyy+hs,ZLEN,W,H),proj(cx-hs,cyy+hs,ZLEN,W,H)];
+ov.beginPath();ov.moveTo(q[0][0],q[0][1]);for(var k=1;k<4;k++)ov.lineTo(q[k][0],q[k][1]);ov.closePath();
+var win=shares&&c===best;if(shares){ov.fillStyle='rgba(255,194,122,'+Math.min(.9,shares[c]*1.5).toFixed(3)+')';ov.fill()}
+ov.lineWidth=(win?2.2:1)*dpr;ov.strokeStyle=win?'rgba(255,240,220,1)':'rgba(255,194,122,.7)';ov.stroke();
+var mm=proj(cx,cyy,ZLEN,W,H);ov.font=(win?'bold ':'')+Math.round((win?15:10)*dpr)+'px ui-monospace,Menlo,monospace';ov.fillStyle=win?'#fff':'rgba(240,235,234,.85)';ov.fillText(String(c),mm[0],mm[1])}
+ov.font=Math.round(10*dpr)+'px ui-monospace,Menlo,monospace';ov.fillStyle='rgba(163,155,155,.9)';
+var a=proj(0,.6,0,W,H);ov.fillText('your digit',a[0],a[1]);a=proj(0,.6,zd(GIN+S/2),W,H);ov.fillText('plastic block',a[0],a[1]);a=proj(0,.6,ZLEN,W,H);ov.fillText('detectors',a[0],a[1]);
+if(building){var sn=CFG.snaps[kf<.5?kb:kb+1],fs=Math.round(13*dpr);ov.textAlign='left';ov.font='600 '+fs+'px ui-monospace,Menlo,monospace';ov.fillStyle='#ffc27a';ov.fillText('design step '+sn[0].toLocaleString()+' of '+CFG.steps.toLocaleString(),14*dpr,H-40*dpr);
+ov.fillStyle='rgba(240,235,234,.9)';ov.fillText('the design in progress reads '+sn[1].toFixed(0)+'% of its practice digits',14*dpr,H-21*dpr);ov.fillStyle='rgba(255,194,122,.25)';ov.fillRect(14*dpr,H-9*dpr,W-28*dpr,2*dpr);ov.fillStyle='#ffc27a';ov.fillRect(14*dpr,H-9*dpr,(W-28*dpr)*Math.min(1,ub/.85),2*dpr)}
+requestAnimationFrame(frame)}
+var view=$('view');
+view.addEventListener('pointerdown',function(e){dragging=true;lx=e.clientX;ly=e.clientY;view.style.cursor='grabbing';try{view.setPointerCapture(e.pointerId)}catch(_){}});
+view.addEventListener('pointermove',function(e){if(!dragging)return;yaw+=(e.clientX-lx)*.008;pitch=Math.max(-.9,Math.min(.9,pitch+(e.clientY-ly)*.006));lx=e.clientX;ly=e.clientY;if(orbit)setOrbit(false)});
+['pointerup','pointercancel'].forEach(function(n){view.addEventListener(n,function(){dragging=false;view.style.cursor='grab'})});
+function setOrbit(v){orbit=v;$('orbit').textContent='Turning: '+(v?'on':'off');$('orbit').setAttribute('aria-pressed',v?'true':'false')}
+$('orbit').addEventListener('click',function(){setOrbit(!orbit)});
+$('blockBtn').addEventListener('click',function(){blockOnly=!blockOnly;this.textContent=blockOnly?'Show the light':'Show block only';this.setAttribute('aria-pressed',blockOnly?'true':'false')});
+
+/* ---------- read-out ---------- */
+var bars=$('bars'),rows=[];for(var c=0;c<10;c++){var r=document.createElement('div');r.className='row';r.innerHTML='<span>'+c+'</span><div class="bar"><i></i></div><span>–</span>';bars.appendChild(r);rows.push(r)}
+function paint14(img){var cc=$('v14').getContext('2d'),a=cc.createImageData(PIXN,PIXN);for(var i=0;i<NPIX;i++){var v=Math.round(255*img[i]);a.data[i*4]=v;a.data[i*4+1]=Math.round(v*.3);a.data[i*4+2]=Math.round(v*.22);a.data[i*4+3]=255}cc.putImageData(a,0,0)}
+function clearBars(){for(var c=0;c<10;c++){rows[c].className='row';rows[c].querySelector('i').style.width='0';rows[c].lastChild.textContent='–'}}
+var lastRun=null;
+function show(img,label,note){building=false;lastRun=function(){show(img,label,note)};paint14(img);var P=mix(img,true),tot=0,b=0,c;for(c=0;c<10;c++){tot+=P[c];if(P[c]>P[b])b=c}samplePoints();
+t0=performance.now();shares=null;best=-1;clearBars();$('verdict').textContent=tot>0?'Light is on its way…':'';$('eff').textContent='';$('src').textContent=note;
+pending=function(){if(!(tot>0))return;shares=[];best=b;for(var c=0;c<10;c++){var s=P[c]/tot;shares.push(s);rows[c].className='row'+(c===b?' win':'');rows[c].querySelector('i').style.width=(100*s).toFixed(1)+'%';rows[c].lastChild.textContent=(100*s).toFixed(0)+'%'}
+$('verdict').textContent='The light says '+b+(label===undefined?'':(b===label?' · correct':' · wrong, it is a '+label));
+$('eff').textContent=(100*tot/sent(img)).toFixed(0)+'% of the light sent in lands on a detector.'};if(reduce){pending();pending=null}}
+function gimg(g){var img=new Float32Array(NPIX);for(var i=0;i<PIXN;i++)for(var j=0;j<PIXN;j++){var o=g*784+(2*i)*28+2*j;img[i*PIXN+j]=((GAL[o]+GAL[o+1]+GAL[o+28]+GAL[o+29])/4)/255}return img}
+function gallery(g){show(gimg(g),CFG.labels[g],'Test digit '+(g+1)+' of '+CFG.ng+', labelled '+CFG.labels[g]+'. The design never saw it.')}
+function startBuild(){if(reduce||!gl||!BB.length){if(lastRun)lastRun();return}clearInterval(timer);building=true;tb0=performance.now();shares=null;best=-1;pending=null;clearBars();$('verdict').textContent='Carving the block…';$('eff').textContent=''}
+function endBuild(){building=false;if(lastRun)lastRun();if(autoOn)startAuto()}
+$('buildBtn').addEventListener('click',startBuild);
+function selfCheck(){var g=0,agree=0,right=0;function step(){var end=Math.min(CFG.ng,g+12);for(;g<end;g++){var P=mix(gimg(g),false),b=0;for(var c=1;c<10;c++)if(P[c]>P[b])b=c;if(b===CFG.pred[g])agree++;if(b===CFG.labels[g])right++}
+if(g<CFG.ng)setTimeout(step,30);else $('check').textContent='Self-check: this page gives the same answer as the full simulation on '+agree+' of '+CFG.ng+' test digits, and reads '+right+' of them correctly.'}setTimeout(step,1200)}
+
+/* ---------- drawing pad ---------- */
+var pad=$('pad'),pc=pad.getContext('2d'),drawing=false,dirty=false,last=null;
+function padReset(){pc.fillStyle='#040304';pc.fillRect(0,0,150,150);pc.strokeStyle='#fff';pc.lineWidth=11;pc.lineCap='round';pc.lineJoin='round';dirty=false}
+function pos(e){var r=pad.getBoundingClientRect();return[(e.clientX-r.left)*150/r.width,(e.clientY-r.top)*150/r.height]}
+pad.addEventListener('pointerdown',function(e){e.preventDefault();stopAuto();drawing=true;last=pos(e);pc.beginPath();pc.arc(last[0],last[1],5.5,0,7);pc.fillStyle='#fff';pc.fill();dirty=true;try{pad.setPointerCapture(e.pointerId)}catch(_){}});
+pad.addEventListener('pointermove',function(e){if(!drawing)return;var p=pos(e);pc.beginPath();pc.moveTo(last[0],last[1]);pc.lineTo(p[0],p[1]);pc.stroke();last=p});
+['pointerup','pointercancel','pointerleave'].forEach(function(n){pad.addEventListener(n,function(){drawing=false})});
+function readPad(){if(!dirty){$('src').textContent='Draw a digit first.';return}
+var d=pc.getImageData(0,0,150,150).data,x0=150,y0=150,x1=-1,y1=-1,i,j;for(i=0;i<150;i++)for(j=0;j<150;j++)if(d[(i*150+j)*4]>40){if(j<x0)x0=j;if(j>x1)x1=j;if(i<y0)y0=i;if(i>y1)y1=i}
+if(x1<0)return;var bw=x1-x0+1,bh=y1-y0+1,s=20/Math.max(bw,bh),t=document.createElement('canvas');t.width=28;t.height=28;var tc=t.getContext('2d');tc.fillStyle='#000';tc.fillRect(0,0,28,28);tc.imageSmoothingQuality='high';
+tc.drawImage(pad,x0,y0,bw,bh,(28-bw*s)/2,(28-bh*s)/2,bw*s,bh*s);var a=tc.getImageData(0,0,28,28).data,m=0,mx=0,my=0;for(i=0;i<28;i++)for(j=0;j<28;j++){var v=a[(i*28+j)*4];m+=v;mx+=v*j;my+=v*i}
+var dx=Math.round(13.5-mx/m),dy=Math.round(13.5-my/m),px=new Float32Array(784);for(i=0;i<28;i++)for(j=0;j<28;j++){var si=i-dy,sj=j-dx;px[i*28+j]=(si>=0&&si<28&&sj>=0&&sj<28)?a[(si*28+sj)*4]:0}
+var img=new Float32Array(NPIX);for(i=0;i<PIXN;i++)for(j=0;j<PIXN;j++)img[i*PIXN+j]=((px[(2*i)*28+2*j]+px[(2*i)*28+2*j+1]+px[(2*i+1)*28+2*j]+px[(2*i+1)*28+2*j+1])/4)/255;
+show(img,undefined,'Your drawing, centred like the practice digits.')}
+var autoOn=true,timer=null,gi=0;
+function stopAuto(){if(!autoOn)return;autoOn=false;clearInterval(timer);$('auto').textContent='Auto-play: off';$('auto').setAttribute('aria-pressed','false')}
+function startAuto(){autoOn=true;$('auto').textContent='Auto-play: on';$('auto').setAttribute('aria-pressed','true');clearInterval(timer);timer=setInterval(function(){if(!ready||building)return;gi=(gi+1)%CFG.ng;gallery(gi)},8500)}
+$('run').addEventListener('click',function(){if(!ready)return;stopAuto();readPad()});
+$('clear').addEventListener('click',function(){padReset();$('src').textContent='Draw with a mouse or finger, then press Read my digit.'});
+$('sample').addEventListener('click',function(){if(!ready)return;stopAuto();gi=Math.floor(Math.random()*CFG.ng);gallery(gi)});
+$('auto').addEventListener('click',function(){if(autoOn)stopAuto();else startAuto()});
+padReset();paint14(gimg(0));requestAnimationFrame(frame);
+
+/* ---------- load the stored results of the full simulation ---------- */
+function get(name){return fetch(name).then(function(r){if(!r.ok)throw new Error(name+' '+r.status);return r.arrayBuffer()})}
+Promise.all([get(CFG.files.det),get(CFG.files.vol),get(CFG.files.block)]).then(function(b){
+DET=new Int16Array(b[0]);VOL=new Int8Array(b[1]);BLK=new Uint8Array(b[2]);
+if(DET.length!==NPIX*ND*2||VOL.length!==NPIX*NPL*NL*2||BLK.length!==CFG.snaps.length*S*N*N/8)throw new Error('data files do not match the page');
+if(gl)buildBlocks();ready=true;['run','sample','buildBtn'].forEach(function(id){$(id).disabled=false});
+$('src').textContent='Draw with a mouse or finger, then press Read my digit.';
+lastRun=function(){gallery(0)};selfCheck();if(reduce||!gl){gallery(0);startAuto()}else startBuild();
+}).catch(function(e){$('src').textContent='Could not load the simulation data ('+e.message+'). Reload the page to try again.'});
+})();
+</script>
