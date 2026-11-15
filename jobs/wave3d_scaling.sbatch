@@ -5,6 +5,7 @@
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=48G
+#SBATCH --constraint=epyc-7513
 #SBATCH --time=00:30:00
 #SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
 # Strong and weak scaling of solver/wave3d on one node (all points in ONE allocation, same node).
