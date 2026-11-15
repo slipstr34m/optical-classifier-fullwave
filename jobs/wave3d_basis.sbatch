@@ -14,7 +14,8 @@
 # (a lock refuses a second one).  The job fails if a solve fails, if pixels are missing at the end, or if the
 # first four solves did not run at the same time.
 # Memory: one 8-rank r = 6 solve peaks at 254 MB per rank (sacct MaxRSS of job 14246745), 2 GB per solve.
-# Cost: 32 CPU + 3.25 (13 GB) = 35.25 SU/min -> at most 5,290 SU; about 2,900 SU for r = 6 with 90 settling periods.
+# Cost: 32 CPU + 3.25 (13 GB) = 35.25 SU/min -> at most 5,290 SU; 2,100 to 2,700 SU for r = 6 with 90 settling periods
+# (61 to 76 minutes; docs/cluster/sacct_2026-11-15_0914.txt).
 # With a fourth argument of 1 every solve writes the field on all coarse planes (2 MB per pixel, for pictures and
 # the interactive page) into scratch, to be fetched with scripts/pull_artifacts.sh path basisvol/<name>_r<r>_s<settle>.
 #   scripts/remote.sh 'scripts/sbatch_guard.sh jobs/wave3d_basis.sbatch <device name> [r=6] [settling periods=90] [all planes=0]'

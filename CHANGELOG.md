@@ -24,6 +24,9 @@
 - **Private previews (only the owner of the Claude account can open them):** page
   https://claude.ai/artifact/VptWwUxzekJmT9xcX7N3Ne (republish `page/dist/carved-light.html` with `det.txt`,
   `vol.txt`, `block.txt` beside it); slides https://claude.ai/artifact/4mvuJ7BAt7RK6dAC5yM8V3
+- **Study material for the owner (outside the repository):** `../explainer/carved-light-explainer-brief.md` (a
+  brief for an animated explainer) and `../explainer/carved-light-fact-sheet.md` (256 teaching units, checked
+  against the files)
 - **Scheduled:** nothing
 
 ## Known limitations
@@ -43,6 +46,67 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-15 12:30 — which digits fail, where the pockets are, the water block's light budget; corrections from a line-by-line reading
+
+### Done
+- A line-by-line reading of the whole repository (six readers, one part each, then six independent checkers and
+  one completeness check) to prepare study material for the owner. It produced a fact sheet of 256 teaching units
+  and a brief for an animated explainer, both kept outside the repository in `../explainer/`. The checkers
+  confirmed 1,356 of 1,360 cited facts; the four misses were wrong sources or loose figures in the notes, not in
+  the report's tables. The reading also listed about 90 places where the report, the changelog or code comments
+  disagreed with the code or the data; the ones in current text are corrected below.
+- `scripts/per_class.py` -> `artifacts/scores/per_class.json`: accuracy per digit, how often each detector is the
+  answer and the confusion matrix, for all nine scored blocks, from the per-digit answers the scorer saves. The
+  script stops unless the answers reproduce the committed scores. README: new section "Which digits fail".
+- `scripts/block_anatomy.py` -> `artifacts/scores/block_anatomy.json`: where the pockets are (by depth, by
+  distance from the axis, behind the stencil, in the absorbing frame). README: a paragraph in "The device".
+- `scripts/energy_budget.py`: two more blocks (c32_air_ft1, c32_water; two laptop solves at r = 6 with the default
+  194 settling periods), a new column "still in the box just behind the block", the winner's share, and the
+  empty-box row now carries the facts of its own run instead of placeholders. Table and chart redrawn.
+- README corrections: design time (1 to 3 minutes with one sample per cell, 26 to 45 minutes with the refined
+  model, was "3 to 30 minutes"); the resolution check (shares move by at most 0.004 when both runs are fully
+  settled, 0.006 at the sweeps' setting; the two had been merged); run length of the scaling points; the ceiling
+  column's meaning; the update-time range belongs to the ordinary run (the barrier run's is 11.2 to 15.0 s); the
+  first scaling series ran before the review's fixes, not before the review; a0 was designed with the first
+  implementation; 124 cells, not "about 120"; the correction round gained 1.6 points, not 1.7; absorbing gaps
+  improve the predicted light and field rather than fix them; the step to the refined model changed two settings;
+  two rows that were missing from the model comparison (model A's first implementation, 8 sub-steps); the
+  gradient check covers 14 cells and agrees to 1.5% for the ten that matter, with ratios 0.78 to 14 for the four
+  tiny ones; the review's findings by its own labels (1 critical, 14 major, 20 minor); on the page, two numbers
+  come from the design model, and the four digits "drawn" in the check are scripted mouse strokes; three more
+  items under "Not done yet".
+- Comments and usage text brought in line with the code: the fast simulator kicks first and then hops; which
+  settings the report calls "model C"; detector positions; the defaults of `design.py`; the device hash is the
+  FNV-1a recipe with its own start value; the solver's usage line, loss formula, source position and update
+  coefficient; job-script cost and placement notes; `CLAUDE.md` on the second material, the laptop GPU, how the
+  cluster gets the code, and concurrent steps instead of a job array.
+
+### Metrics
+- Per digit (`artifacts/scores/per_class.json`): the model-A block answers 1 for 3,996 of 10,000 digits, 8 for
+  2,024, 4 for 1,789, 5 for 1,578, and 0 five times. The first polymer-model block reads threes 12% of the time
+  (its own design model: 84%). The two random starts of the refined air block read eights 86% and 60%, sevens 91%
+  and 76%, nines 79% and 93%. The water block's weakest digit is nine, 84%.
+- Anatomy (`artifacts/scores/block_anatomy.json`): water block 11,072 pocket cells, 57% behind the stencil, 17 in
+  the absorbing frame, 33% of the cells within 8 cells of the axis, 9% / 7% / 12% of the first / middle / last
+  layer. Air blocks: 33 to 39% behind the stencil, 14 to 17% of the last layer.
+- Light budget for one handwritten 7 (`artifacts/scores/energy_budget.json`): water block reflected 7.3%, still
+  in the box just behind the block 67.5%, reaches the detector plane 46.1%, lands on a detector 18.9%, leaves
+  through the sides 46.6%, winner's share of the detected light 46.2%. Corrected air block: 9.7%, 41.9%, 29.3%,
+  12.8%, 61.0%.
+- Tests: 219 passed, 8 skipped. Service units: unchanged, 31,604 (no cluster job in this entry).
+
+### Decisions
+- Per-digit results and block anatomy are part of the report from now on: a classifier's accuracy is not
+  reported as one number only.
+- Older changelog entries are left as written; where a later entry or this one supersedes a figure, the later
+  one holds. Superseded in older entries: the first verification figures (made with solver version 1), "overlap
+  0.14" for model A, "about 2,900 SU" per sweep (2,100 to 2,700 at 13 GB), the statement that the first cluster
+  runs were bit-identical (they compared empty files).
+
+### Open questions for the human
+- Gate 5 (unchanged). The checkers also wrote down 35 questions a professor is likely to ask and which of them the
+  repository cannot answer yet; they are in the fact sheet.
 
 ## 2026-11-15 09:20 — the page runs on the full simulation throughout; slides drafted; gate 5 opened
 

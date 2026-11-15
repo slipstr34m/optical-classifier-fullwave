@@ -3,9 +3,11 @@ the detector plane, that lands on the ten detectors, and that leaves through the
 
 Method: one full-wave run with the block and one with an empty box, same input, every plane written.  In front of
 the block the difference of the two fields is exactly the reflected wave (the solver is linear).  Light crossing a
-plane in air is counted per plane-wave component, weighted by its wavenumber along z.
+plane in air is counted per plane-wave component, weighted by its wavenumber along z.  "Just behind the block" is
+the plane half a wavelength after the block's back face: what has got through the block and is still in the box.
 
-Run: python scripts/energy_budget.py [r=6] [digit=0] [ranks=4]     (writes artifacts/scores/energy_budget.json)
+Run: python scripts/energy_budget.py [r=6] [digit=0] [ranks=4] [more design names ...]
+     (writes artifacts/scores/energy_budget.json; solves are kept in runs/budget_r<r>/ and reused)
 """
 import dataclasses
 import json
@@ -45,7 +47,7 @@ def solve(tag, g, solid):
     return ow.read_field(pre + ".field"), json.load(open(pre + ".json"))
 
 
-empty, _ = solve("empty", g0, np.zeros((g0.s, g0.n, g0.n), dtype=np.uint8))
+empty, empty_facts = solve("empty", g0, np.zeros((g0.s, g0.n, g0.n), dtype=np.uint8))
 incident = flux(empty[0])
 front = 2                                            # a plane one wavelength after the input, well before the block
 masks = ow.det_masks(g0).sum(0)
@@ -54,7 +56,7 @@ cases = [("empty box", None), ("solid polymer block", "solid")] + [(n, n) for n 
 cases += [(n, n) for n in sys.argv[4:]]
 for label, name in cases:
     if name is None:
-        f, facts, g = empty, {"window_change": 0.0, "settle_periods": 0}, g0
+        f, facts, g = empty, empty_facts, g0
     elif name == "solid":
         g = g0
         f, facts = solve("solid", g, np.ones((g.s, g.n, g.n), dtype=np.uint8))
@@ -63,9 +65,11 @@ for label, name in cases:
         f, facts = solve(name, g, np.load(os.path.join("runs", "design", name, "solid.npy")))
     reflected = flux(f[front] - empty[front]) / incident
     through = flux(f[-1]) / incident
+    behind = flux(f[g.gap_in + g.s + 1]) / incident
     rows.append({"block": label, "second_material_index": g.n_lo if name not in (None, "solid") else None, "digit": digit, "r": r,
-                 "reflected": round(reflected, 4), "reaches_detector_plane": round(through, 4),
+                 "reflected": round(reflected, 4), "just_behind_the_block": round(behind, 4), "reaches_detector_plane": round(through, 4),
                  "lands_on_detectors": round(float((np.abs(f[-1]) ** 2 * masks).sum() / (np.abs(amp) ** 2).sum()), 4),
+                 "share_of_detected_light_on_the_winner": round(float(ow.powers(g, f[-1:])[0].max() / ow.powers(g, f[-1:])[0].sum()), 4),
                  "leaves_through_the_sides": round(1 - reflected - through, 4),
                  "settle_periods": facts["settle_periods"], "window_change": facts["window_change"]})
     print(rows[-1], flush=True)

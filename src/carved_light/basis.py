@@ -25,7 +25,8 @@ CLOSE_CALL = 0.006      # share of detector light by which the top two detectors
 
 
 def device_hash(path: str) -> str:
-    """The 64-bit FNV-1a hash wave3d prints as device_hash: header then packed bits."""
+    """The 64-bit hash wave3d prints as device_hash: header then packed bits.  It is the FNV-1a recipe with this
+    code's own start value, so standard FNV-1a tools give a different number."""
     raw = open(path, "rb").read()
     h = 1469598103934665603
     for b in raw:

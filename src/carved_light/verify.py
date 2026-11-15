@@ -14,7 +14,7 @@ calculation per plane wave, reflections included), lit by an input that is not u
   thick_pixel  the same block lit by a single one-wavelength input pixel, as in the 196-solve sweeps.
 
 For each case the solver is compared with the exact field on the detector plane, on a plane in front of the
-block and on a plane inside it, and the two cheap one-way models are scored against the same exact answer.
+block and on a plane inside it, and the cheap one-way models (A, B and the fine one) are scored against the same exact answer.
 
 Run: python -m carved_light.verify <case> [r] [ranks]     (writes into runs/verify/)
 """

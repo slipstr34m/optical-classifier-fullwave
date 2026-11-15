@@ -1,12 +1,12 @@
 """The cheap one-way models of the block (multi-slice / beam-propagation method), in numpy double precision.
 
-Light is carried forward one half-wavelength layer at a time: inside the block it is propagated as if the
-block were uniform, and each cell then advances or delays it according to its own refractive index.  Nothing
-ever travels backwards, so reflections are left out.  These are the models blocks are designed with;
+Light is carried forward one half-wavelength layer at a time: inside the block each cell first advances or
+delays it according to its own refractive index, and the result is then propagated as if the block were uniform.
+Nothing ever travels backwards, so reflections are left out.  These are the models blocks are designed with;
 solver/wave3d.c is the full simulation they are checked against.  Units: wavelength in air = 1; coarse cells
 are half a wavelength.
 
-A Model fixes the choices that turned out to matter (see README, "What the cheap model gets wrong"):
+A Model fixes the choices that turned out to matter (see README, "Which cheap model can be trusted"):
   background   the refractive index the light is assumed to travel in inside the block (1.0 = air, the
                thin-mask picture of diffractive networks; 1.5 = polymer, right for a mostly solid block)
   gap_window   absorb light that reaches the side walls in the two air gaps as well as in the block, as the
@@ -34,7 +34,8 @@ class Geometry:
     pixn: int       # input image is pixn x pixn
     pixsize: int    # coarse cells per input pixel
     det: int        # detector side in coarse cells
-    rows: tuple     # ((y, (x, x, ...)), ...) detector centres, digits in reading order
+    rows: tuple     # ((y, (x, x, ...)), ...) one (y, x) per detector, digits in reading order; a detector
+                    # covers cells y-det/2 .. y+det/2-1, so its true centre is (y - 0.5, x - 0.5)
     n_hi: float = N_POLY   # refractive index of a block cell marked 1
     n_lo: float = 1.0      # refractive index of a block cell marked 0 (1.0 = an air pocket)
 
@@ -63,7 +64,8 @@ SMALL = Geometry(n=64, s=32, gap_in=8, gap_out=24, pixn=14, pixsize=2, det=8,
                  rows=((16, (16, 32, 48)), (32, (13, 26, 38, 51)), (48, (16, 32, 48))))
 THIN_MASK_AIR = Model(background=1.0)        # "model A": free space between thin masks, as in diffractive networks
 POLYMER = Model(background=N_POLY)           # "model B": the block is treated as polymer with pockets in it
-POLYMER_FINE = Model(background=N_POLY, up=3, sub=4)   # "model C": the same, with the cell edges resolved
+POLYMER_FINE = Model(background=N_POLY, up=3, sub=4)   # the same with the cell edges resolved (the designs the
+                                                        # README calls "model C" use up=3, sub=2)
 
 
 def transfer(n: int, z: float, index: float = 1.0, pitch: float = PITCH) -> np.ndarray:

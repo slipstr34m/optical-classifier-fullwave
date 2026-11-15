@@ -10,8 +10,9 @@
 #SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
 # The two-node points of the scaling study (submit after jobs/wave3d_scaling.sbatch has run cleanly):
 #   correct   128 ranks across two nodes give the same bytes as 1 rank
-#   strong    r = 6 on 128 ranks, and on 64 ranks spread 32 + 32 over the two nodes (the same rank count as the
-#             one-node job with twice the memory channels: separates memory bandwidth from communication)
+#   strong    r = 6 on 128 ranks, and on 64 ranks spread 32 + 32 over the two nodes (meant as the same rank count
+#             with twice the memory channels; with this placement eight ranks still share each memory domain, so
+#             it does not separate memory bandwidth from communication: the "spread" series below does)
 #   weak      r = 20 on 125 ranks (2.05e7 cells per rank, the fifth point of the weak series)
 #   spread    2, 4 and 8 ranks placed one per memory (NUMA) domain instead of packed into one: the one-node
 #             job showed that 8 packed ranks saturate a single domain's memory channels

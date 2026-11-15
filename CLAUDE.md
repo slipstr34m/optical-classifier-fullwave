@@ -43,8 +43,9 @@ D7: a short presentation (slides) for the in-class talk.
 You run **on the human's laptop** (Claude Code in a terminal or VS Code — never inside a Remote-SSH
 window). The laptop holds the primary clone and every credential. The USC CARC Discovery cluster is a
 remote execution target reached with `scripts/remote.sh`, `scripts/pull_artifacts.sh` and jobs
-submitted through `scripts/sbatch_guard.sh`. It holds a read-only mirror clone (pulled anonymously from
-GitHub), the environments, model weights and run outputs. **It holds no credentials at all.**
+submitted through `scripts/sbatch_guard.sh`. It holds a read-only mirror clone (it pulls from a bare
+repository on the cluster that the laptop pushes to over ssh; the GitHub repository is private for now), the
+environments and run outputs. **It holds no credentials at all.**
 
 The loop for any change: edit and unit-test locally → commit → push → `scripts/remote.sh` (pulls, prints
 the hash, runs) → submit through the guard → read logs with `scripts/watch_job.sh` → pull results →
@@ -77,8 +78,8 @@ day they work and record them in CHANGELOG.md.
 Models: ungated public repos only, fetched with `jobs/fetch_weights.sbatch` (records revision and
 licence); check every licence permits the use, and flag gaps for the human.
 Solver: C11 + MPI only (`module load usc` on CARC: gcc 13.3 + Open MPI 5.0.5; laptop: Open MPI 5.0.10).
-Design and analysis: Python with numpy and PyTorch (CPU), run on the laptop with `uv run --no-project`
-and `PYTHONPATH=src`. No models, no GPUs. Data: MNIST (CC BY-SA 3.0) in `data/` (not committed).
+Design and analysis: Python with numpy and PyTorch, run on the laptop with `uv run --no-project`
+and `PYTHONPATH=src` (the refined-model designs use the laptop's GPU through `--device mps`). No models, no cluster GPUs. Data: MNIST (CC BY-SA 3.0) in `data/` (not committed).
 
 ### 3.4 Secrets
 Every credential lives on the laptop in its normal place (Claude Code's login, `gh auth`, `hf auth`,
@@ -114,7 +115,7 @@ docs/        PLAYBOOK.md, LESSONS.md, scaling/ (CSV + PNG), write-ups
 ## 5. Specification
 Units: wavelength in air = 1. Coarse grid: N x N cells of half a wavelength; planes: input | gap_in |
 S block layers | gap_out | detectors (all counted in coarse cells). A device file is int32 N, S, gap_in,
-gap_out followed by S*N*N bits (1 = polymer n=1.5, 0 = air). `solver/wave3d` refines each coarse cell into
+gap_out followed by S*N*N bits (1 = polymer n=1.5, 0 = the second material: air unless `devices/<name>.json` says otherwise). `solver/wave3d` refines each coarse cell into
 r^3 fine cells, drives a sheet source that launches exactly the input field, runs to steady state and
 writes the complex amplitude on every coarse plane (`.field`) plus run facts (`.json`). The one-way model
 (`src/carved_light/oneway.py`) and the solver share geometry, sampling points and sign conventions, so
@@ -180,8 +181,9 @@ package versions), Open questions for the human. Keep a running `## Known limita
 change-log table for scoring/prompt changes.
 
 ## 9. Git / GitHub (the laptop is the only writer)
-The laptop clone is primary; GitHub is the hub (public, so the cluster can clone anonymously); the
-cluster clone is a read-only mirror with push URL `no_push`. `scripts/remote.sh` pulls `--ff-only`
+The laptop clone is primary; it pushes to GitHub (private until the human makes it public) and to a bare
+repository on the cluster, from which the cluster clone pulls; the cluster clone is a read-only mirror with push
+URL `no_push`. `scripts/remote.sh` pulls `--ff-only`
 before every remote command and refuses when the laptop is ahead of origin. Results that belong in git
 come down via `scripts/pull_artifacts.sh` and are committed from the laptop. Branch `main` only unless
 the human says otherwise. Conventional commit messages, no AI attribution.
@@ -205,7 +207,7 @@ Measure and document: strong scaling of the parallel stage (`jobs/bench_scaling.
 GPUs for any model serving (`jobs/bench_vllm.sbatch`), wall time per pipeline stage, job chaining with
 checkpoint/resume, and the visualisation pipeline. Every claim cites a CSV and a job.
 Two-level parallelism: 3-D domain decomposition with halo exchange (MPI Cartesian topology) inside one
-solve, and many independent solves (one per input pixel) as a job array. Finite differences for a wave
+solve, and many independent solves (one per input pixel), four at a time as concurrent steps of one job. Finite differences for a wave
 equation, absorbing boundaries, verification against analytic solutions, convergence order, strong and
 weak scaling, bit-identical results across decompositions, and in-browser visualisation of the field.
 

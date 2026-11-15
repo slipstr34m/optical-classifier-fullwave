@@ -19,7 +19,8 @@
  * Each coarse cell is r x r x r fine cells.  Coarse sample i sits at the centre of coarse cell i in x and y.
  * In z, coarse plane m lies on the FACE between fine nodes KS + m r - 1 and KS + m r, so block layer s fills
  * exactly the space between planes gap_in + s and gap_in + s + 1.  The sheet source sits on node KS, half a
- * fine cell behind plane 0, and is phased so that the forward wave equals the input on plane 0.
+ * fine cell past plane 0 (on the block's side of it), and is phased so that the forward wave equals the input on
+ * plane 0.
  *
  * Output <out>.field: header (int32 N, int32 planes) then complex64 A[m][j][i]: the settled complex amplitude
  * on the coarse grid for every coarse plane m = 0 .. M (or only plane M, the detector plane, with --volume 0),
@@ -28,7 +29,7 @@
  *
  * Training support.  With --detmap (N*N bytes: detector number 0..9 of each coarse cell of the detector plane,
  * 255 elsewhere) and --label L the run also reports the design loss of this input,
- *   loss = cross-entropy(softmax(beta * share), L) - alpha * log(light on detectors / light sent in),
+ *   loss = cross-entropy(softmax(beta * share), L) - alpha * log(light on detectors / light sent in + 1e-6),
  * and with --grad 1 its gradient with respect to every block cell, written to <out>.grad (float32 S*N*N).
  * The gradient costs one more run of the same length: the backward (adjoint) run, in which the detectors
  * radiate back into the block.  For the discrete equations solved here, d loss / d c(x) is
@@ -83,6 +84,8 @@ static double t_pack = 0, t_mpi = 0, t_wait = 0, t_update = 0, t_accum = 0;
 
 static void die(const char *m) { fprintf(stderr, "wave3d: %s\n", m); MPI_Abort(MPI_COMM_WORLD, 1); }
 
+/* The FNV-1a recipe.  Callers start it from this code's own value, not the standard offset basis, so standard
+   FNV-1a tools give a different number for the same bytes (src/carved_light/basis.py uses the same start). */
 static uint64_t fnv1a(const void *data, size_t n, uint64_t h) {
     const unsigned char *b = data;
     for (size_t i = 0; i < n; i++) { h ^= b[i]; h *= 1099511628211ULL; }
@@ -145,8 +148,8 @@ static void sponge(float *a, int n, int off, int NG, int width, double sigmax_dt
     }
 }
 
-/* One row of the update, cells i0 .. i1-1.  ca + cd * mask is the update coefficient (c dt / h)^2 / n^2 of the
-   cell.  The undamped form is the damped form with a = 0, bit for bit (x * 1 and x / 1 are exact), so which
+/* One row of the update, cells i0 .. i1-1.  ca + cd * mask is the update coefficient of the cell: close to
+   (c dt / h)^2 / n^2, and tuned per material so that the wavelength is exact along the grid axes (see ctab).  The undamped form is the damped form with a = 0, bit for bit (x * 1 and x / 1 are exact), so which
    of the two a cell goes through cannot change the result. */
 #define LAP(i) (c0 * uu[i] + c1 * (uu[(i) - 1] + uu[(i) + 1] + uu[(i) - dj] + uu[(i) + dj] + uu[(i) - dk] + uu[(i) + dk]) \
                 + c2 * (uu[(i) - 2] + uu[(i) + 2] + uu[(i) - 2 * dj] + uu[(i) + 2 * dj] + uu[(i) - 2 * dk] + uu[(i) + 2 * dk]))
@@ -200,7 +203,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[a], "--dims")) { if (sscanf(argv[a + 1], "%d,%d,%d", &want[0], &want[1], &want[2]) != 3) die("--dims wants z,y,x (0 = free)"); }
         else die("unknown option");
     }
-    if (!devfile) die("usage: wave3d --dev device.bin (--amp amp.f32 | --pixel p) [--r 4] [--out prefix] [--nlow 1.0] [--settle periods] [--volume 0|1] [--dims z,y,x] [--barrier 0|1] [--detmap file --label L [--grad 1] [--rho file]]");
+    if (!devfile) die("usage: wave3d --dev device.bin (--amp amp.f32 | --pixel p) [--r 4] [--out prefix] [--nlow 1.0] [--settle periods] [--volume 0|1] [--dims z,y,x] [--barrier 0|1] [--npoly 1.5] [--pixn 14 --pixsize 2] [--p steps per period] [--window periods] [--detmap file --label L [--grad 1] [--rho file] [--beta 20 --alpha 0.2]]");
     if (R < 2 || R % 2) die("--r must be even and at least 2");
     if (LABEL >= 0 && !detfile) die("--label needs --detmap");
     if (GRAD && (LABEL < 0 || LABEL > 9)) die("--grad needs --label 0..9");
@@ -361,7 +364,8 @@ int main(int argc, char **argv) {
     }
 
     /* ---- sheet source on node KS that launches the input forward: spectrum times -2 i kz, advanced by half
-            a fine cell so that the forward wave equals the input on plane 0 (the face behind the node) ---- */
+            a fine cell so that the forward wave equals the input on plane 0 (the face half a fine cell before
+            the node) ---- */
     int have_src = KS >= oz && KS < oz + nz;
     float *Sr = NULL, *Si = NULL;
     double power_in = 0;

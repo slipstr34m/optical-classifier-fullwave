@@ -12,7 +12,7 @@ the owner of the Claude account can open.
    a phone.
 2. **What the page claims and where each claim comes from**: `artifacts/page/build.json` (which block, which
    sweeps, how the stored fields compare with the full simulation), `artifacts/page/check.txt` (the page driven
-   in Chrome at desktop and phone width), `artifacts/page/drawn.txt` (hand-drawn digits).
+   in Chrome at desktop and phone width), `artifacts/page/drawn.txt` (four digits drawn by scripted mouse strokes).
 3. **The slides** (private preview): https://claude.ai/artifact/4mvuJ7BAt7RK6dAC5yM8V3
    Slide 10 says how AI was used. It is a draft of *your* statement to the class: reword it so that it says, in
    your words, what you did and what the agent did, and check it against the course's policy on AI tools.

@@ -46,7 +46,7 @@ for each of 196 inputs.
    hold water instead of air, the version a printer could make, reads 91.5% (promised 91.7%).
 
 **So what.** The full solver earns its cost as a referee and as an anchor: it shows which cheap model can be
-trusted and corrects it where it is off, so design stays at laptop cost (half an hour on a laptop GPU) plus one
+trusted and corrects it where it is off, so design stays at laptop cost (26 to 45 minutes on a laptop GPU) plus one
 196-solve sweep per correction. Its backward run, which gives the exact gradient for every cell, is built and
 verified for the part that correction rounds cannot reach.
 
@@ -77,7 +77,7 @@ material contrasts, with the size of each of the cheap model's errors measured.
 | Block | 64 × 64 × 32 cells of half a wavelength (32 × 32 × 16 wavelengths); each cell is polymer (n = 1.5) or a second material |
 | Second material | air (n = 1.0), or a liquid that fills the pockets (tried: n = 1.45, 1.40, 1.33 = water, 1.30); the gaps in front of and behind the block are air in every case |
 | Output | ten detectors, 4 wavelengths square, 12 wavelengths behind the block; the brightest is the answer |
-| Design | gradient descent on the 131,072 cells (1,400 steps), 3 to 30 minutes on a laptop |
+| Design | gradient descent on the 131,072 cells (1,400 steps): 1 to 3 minutes on a laptop with one sample per cell, 26 to 45 minutes with the refined model on the laptop's GPU |
 
 How real is it? The light is modelled as one colour without polarisation (the scalar wave equation); polarised
 light is not attempted here. Half-wavelength cells are printable by two-photon lithography for mid-infrared light
@@ -97,7 +97,14 @@ filling the pockets with a liquid is plausible; a large part of the air blocks' 
 | c32_water (water, refined design model) | 8.5% | 29 | 91% | 2% |
 
 Source: `artifacts/scores/pocket_connectivity.json` (`scripts/pocket_connectivity.py`). The design has no
-connectivity constraint yet. Absorption is left out as well: every material is treated as perfectly clear, which
+connectivity constraint yet.
+
+Where the pockets are (`artifacts/scores/block_anatomy.json`, `scripts/block_anatomy.py`): the water-pocket block
+has 11,072 pocket cells, 57% of them straight behind the stencil, which covers 19% of the cross-section, and 17 in
+the absorbing frame at the sides. A third of the cells within 8 cells of the axis are pockets, against 5% at 20 to
+24 cells out. By depth, pockets are 9% of the first layer, 7% of the middle one and 12% of the last. The air-pocket
+blocks spread their pockets more evenly across the beam (33 to 39% behind the stencil) and carve hardest at the
+exit face (14 to 17% of the last layer). Absorption is left out as well: every material is treated as perfectly clear, which
 real polymers and liquids are not (water in the mid-infrared, for one).
 
 ## The solver (`solver/wave3d.c`)
@@ -143,16 +150,19 @@ Source: `artifacts/verify/*.verify.json` (`python -m carved_light.verify <case> 
   (air between thin masks) is far off whenever there is polymer; model B (polymer) is far off only in empty
   space, and 5 to 18% off where the reflections it leaves out matter.
 
-On real devices the field is less accurate than on these test blocks: between r = 6 and r = 8 (both settled for
-200 periods) the detector-plane field of block a0 differs by 8.5%, while each detector's share of the light moves
-by at most 0.006 (`artifacts/convergence/a0_digit0.json`, made with the first version of the solver). So
-classification-level results are robust at r = 6 and field-level statements are good to about 10%.
+On real devices the field is less accurate than on these test blocks. For block a0 and one digit, between r = 6
+and r = 8 (both settled for 200 periods) the detector-plane field differs by 8.5%, while each detector's share of
+the light moves by at most 0.004. At the sweeps' setting (r = 6, 90 settling periods) the field differs from that
+reference by 11% and the shares by at most 0.006 (`artifacts/convergence/a0_digit0.json`, made with the first
+version of the solver). So classification-level results are robust at r = 6 and field-level statements are good
+to about 10%.
 
 ### Parallel behaviour
 
 Measured on one 64-core node of the CARC Discovery cluster (two AMD EPYC 7513 processors, 8 memory domains of 8
-cores each; gcc 13.3, Open MPI 5.0.5; one process pinned per core, in core order). Job 14255346; every point runs
-for about 20 s, and the 69-million-cell points are medians of three runs that agree within 1.3%.
+cores each; gcc 13.3, Open MPI 5.0.5; one process pinned per core, in core order). Job 14255346; the
+69-million-cell points run for 8 to 12 s on 1 to 4 processes and for about 21 s on 8 to 64, and are medians of
+three runs that agree within 1.3%.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/scaling/strong_14255346_dark.png">
@@ -161,7 +171,7 @@ for about 20 s, and the 69-million-cell points are medians of three runs that ag
 
 The 69-million-cell problem (r = 6, the working resolution):
 
-| processes | cell updates per second | speed-up over 1 | share of the node's ceiling |
+| processes | cell updates per second | speed-up over 1 | share of the ceiling for that many cores (3.56e8 each) |
 |---|---|---|---|
 | 1 | 1.41e9 | 1.0× | (one process alone is not limited by memory) |
 | 2 | 2.35e9 | 1.7× | |
@@ -196,7 +206,8 @@ The 69-million-cell problem (r = 6, the working resolution):
 
 On 64 processes about half of a process's time is no longer spent updating cells. A run with a barrier before
 each exchange splits the rest: 57% updating, 8% copying halo cells, 20% moving them, 15% waiting for neighbours.
-The waiting comes from imbalance: the update time per process ranged from 7.0 to 14.4 s. Its cause has not been
+The waiting comes from imbalance: in the ordinary 64-process run the update time per process ranged from 7.0 to
+14.4 s (11.2 to 15.0 s in the barrier run). Its cause has not been
 tested (sub-domains that lie in the absorbing layers do more arithmetic per cell, and memory domains are not
 equally loaded).
 
@@ -220,8 +231,8 @@ Three further measurements (job 14259557, two nodes of the same type; `docs/clus
   26.7 billion (1.65 times one node), and the weak-scaling series continues to 125 processes at 2.50e8 per
   process, 93% of the 64-process value. The same bytes come out on 128 processes across two nodes as on one
   process.
-- **The faster kernel scales worse.** The first version of the solver ran the same series before the review
-  (job 14246622, short runs): 3.43e8 updates per second on one process and 14.0e9 on 64, a speed-up of 41. The
+- **The faster kernel scales worse.** The first version of the solver ran the same series, before the review's
+  fixes went in (job 14246622, short runs): 3.43e8 updates per second on one process and 14.0e9 on 64, a speed-up of 41. The
   current kernel is 4.1 times faster on one process and 1.35 times faster on 64, and its speed-up is 13: a slow
   kernel hides the memory limit and flatters the scaling curve.
 
@@ -241,13 +252,13 @@ or right.
 
 | block | second material | designed with | cheap model's own score | full simulation | if every close call went wrong / right | same answer | light on detectors: cheap → full |
 |---|---|---|---|---|---|---|---|
-| a0 | air | model A: air between thin masks | 90.2% | **21.7%** | 19.7% to 32.1% | 22.4% | 10.4% → 7.0% |
+| a0 | air | model A: air between thin masks, first implementation | 90.2% | **21.7%** | 19.7% to 32.1% | 22.4% | 10.4% → 7.0% |
 | b_nlo1.00 | air | model B: polymer, first implementation | 88.0% | **68.6%** | 66.3% to 73.5% | 71.4% | 18.1% → 8.1% |
 | b2_air | air | model B: polymer, side walls absorbing | 88.6% | **73.2%** | 70.2% to 78.1% | 75.4% | 13.3% → 7.9% |
 | c32_air | air | model C: polymer, 3 × 3 samples per cell | 90.3% | **87.4%** | 85.9% to 89.5% | 93.8% | 8.8% → 9.9% |
 | c32_air_s1 | air | model C again, from a different random start | 90.0% | **86.6%** | 85.5% to 88.7% | 93.0% | 9.0% → 9.7% |
 | c34_air | air | model C with 4 sub-steps per layer instead of 2 | 91.0% | **86.3%** | 84.8% to 88.6% | 91.4% | 11.7% → 10.9% |
-| c32_air_ft1 | air | c32_air after one correction round (about 120 cells changed) | 89.4% (corrected model) | **89.1%** | 87.7% to 90.8% | 94.4% | 8.7% → 10.0% |
+| c32_air_ft1 | air | c32_air after one correction round (124 cells changed) | 89.4% (corrected model) | **89.1%** | 87.7% to 90.8% | 94.4% | 8.7% → 10.0% |
 | b_nlo1.40 | n = 1.40 | model B: polymer, first implementation | 91.2% | **90.0%** | 89.0% to 91.3% | 97.0% | 23.4% → 20.2% |
 | c32_water | water, n = 1.33 | model C: polymer, 3 × 3 samples per cell | 91.7% | **91.5%** | 90.5% to 92.7% | 97.1% | 17.4% → 17.4% |
 
@@ -255,20 +266,50 @@ Source: `artifacts/scores/<block>_r6.json` (`python -m carved_light.basis score`
 14246746 and 14246747 (first version of the solver), and 14256700 (c32_air), 14256840 (b2_air), 14258694
 (c32_water), 14259430 (c32_air_ft1), 14261471 (c32_air_s1) and 14261195 (c34_air) with the second version; all at
 r = 6 with 90 settling periods. For
-c32_air_ft1 the "same answer" and light columns compare with the uncorrected model C. The sampling interval on each full-simulation score is ±0.9 points or less; the close-call
+c32_air_ft1 the "same answer" and light columns compare with the uncorrected model C, whose own score for that
+block, 90.1%, is what the chart shows. The sampling interval on each full-simulation score is ±0.9 points or less; the close-call
 column is the larger uncertainty. Rebuilding 14
 digits that were also simulated directly reproduces their detector shares to 0.00005
 (`artifacts/scores/basis_vs_direct.json`).
 
 For air pockets the ladder is 21.7%, 68.6%, 73.2%, 87.4%, 89.1%: the first three rungs each fix one thing in the
-cheap model (the reference medium, the side walls of the gaps, the sampling of the cell edges) and the last is a
+cheap model (the reference medium; the side walls of the gaps; the sampling of the cell edges, which came together
+with two sub-steps per layer, a change the table below shows does not move the answers) and the last is a
 correction round (below).
 
 How much of this is luck? The refined-model block was trained twice, from two random starts, and scored 87.4%
 and 86.6%: run-to-run variation is about a point. So the three big steps of the ladder are far outside it; the
 variant with finer steps in the cheap model (86.3%) is not distinguishable from the two-sub-step design, and it
-over-promised more (91.0%); and the 1.7 points gained by the correction round were measured once, on one block,
+over-promised more (91.0%); and the 1.6 points gained by the correction round were measured once, on one block,
 and are about twice the spread between the two seeds. All other blocks have one training run each.
+
+### Which digits fail
+
+One accuracy figure hides how the failed blocks fail. Share of each digit read correctly in the full simulation:
+
+| block | all digits | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | answers given most and least often |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| a0 (air, model A) | **21.7%** | 0% | 67% | 3% | 0% | 78% | 19% | 0% | 5% | 28% | 12% | 1: 3,996 times; 0: 5 times |
+| b_nlo1.00 (air, model B) | **68.6%** | 72% | 94% | 88% | 12% | 74% | 58% | 88% | 91% | 65% | 41% | 7: 1,916 times; 3: 126 times |
+| b2_air (air, absorbing gaps) | **73.2%** | 80% | 97% | 75% | 53% | 58% | 87% | 91% | 77% | 33% | 78% | 1: 1,538 times; 8: 369 times |
+| c32_air (air, refined model) | **87.4%** | 85% | 97% | 85% | 79% | 84% | 90% | 96% | 91% | 86% | 79% | 6: 1,202 times; 3: 854 times |
+| c32_air_s1 (second random start) | **86.6%** | 97% | 97% | 90% | 85% | 84% | 88% | 94% | 76% | 60% | 93% | 9: 1,269 times; 8: 618 times |
+| c34_air (4 sub-steps) | **86.3%** | 94% | 98% | 86% | 74% | 75% | 88% | 94% | 95% | 91% | 68% | 7: 1,373 times; 4: 760 times |
+| c32_air_ft1 (corrected once) | **89.1%** | 95% | 93% | 87% | 88% | 92% | 86% | 91% | 88% | 85% | 85% | 2: 1,107 times; 5: 844 times |
+| b_nlo1.40 (liquid, n = 1.40) | **90.0%** | 97% | 98% | 89% | 88% | 90% | 85% | 95% | 87% | 84% | 85% | 1: 1,154 times; 5: 847 times |
+| c32_water (water) | **91.5%** | 97% | 98% | 88% | 90% | 91% | 87% | 95% | 93% | 89% | 84% | 1: 1,158 times; 5: 829 times |
+
+Source: `artifacts/scores/per_class.json` (`scripts/per_class.py`, from the per-digit answers that the scorer
+saves; it stops unless they reproduce the scores above).
+
+- The block designed with model A does not misread at random. It answers 1 for 3,996 of the 10,000 digits, 8 for
+  2,024, 4 for 1,789 and 5 for 1,578, and detector 0 is the answer five times: it has collapsed onto four detectors.
+- The first polymer-model block reads threes 12% of the time, although its own design model reads them 84% of the
+  time, and detector 3 is the answer for only 126 digits.
+- Two random starts that differ by 0.8 points overall differ far more digit by digit: eights 86% against 60%,
+  sevens 91% against 76%, nines 79% against 93%. The weak digit is already in the design: the second start's own
+  model reads eights 74% of the time.
+- The water-pocket block is weakest on nines (84%); no digit is below that.
 
 ### Which cheap model can be trusted
 
@@ -277,6 +318,7 @@ For the air-pocket block b_nlo1.00 (full simulation: 68.6%, 8.1% of the light on
 
 | cheap model | same answer as the full simulation | accuracy it predicts | light it predicts | field overlap |
 |---|---|---|---|---|
+| A: air between thin masks, first implementation | 17.4% | 13.9% | 7.5% | 0.18 |
 | A: air between thin masks | 15.7% | 13.4% | 6.1% | 0.23 |
 | B: polymer, first implementation (light wraps around in the gaps) | 71.4% | 88.0% | 18.1% | 0.52 |
 | B: polymer | 72.4% | 87.6% | 14.9% | 0.67 |
@@ -284,15 +326,19 @@ For the air-pocket block b_nlo1.00 (full simulation: 68.6%, 8.1% of the light on
 | B with 3 × 3 samples per cell | 88.0% | 73.2% | 5.1% | 0.89 |
 | C: 3 × 3 samples per cell, 2 sub-steps | 87.1% | 75.8% | 7.6% | 0.92 |
 | C: 3 × 3 samples per cell, 4 sub-steps | 85.7% | 77.1% | 9.0% | 0.92 |
+| C: 3 × 3 samples per cell, 8 sub-steps | 84.8% | 77.7% | 9.7% | 0.91 |
 
 Source: `artifacts/scores/model_agreement.json` (`scripts/model_agreement.py`), which also holds the same table
-for a0 and b_nlo1.40. Reading it:
+for a0 and b_nlo1.40. The solver's fields here are from its first version; the overlap column is a mean over the
+first 2,000 test digits, the others cover all 10,000. Reading it:
 
 - The reference medium decides whether the model is usable at all (A against B).
-- Absorbing side walls in the gaps fix the predicted light and the field, not the decisions.
+- Absorbing side walls in the gaps improve the predicted light (18.1% → 14.9%, against the solver's 8.1%) and the
+  field (overlap 0.52 → 0.67); the decisions stay where they were.
 - Resolving the sharp edges of the cells (3 × 3 samples) is what moves decisions: 72% to 88% agreement, and the
   predicted accuracy falls from 88% towards the true 69%.
-- Finer steps along the beam alone do nothing.
+- Finer steps along the beam alone do nothing, and with 3 × 3 samples more of them drift away from the solver
+  (2, 4, 8 sub-steps: 87.1%, 85.7%, 84.8% agreement).
 - None of these models contains reflections. For the low-contrast block every polymer model already agrees with
   the solver on 97% of digits.
 
@@ -300,9 +346,11 @@ for a0 and b_nlo1.40. Reading it:
 
 The solver can also give the gradient of the design loss with respect to every block cell, by one extra backward
 run in which the detectors radiate back into the block (the adjoint method, exact here because the discrete
-operator is symmetric). Checked against brute force on a small air-pocket block: for the ten cells that matter
-most, the backward-run gradient is within 1.5% of the derivative measured by changing that one cell
-(`artifacts/verify/gradient_check_r4.json`, `scripts/gradient_check.py`).
+operator is symmetric). Checked against brute force on a small air-pocket block, for 14 cells: for the ten
+whose effect is at least a tenth of the largest, the backward-run gradient is within 1.5% of the derivative
+measured by changing that one cell. For the four cells with gradients about 200 times smaller the two differ
+(ratios 0.78 to 14), and there the brute-force value itself moves by up to 35% and once changes sign with the size
+of the change (`artifacts/verify/gradient_check_r4.json`, `scripts/gradient_check.py`).
 
 That makes it possible to ask whether a cheap model would push the design in the right direction. For the
 air-pocket block b_nlo1.00 and two test digits at r = 6 (`artifacts/scores/gradient_agreement_b_nlo1.00.json`):
@@ -347,16 +395,18 @@ digits; only the gentler attempt used held-out digits, as a clean protocol shoul
   <img src="docs/figures/budget_light.png" alt="For each block, the share of the incoming light that reaches the detector plane, leaves through the sides, or is reflected back">
 </picture>
 
-| block | reflected | reaches the detector plane | of which lands on a detector | leaves through the sides |
-|---|---|---|---|---|
-| empty box | 0.0% | 83.3% | 25.6% | 16.7% |
-| solid polymer block | 7.0% | 81.7% | 24.9% | 11.2% |
-| b_nlo1.45 | 8.3% | 72.9% | 23.8% | 18.8% |
-| b_nlo1.40 | 8.1% | 58.3% | 22.9% | 33.6% |
-| b_nlo1.30 | 6.9% | 43.9% | 18.8% | 49.2% |
-| b_nlo1.00 (air) | 10.3% | 26.1% | 8.5% | 63.6% |
-| a0 (air) | 10.4% | 23.3% | 7.6% | 66.3% |
-| c32_air (air) | 9.1% | 29.4% | 12.7% | 61.5% |
+| block | reflected | still in the box just behind the block | reaches the detector plane | lands on a detector | leaves through the sides |
+|---|---|---|---|---|---|
+| empty box | 0.0% | 91.3% | 83.3% | 25.6% | 16.7% |
+| solid polymer block | 7.0% | 89.0% | 81.7% | 24.9% | 11.2% |
+| b_nlo1.45 | 8.3% | 85.6% | 72.9% | 23.8% | 18.8% |
+| b_nlo1.40 | 8.1% | 78.2% | 58.3% | 22.9% | 33.6% |
+| b_nlo1.30 | 6.9% | 61.4% | 43.9% | 18.8% | 49.2% |
+| b_nlo1.00 (air) | 10.3% | 39.1% | 26.1% | 8.5% | 63.6% |
+| a0 (air) | 10.4% | 38.5% | 23.3% | 7.6% | 66.3% |
+| c32_air (air) | 9.1% | 42.2% | 29.4% | 12.7% | 61.5% |
+| c32_air_ft1 (air, corrected once) | 9.7% | 41.9% | 29.3% | 12.8% | 61.0% |
+| c32_water (water) | 7.3% | 67.5% | 46.1% | 18.9% | 46.6% |
 
 Source: `artifacts/scores/energy_budget.json` (`scripts/energy_budget.py`: one test digit, r = 6, the default
 194 settling periods, second version of the solver). Reflection is 7 to 10% at every contrast, and 7% even for a
@@ -364,6 +414,11 @@ solid block with no pockets, so it is mostly the block's two flat faces. What gr
 scattered out through the sides: two thirds of it for air pockets. So "the cheap model ignores reflections" is
 not why it failed; and in a real finite block that sideways light would meet side walls, which neither model
 contains.
+
+For the water-pocket block the same handwritten 7 goes like this: 7% of the light is reflected, 68% is still in
+the box just behind the block, and 46% reaches the detector plane, so the 12 wavelengths of air behind the block
+cost another 21 points to the sides. 19% of the light sent in lands on a detector, and 46% of that is on
+detector 7.
 
 ## The interactive page
 
@@ -381,8 +436,10 @@ What it shows is the full simulation, not a model made for the web:
   wrote every plane (job 14264762). The detector planes of that sweep are identical, bit for bit, to those of the
   first one (job 14258694): a different job on a different day gave the same bytes.
 - Driven in Chrome at desktop and at phone width, the page's own arithmetic agrees with the full simulation on
-  all 120 test digits it carries (it reads 111 of them correctly), and reads the digits 0, 2, 3 and 7 drawn with
-  the mouse (`artifacts/page/check.txt`, `artifacts/page/drawn.txt`).
+  all 120 test digits it carries (it reads 111 of them correctly), and reads four digits (0, 2, 3 and 7) drawn by
+  scripted mouse strokes (`artifacts/page/check.txt`, `artifacts/page/drawn.txt`).
+- Two numbers on the page come from the design model and are labelled so: the promise in its table (91.7%) and the
+  percentage shown during the design replay, which is the design model's accuracy on its recent training batches.
 
 To build it, fetch the second sweep's fields (418 MB, not in the repository) with
 `scripts/pull_artifacts.sh path basisvol/c32_water_r6_s90`, or make them again with
@@ -425,13 +482,19 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
   printed by `scripts/report_tables.py`.
 - After the first day's code, four independent reviewers attacked it (physics, parallel code and jobs, the
   analysis pipeline, the science and this report) and a second set tried to refute each finding. All 35 findings
-  were confirmed; they are in [docs/review/](docs/review/) and the fixes are listed in the changelog. Two were
-  serious: the first cluster "bit-identical" check had compared files of zeros, and much of the first reported gap
-  between cheap model and solver came from two artefacts of the cheap model's implementation.
+  were confirmed (by the reviewers' own labels 1 critical, 14 major and 20 minor); they are in
+  [docs/review/](docs/review/) and the fixes are listed in the changelog. The critical one: much of the first
+  reported gap between cheap model and solver came from two artefacts of the cheap model's implementation. Among
+  the major ones: the first cluster "bit-identical" check had compared files of zeros.
 
 ## Not done yet
 
-- More than two seeds per design, and the water block with a pocket-connectivity constraint.
+- More than two seeds per design (every block but one was designed once), and the water block with a
+  pocket-connectivity constraint.
+- A repeat of the first three scores and of the model comparison with the second version of the solver, and a
+  sweep at a finer grid (r = 8) or with full settling: every score here is r = 6 with 90 settling periods.
+- A check of the solver against an exact answer on a block with sideways structure: all seven verification cases
+  are uniform sideways, and carved blocks are checked only by comparing two resolutions.
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
   cluster does not exist yet.
 - Polarised light; a connectivity constraint so that pockets can be emptied.

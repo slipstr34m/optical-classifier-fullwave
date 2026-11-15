@@ -5,11 +5,13 @@
   "digit": 0,
   "r": 6,
   "reflected": 0.0,
+  "just_behind_the_block": 0.9132,
   "reaches_detector_plane": 0.8326,
   "lands_on_detectors": 0.2563,
+  "share_of_detected_light_on_the_winner": 0.3447,
   "leaves_through_the_sides": 0.1674,
-  "settle_periods": 0,
-  "window_change": 0.0
+  "settle_periods": 194,
+  "window_change": 6.305e-06
  },
  {
   "block": "solid polymer block",
@@ -17,8 +19,10 @@
   "digit": 0,
   "r": 6,
   "reflected": 0.0705,
+  "just_behind_the_block": 0.8896,
   "reaches_detector_plane": 0.8172,
   "lands_on_detectors": 0.2488,
+  "share_of_detected_light_on_the_winner": 0.3354,
   "leaves_through_the_sides": 0.1123,
   "settle_periods": 194,
   "window_change": 1.239e-05
@@ -29,8 +33,10 @@
   "digit": 0,
   "r": 6,
   "reflected": 0.0831,
+  "just_behind_the_block": 0.8561,
   "reaches_detector_plane": 0.7291,
   "lands_on_detectors": 0.2383,
+  "share_of_detected_light_on_the_winner": 0.3589,
   "leaves_through_the_sides": 0.1877,
   "settle_periods": 194,
   "window_change": 1.544e-05
@@ -41,8 +47,10 @@
   "digit": 0,
   "r": 6,
   "reflected": 0.0809,
+  "just_behind_the_block": 0.7819,
   "reaches_detector_plane": 0.5827,
   "lands_on_detectors": 0.2293,
+  "share_of_detected_light_on_the_winner": 0.4357,
   "leaves_through_the_sides": 0.3363,
   "settle_periods": 194,
   "window_change": 1.643e-05
@@ -53,8 +61,10 @@
   "digit": 0,
   "r": 6,
   "reflected": 0.0691,
+  "just_behind_the_block": 0.614,
   "reaches_detector_plane": 0.4391,
   "lands_on_detectors": 0.1882,
+  "share_of_detected_light_on_the_winner": 0.4125,
   "leaves_through_the_sides": 0.4918,
   "settle_periods": 194,
   "window_change": 2.636e-05
@@ -65,8 +75,10 @@
   "digit": 0,
   "r": 6,
   "reflected": 0.1033,
+  "just_behind_the_block": 0.3906,
   "reaches_detector_plane": 0.2611,
   "lands_on_detectors": 0.0852,
+  "share_of_detected_light_on_the_winner": 0.3378,
   "leaves_through_the_sides": 0.6356,
   "settle_periods": 194,
   "window_change": 0.000554
@@ -77,8 +89,10 @@
   "digit": 0,
   "r": 6,
   "reflected": 0.1039,
+  "just_behind_the_block": 0.3848,
   "reaches_detector_plane": 0.2332,
   "lands_on_detectors": 0.0763,
+  "share_of_detected_light_on_the_winner": 0.1604,
   "leaves_through_the_sides": 0.6629,
   "settle_periods": 194,
   "window_change": 0.001117
@@ -89,10 +103,40 @@
   "digit": 0,
   "r": 6,
   "reflected": 0.0912,
+  "just_behind_the_block": 0.4221,
   "reaches_detector_plane": 0.2943,
   "lands_on_detectors": 0.1265,
+  "share_of_detected_light_on_the_winner": 0.3285,
   "leaves_through_the_sides": 0.6145,
   "settle_periods": 194,
   "window_change": 0.001085
+ },
+ {
+  "block": "c32_air_ft1",
+  "second_material_index": 1.0,
+  "digit": 0,
+  "r": 6,
+  "reflected": 0.0974,
+  "just_behind_the_block": 0.4185,
+  "reaches_detector_plane": 0.2927,
+  "lands_on_detectors": 0.1275,
+  "share_of_detected_light_on_the_winner": 0.3255,
+  "leaves_through_the_sides": 0.6099,
+  "settle_periods": 194,
+  "window_change": 0.001087
+ },
+ {
+  "block": "c32_water",
+  "second_material_index": 1.33,
+  "digit": 0,
+  "r": 6,
+  "reflected": 0.0729,
+  "just_behind_the_block": 0.6749,
+  "reaches_detector_plane": 0.4608,
+  "lands_on_detectors": 0.1886,
+  "share_of_detected_light_on_the_winner": 0.4615,
+  "leaves_through_the_sides": 0.4663,
+  "settle_periods": 194,
+  "window_change": 1.81e-05
  }
 ]

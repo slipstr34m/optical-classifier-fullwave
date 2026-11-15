@@ -1,6 +1,6 @@
 """Print the README's tables as Markdown straight from the committed result files, so no number is typed by hand.
 
-Run: python scripts/report_tables.py [verify|scores|models|budget|pockets ...]
+Run: python scripts/report_tables.py [verify|scores|models|budget|pockets|classes|anatomy ...]
 """
 import glob
 import json
@@ -55,10 +55,32 @@ def models():
 
 
 def budget():
-    print("| block | reflected | reaches the detector plane | of which lands on a detector | leaves through the sides |")
-    print("|---|---|---|---|---|")
+    print("| block | reflected | still in the box just behind the block | reaches the detector plane | lands on a detector | leaves through the sides |")
+    print("|---|---|---|---|---|---|")
     for r in json.load(open("artifacts/scores/energy_budget.json")):
-        print("| %s | %s | %s | %s | %s |" % (r["block"], pct(r["reflected"]), pct(r["reaches_detector_plane"]), pct(r["lands_on_detectors"]), pct(r["leaves_through_the_sides"])))
+        print("| %s | %s | %s | %s | %s | %s |" % (r["block"], pct(r["reflected"]), pct(r["just_behind_the_block"]), pct(r["reaches_detector_plane"]),
+                                              pct(r["lands_on_detectors"]), pct(r["leaves_through_the_sides"])))
+
+
+def classes():
+    print("| block | all digits | " + " | ".join(str(c) for c in range(10)) + " | answers given most and least often |")
+    print("|---|---|" + "---|" * 10 + "---|")
+    for r in json.load(open("artifacts/scores/per_class.json")):
+        t = r["times_each_detector_is_the_answer_full_wave"]
+        hi, lo = max(range(10), key=lambda c: t[c]), min(range(10), key=lambda c: t[c])
+        print("| %s | **%s** | %s | %d: %d times; %d: %d times |" % (r["design"], pct(r["accuracy_full_wave"]),
+              " | ".join(pct(v, 0) for v in r["accuracy_by_class_full_wave"]), hi, t[hi], lo, t[lo]))
+
+
+def anatomy():
+    print("| block | pocket cells | behind the stencil | in the absorbing frame | within 8 cells of the axis | 8 to 14 | 14 to 20 | 20 to 24 | first layer | middle layer | last layer |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    for r in json.load(open("artifacts/scores/block_anatomy.json")):
+        ring = list(r["pocket_share_by_distance_from_the_axis_in_cells"].values())
+        lay = r["pocket_share_by_layer_from_the_input_side"]
+        print("| %s | %s | %s | %d | %s | %s | %s | %s | %s | %s | %s |" % (r["design"], format(r["pocket_cells"], ","), pct(r["share_of_pocket_cells_behind_the_stencil"], 0),
+              r["pocket_cells_in_the_absorbing_frame"], pct(ring[0], 0), pct(ring[1], 0), pct(ring[2], 0), pct(ring[3], 0),
+              pct(lay[0], 0), pct(lay[len(lay) // 2], 0), pct(lay[-1], 0)))
 
 
 def pockets():
@@ -68,8 +90,10 @@ def pockets():
         print("| %s | %s | %d | %s | %s |" % (r["design"], pct(r["pocket_share_of_block"]), r["separate_pockets"], pct(r["largest_pocket_share_of_pocket_volume"], 0), pct(r["sealed_share_of_pocket_volume"], 0)))
 
 
-for name in sys.argv[1:] or ["verify", "scores", "models", "budget", "pockets"]:
-    if name == "budget" and not os.path.exists("artifacts/scores/energy_budget.json"):
+for name in sys.argv[1:] or ["verify", "scores", "models", "budget", "pockets", "classes", "anatomy"]:
+    if name in ("budget", "classes", "anatomy") and not os.path.exists({"budget": "artifacts/scores/energy_budget.json",
+                                                                         "classes": "artifacts/scores/per_class.json",
+                                                                         "anatomy": "artifacts/scores/block_anatomy.json"}[name]):
         continue
     print("\n### %s\n" % name)
     globals()[name]()

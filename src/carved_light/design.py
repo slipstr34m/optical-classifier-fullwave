@@ -1,15 +1,16 @@
 """Design a block with a cheap one-way model (gradient descent in PyTorch), starting from solid polymer.
 
   python -m carved_light.design <out dir> [--steps 1400] [--seed 0] [--nlo 1.0] [--background 1.5]
-                                [--up 1 --sub 1] [--soft-up 1 --soft-sub 1] [--batch 64] [--hard-batch 64]
+                                [--up 1 --sub 1] [--soft-up 1 --soft-sub 1] [--batch 64] [--hard-batch 0]
                                 [--legacy-gaps] [--device cpu|mps]
-                                [--init <design dir> [--correct <dir of full-wave pixel fields of that design>] [--lr 0.02]]
-                                [--holdout 10000 --eval-every 25]
+                                [--init <design dir> [--correct <dir of full-wave pixel fields of that design>] [--lr 0.05]]
+                                [--holdout 0 --eval-every 0]
+  (the values shown are the defaults; --hard-batch 0 means the same as --batch)
 
-The first 70% of the steps let a cell be partly polymer (soft), with the sharpness ramped up; the last 30% train
-the exact two-material block (hard).  --soft-up/--soft-sub choose the one-way model used in the soft phase and
---up/--sub the model used in the hard phase and for the final score, so most of the training can run on the
-coarse model and only the end on the fine one.
+The first int(0.7 x steps) steps (979 of 1,400) let a cell be partly polymer (soft), with the sharpness ramped
+up; the rest (421) train the exact two-material block (hard).  --soft-up/--soft-sub choose the one-way model used
+in the soft phase and --up/--sub the model used in the hard phase and for the final score, so most of the training
+could run on the coarse model and only the end on the fine one (the recorded designs use the same model in both).
 
 With --init the run continues from a finished block instead of solid polymer, and trains the two-material block
 directly (no soft phase).  With --correct as well, the cheap model is corrected by the full-wave solver: the
@@ -199,7 +200,7 @@ def main(argv=None) -> None:
             full = np.stack([ow.read_field(os.path.join(a.correct, "pix%03d.field" % q))[-1] for q in range(npix)]).reshape(npix, -1)
             delta = (full - pixel_basis(g, solid0, hard_model)).astype(np.complex64)
     else:
-        theta = torch.nn.Parameter(0.5 + 0.02 * torch.randn(g.s, g.n, g.n))  # solid, featureless polymer
+        theta = torch.nn.Parameter(0.5 + 0.02 * torch.randn(g.s, g.n, g.n))  # solid polymer once thresholded
     opt = torch.optim.Adam([theta], lr=a.lr, eps=1e-4)                       # large eps: cells that barely matter stay put
 
     def density(beta, hard):

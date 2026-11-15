@@ -131,7 +131,8 @@ def budget():
     rows = json.load(open("artifacts/scores/energy_budget.json"))
     names = {"empty box": "Empty box (no block)", "solid polymer block": "Solid polymer block, no pockets", "b_nlo1.45": "Polymer + liquid, n = 1.45",
              "b_nlo1.40": "Polymer + liquid, n = 1.40", "b_nlo1.30": "Polymer + liquid, n = 1.30", "b_nlo1.00": "Polymer + air pockets",
-             "a0": "Polymer + air pockets (first design model)", "c32_air": "Polymer + air pockets (refined design model)"}
+             "a0": "Polymer + air pockets (first design model)", "c32_air": "Polymer + air pockets (refined design model)",
+             "c32_air_ft1": "Polymer + air pockets (refined design model, corrected once)", "c32_water": "Polymer + water pockets (refined design model)"}
     parts = [("reaches_detector_plane", "reaches the detector plane"), ("leaves_through_the_sides", "leaves through the sides"), ("reflected", "is reflected back")]
     for mode, t in THEMES.items():
         fig, ax = plt.subplots(figsize=(8.6, 0.5 * len(rows) + 1.5))
