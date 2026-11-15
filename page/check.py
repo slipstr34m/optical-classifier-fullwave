@@ -4,7 +4,9 @@
 
 Checks, at desktop and at phone width: the data loads; the page's own arithmetic gives the full simulation's
 answer on every gallery digit; the design replay runs and ends; a test digit gets an answer; a digit drawn on
-the pad gets an answer; nothing is logged as an error; the page does not scroll sideways.
+the pad gets an answer; the buttons for another test digit and for replaying the design work; nothing is logged
+as an error; the page does not scroll sideways.  And once more for a visitor who has asked their system for
+reduced motion: no replay, the answer at once.
 Needs the playwright package and an installed Google Chrome (serve page/dist with `python -m http.server`).
 """
 import os
@@ -16,6 +18,7 @@ from playwright.sync_api import sync_playwright
 url, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 SEVEN = [(0.25, 0.25), (0.5, 0.25), (0.75, 0.25), (0.65, 0.45), (0.55, 0.65), (0.48, 0.85)]      # a handwritten 7
+SAYS = "document.getElementById('verdict').textContent.indexOf('The light says') === 0"
 failures = []
 
 
@@ -41,7 +44,7 @@ with sync_playwright() as p:
         need(page.text_content("#verdict").startswith("Carving"), "%s: the design replay is running" % name)
         page.wait_for_timeout(5000)
         page.screenshot(path=os.path.join(out, "%s_1_replay.png" % name))
-        page.wait_for_function("document.getElementById('verdict').textContent.indexOf('The light says') === 0", timeout=40000)
+        page.wait_for_function(SAYS, timeout=40000)
         need("correct" in page.text_content("#verdict") or "wrong" in page.text_content("#verdict"),
              "%s: first test digit: %s / %s" % (name, page.text_content("#verdict"), page.text_content("#eff")))
         page.screenshot(path=os.path.join(out, "%s_2_answer.png" % name))
@@ -57,15 +60,29 @@ with sync_playwright() as p:
         page.wait_for_timeout(2500)
         page.locator("#view").scroll_into_view_if_needed()
         page.screenshot(path=os.path.join(out, "%s_3_light_entering.png" % name))
-        page.wait_for_function("document.getElementById('verdict').textContent.indexOf('The light says') === 0", timeout=20000)
+        page.wait_for_function(SAYS, timeout=20000)
         need(page.text_content("#src").startswith("Your drawing"), "%s: a drawn 7 is read: %s" % (name, page.text_content("#verdict")))
         page.screenshot(path=os.path.join(out, "%s_4_drawn.png" % name), full_page=True)
         page.click("#blockBtn")
         page.wait_for_timeout(400)
         page.locator("#view").screenshot(path=os.path.join(out, "%s_5_block_only.png" % name))
+        page.click("#blockBtn")
+        page.click("#sample")
+        need(page.text_content("#src").startswith("Test digit"), "%s: another test digit is sent in: %s" % (name, page.text_content("#src")))
+        page.wait_for_function(SAYS, timeout=20000)
+        need("correct" in page.text_content("#verdict") or "wrong" in page.text_content("#verdict"), "%s: and gets an answer: %s" % (name, page.text_content("#verdict")))
+        page.click("#buildBtn")
+        need(page.text_content("#verdict").startswith("Carving"), "%s: the design replay starts again on request" % name)
+        page.wait_for_function(SAYS, timeout=40000)
+        need(page.text_content("#src").startswith("Test digit"), "%s: and hands back to the last digit" % name)
         wide = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         need(wide <= 0, "%s: no sideways scrolling (page is %d px wider than the screen)" % (name, wide))
         need(not errors, "%s: nothing logged as an error %s" % (name, errors[:3]))
+    page = browser.new_context(viewport={"width": 1100, "height": 900}, reduced_motion="reduce").new_page()
+    page.goto(url)
+    page.wait_for_function("document.getElementById('check').textContent.length > 0", timeout=90000)
+    need(page.text_content("#verdict").startswith("The light says"), "reduced motion: no replay, the answer at once: %s" % page.text_content("#verdict"))
+    page.screenshot(path=os.path.join(out, "reduced_motion.png"))
     browser.close()
 if failures:
     raise SystemExit("%d checks failed" % len(failures))

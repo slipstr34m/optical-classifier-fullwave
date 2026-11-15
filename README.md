@@ -8,9 +8,10 @@ what failed and what is still open is logged in [CHANGELOG.md](CHANGELOG.md).
 
 ![One handwritten 7 going through the block, in the full-wave simulation: stencil, side view of the light, detector plane, detector shares](docs/figures/hero.png)
 
-*A handwritten 7 is a stencil in a beam of light. The light crosses a block of polymer with air pockets carved
-into it, and the brightest of ten detectors gives the answer. Everything shown is the full-wave simulation
-written for this project, for block c32_air, which reads 87.4% of 10,000 unseen digits.*
+*A handwritten 7 is a stencil in a beam of light. The light crosses a block of polymer with water-filled pockets
+carved into it, and the brightest of ten detectors gives the answer. Everything shown is the full-wave simulation
+written for this project, for block c32_water, which reads 91.5% of 10,000 unseen digits. An [interactive
+page](#the-interactive-page) replays the design of this block and reads digits you draw.*
 
 ## Abstract
 
@@ -364,6 +365,38 @@ scattered out through the sides: two thirds of it for air pockets. So "the cheap
 not why it failed; and in a real finite block that sideways light would meet side walls, which neither model
 contains.
 
+## The interactive page
+
+![The page: a 3 drawn with the mouse goes through the block as light and lands on detector 3](docs/figures/page.png)
+
+`page/` turns the results into one web page. It replays the design of the water-pocket block (c32_water) through
+its 17 recorded design steps, then sends a test digit, or one drawn with a mouse or a finger, through the block.
+What it shows is the full simulation, not a model made for the web:
+
+- The detector readings come from the block's 196 single-pixel solves. The page stores their detector-plane
+  fields (16 bits per number, a window of 48 × 48 cells that holds every detector) and mixes them according to
+  the drawing, which is exact because the solver is linear in its input. Stored that way the fields still give
+  the full simulation's answer on 10,000 of 10,000 test digits (`artifacts/page/build.json`).
+- The glowing cloud is mixed the same way, from 23 of the 65 planes of a second sweep of the same block that
+  wrote every plane (job 14264762). The detector planes of that sweep are identical, bit for bit, to those of the
+  first one (job 14258694): a different job on a different day gave the same bytes.
+- Driven in Chrome at desktop and at phone width, the page's own arithmetic agrees with the full simulation on
+  all 120 test digits it carries (it reads 111 of them correctly), and reads the digits 0, 2, 3 and 7 drawn with
+  the mouse (`artifacts/page/check.txt`, `artifacts/page/drawn.txt`).
+
+To build it, fetch the second sweep's fields (418 MB, not in the repository) with
+`scripts/pull_artifacts.sh path basisvol/c32_water_r6_s90`, then:
+
+```bash
+$PY page/build.py runs/design/c32_water artifacts/scores/c32_water_r6.json artifacts/review/c32_water_r6_s90 \
+    --same-as artifacts/basis/c32_water_r6_s90
+python3 -m http.server -d page/dist 8000          # open http://localhost:8000
+uv run --no-project --with playwright python page/check.py http://localhost:8000/index.html /tmp/page-check
+```
+
+Without the second sweep the build falls back to the design model for the cloud and says so on the page; the
+detector readings need only the first sweep.
+
 ## Reproduce
 
 ```bash
@@ -400,7 +433,7 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
   cluster does not exist yet.
 - Polarised light; a connectivity constraint so that pockets can be emptied.
-- The interactive page fed by full-simulation fields.
+- Hosting the page: it is built and checked, and not yet published anywhere public.
 
 ## References
 

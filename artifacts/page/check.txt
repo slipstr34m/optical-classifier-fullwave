@@ -1,0 +1,22 @@
+ok    desktop: Self-check: this page gives the same answer as the full simulation on 120 of 120 test digits, and reads 111 of them correctly.
+ok    desktop: the design replay is running
+ok    desktop: first test digit: The light says 7 · correct / 19% of the light sent in lands on a detector.
+ok    desktop: a drawn 7 is read: The light says 7
+ok    desktop: another test digit is sent in: Test digit 101 of 120, labelled 6. The design never saw it.
+ok    desktop: and gets an answer: The light says 6 · correct
+ok    desktop: the design replay starts again on request
+ok    desktop: and hands back to the last digit
+ok    desktop: no sideways scrolling (page is 0 px wider than the screen)
+ok    desktop: nothing logged as an error []
+ok    phone: Self-check: this page gives the same answer as the full simulation on 120 of 120 test digits, and reads 111 of them correctly.
+ok    phone: the design replay is running
+ok    phone: first test digit: The light says 7 · correct / 19% of the light sent in lands on a detector.
+ok    phone: a drawn 7 is read: The light says 7
+ok    phone: another test digit is sent in: Test digit 41 of 120, labelled 1. The design never saw it.
+ok    phone: and gets an answer: The light says 1 · correct
+ok    phone: the design replay starts again on request
+ok    phone: and hands back to the last digit
+ok    phone: no sideways scrolling (page is 0 px wider than the screen)
+ok    phone: nothing logged as an error []
+ok    reduced motion: no replay, the answer at once: The light says 7 · correct
+all checks passed

@@ -170,7 +170,8 @@ def main() -> None:
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         "<style>body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>\n"
         + head + "</style>\n</head>\n<body>" + body + "</body>\n</html>\n")
-    json.dump({"design": name, "score": a.score, "fields": a.fields, "cloud_from": source, "planes": planes,
+    json.dump({"design": name, "score": a.score, "fields": a.fields, "detector_planes_identical_to": a.same_as,
+               "cloud_from": source, "planes": planes,
                "solver_git": facts[0].get("git"), "settle_periods": facts[0]["settle_periods"], "r": score["r"],
                "stored_fields_same_answer": agree, "digits": len(y), "gallery_digits": ng,
                "gallery_read_correctly": int((res["pred"][:ng] == y[:ng]).sum()), "bytes": size[".bin"]},

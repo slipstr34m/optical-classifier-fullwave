@@ -4,37 +4,93 @@
 - **Phase:** 1 (solver v2 with a verified backward run) done; 2 (exact scores) done for nine blocks; 3 (a design
   that survives): air pockets 86.6% and 87.4% from two random starts, 89.1% after one correction round (a second
   round gains nothing); water-filled pockets 91.5%; 4 (scaling) done on one and two nodes and written up;
-  5 (report and page): README current; the page is built from the full simulation's detector fields and checked
-  in a browser, its light cloud waits for the all-planes sweep; slides not started
-- **Next task:** (1) When job 14264762 has finished: `scripts/pull_artifacts.sh path basisvol/c32_water_r6_s90`,
-  then `python page/build.py runs/design/c32_water artifacts/scores/c32_water_r6.json
-  artifacts/review/c32_water_r6_s90 --same-as artifacts/basis/c32_water_r6_s90`, `python page/check.py`, copy
-  `page/dist/build.json` and the check's output to `artifacts/page/`, show the page to the human, add a section
-  with a screenshot to the README. (2) Slides (the note on AI use goes there, not in the README). (3) Ask the
-  human where the live page should be hosted.
+  5 (report, page, slides): README current; the interactive page is built from the full simulation's fields,
+  checked in a browser and shown to the human as a private preview; a draft deck of 11 slides exists. Waiting at
+  gate 5 for the human's go before anything is published beyond the repository
+- **Next task:** (1) Act on the human's answers to `gates/GATE_5.md` (where the page goes live; talk length; their
+  own wording for the slide on AI use), then put the page's address in the README and on slide 8. (2) Optional
+  work that does not need the human: more seeds for the main designs; a pocket-connectivity constraint for the
+  water design; the solver's gradient in the design loop (the backward run is ready).
 - **Blockers:** none
-- **SUs used / cap:** 29,104 / 250,000 (`docs/cluster/sacct_2026-11-15_0632.txt`: sweeps 26,273, one-node scaling
-  1,800, two-node scaling 996, smoke 36); job 14264762 is not in that figure yet
-- **Last job ids:** 14264762 (all-planes sweep of c32_water for the page, pending, estimated start 08:55 on
-  2026-11-15). Last finished: 14261471 (basis c32_air_s1), 14261195 (basis c34_air)
-- **Cluster clone commit:** a95e389
-- **NEEDS HUMAN:** nothing blocking. Decided by the human on 2026-11-15: the README carries no statement about AI
-  use (it is reserved for the slides); the human will make the repository public themselves. Open question:
-  where the live page should be hosted (their own site, or GitHub Pages from this repository once it is public).
+- **SUs used / cap:** 31,604 / 250,000 (`docs/cluster/sacct_2026-11-15_0914.txt`, billing column × minutes as in
+  all earlier entries: sweeps 28,772, one-node scaling 1,800, two-node scaling 996, smoke 36). The budget guard's
+  own formula, max(billing, CPUs + GB/4), gives 31,727 for the same jobs
+- **Last job ids:** nothing queued or running. Last finished: 14264762 (all-planes sweep of c32_water, 71 minutes)
+- **Cluster clone commit:** 65a8c15 or later
+- **NEEDS HUMAN:** `gates/GATE_5.md`: may the page be published, and where (own website, GitHub Pages from this
+  repository once it is public, or the private preview only); how long the talk is; reword slide 10 (how AI was
+  used) in their own words. Decided by the human on 2026-11-15: the README carries no statement about AI use (it
+  is reserved for the slides); the human will make the repository public themselves.
+- **Private previews (only the owner of the Claude account can open them):** page
+  https://claude.ai/artifact/VptWwUxzekJmT9xcX7N3Ne (republish `page/dist/carved-light.html` with `det.txt`,
+  `vol.txt`, `block.txt` beside it); slides https://claude.ai/artifact/4mvuJ7BAt7RK6dAC5yM8V3
 - **Scheduled:** nothing
 
 ## Known limitations
-- Scalar light only (one colour, no polarisation).
-- Honesty tests so far use 2 to 6 digits per design; single seed per design.
-- Default settling leaves a 2-3% change between the last two measurement windows; detector shares are stable
-  to 0.006 (`artifacts/convergence/a0_digit0.json`).
-- `jobs/wave3d_*.sbatch` are untested on the cluster (launcher flags for Open MPI under SLURM unverified).
+- Scalar light only (one colour, no polarisation); every material is treated as perfectly clear.
+- One training run per design, except the refined-model air-pocket block (two random starts, 0.8 points apart).
+- On real blocks the field is good to about 10% at the working resolution; each detector's share of the light is
+  stable to 0.006 (`artifacts/convergence/a0_digit0.json`).
+- Sweeps settle for 90 periods, which leaves a change of 1.4 to 3.8% between the last two measurement windows
+  (`worst_window_change` in `artifacts/scores/*.json`: about 3.5% for the air blocks, 1.4% for the water block).
+- Pockets are not constrained to connect to the outside: 2% of the pocket volume of the water design is sealed in,
+  14 to 40% for the air designs (`artifacts/scores/pocket_connectivity.json`).
+- The page's glowing cloud uses every third plane and every second cell across, stored in 8 bits: a picture, not
+  a measurement. Its detector readings use the full detector-plane fields in 16 bits.
 
 ## Scoring / prompt change log
 | date | what changed | before → after | reason | evidence |
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-15 09:20 — the page runs on the full simulation throughout; slides drafted; gate 5 opened
+
+### Done
+- All-planes sweep of the water-pocket block (job 14264762, 196 solves, 71 minutes, pulled to
+  `artifacts/review/c32_water_r6_s90`, 418 MB, not committed). Its detector planes are identical, bit for bit, to
+  those of the first sweep of the same block (job 14258694, the day before): `page/build.py --same-as` stops
+  otherwise, and `artifacts/page/build.json` records it.
+- Final build of the page from that sweep: detector readings from the 196 detector-plane fields (16 bits, 48 x 48
+  cells), the glowing cloud from 23 of the 65 planes (8 bits, every second cell). `page/dist/` holds the page for
+  any web server (`index.html` + three `.bin` files, 7.3 MB) and for hosts without binary files
+  (`carved-light.html` + three base64 `.txt` files). Private preview updated.
+- `page/check.py` now also presses "Try a test digit" and "Replay carving" and loads the page once with reduced
+  motion; `page/shots.py` takes the screenshots for the README and the slides.
+- `scripts/field_from_pixels.py`: one test digit's field on every plane, put together from the sweep by linearity.
+  New top image for the README from it: `python scripts/field_from_pixels.py runs/design/c32_water
+  artifacts/review/c32_water_r6_s90 0 runs/hero/c32_water_digit0.field`, then `python scripts/make_hero.py
+  runs/design/c32_water runs/hero/c32_water_digit0.field 0 docs/figures/hero.png` (the 7 gets 46% of the detected
+  light, printed by both scripts). The image now shows the block the page shows.
+- README: section "The interactive page" with a screenshot (`docs/figures/page.png`); top caption.
+- Slides: a private deck of 11 slides (cover, the idea, the unchecked shortcut, the solver and its verification,
+  scaling on CARC, the verdict chart, causes and repair, 196 runs score 10,000 digits, so what, how it was made
+  and checked, limits), with speaker notes in plain language. Its sources are kept outside the repository, as
+  the deck tool requires. Every number on it is one already in the README.
+- `gates/GATE_5.md`: the questions for the human before anything is published.
+
+### Metrics
+- Stored fields against the full simulation: same answer on 10,000 of 10,000 test digits; 111 of the 120 gallery
+  digits read correctly (`artifacts/page/build.json`).
+- In Chrome, desktop and phone width: page arithmetic agrees on 120 of 120; every check passes
+  (`artifacts/page/check.txt`). Digits 2, 3, 7 and 0 drawn with the mouse are read correctly
+  (`artifacts/page/drawn.txt`).
+- Service units: 31,604 in total, 2,500 for this sweep (`docs/cluster/sacct_2026-11-15_0914.txt`; see Status for
+  the two ways of counting).
+- Tests: 219 passed, 8 skipped.
+
+### Failed approaches and why
+- The preview host serves no binary data files (`.bin` refused); the page therefore also reads the same bytes as
+  base64 text. Do not try other binary disguises.
+- zsh does not split `$PY` into words: spell the `uv run ...` command out, or use a bash script.
+
+### Decisions
+- The README's top image and the page both show the water-pocket block, the design that keeps its promise.
+- Earlier wording "block immersed in water" was wrong for what is simulated: only the pockets hold the liquid.
+- Service units stay reported from the billing column so that totals remain comparable between entries.
+
+### Open questions for the human
+- Gate 5 (above).
 
 ## 2026-11-15 08:20 — held-out digits for correction rounds; the page, from the full simulation's fields
 

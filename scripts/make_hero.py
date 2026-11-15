@@ -40,7 +40,7 @@ im = ax.imshow(side ** 0.6, cmap="inferno", extent=[0, g.m * ow.PITCH, 0, g.n * 
 x0, x1 = g.gap_in * ow.PITCH, (g.gap_in + g.s) * ow.PITCH
 for xx in (x0, x1):
     ax.axvline(xx, color="#9db7ff", linewidth=0.8, alpha=0.7)
-second = "air pockets" if g.n_lo == 1.0 else "pockets of n = %.2f" % g.n_lo
+second = "air pockets" if g.n_lo == 1.0 else "water-filled pockets" if abs(g.n_lo - 1.33) < 0.005 else "pockets of n = %.2f" % g.n_lo
 ax.text((x0 + x1) / 2, 1.3, "block: polymer with %s" % second, color="#c9d7ff", ha="center", fontsize=9)
 ax.set_title("2 · the light crosses the block (seen from the side, full-wave simulation)", fontsize=10, color=INK2, loc="left")
 ax.set_yticks([])
