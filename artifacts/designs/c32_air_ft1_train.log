@@ -1,0 +1,25 @@
+geometry Geometry(n=64, s=32, gap_in=8, gap_out=24, pixn=14, pixsize=2, det=8, rows=((16, (16, 32, 48)), (32, (13, 26, 38, 51)), (48, (16, 32, 48))), n_hi=1.5, n_lo=1.0)
+continuing from runs/design/c32_air ; cheap model corrected by the full-wave fields in artifacts/basis/c32_air_r6_s90 ; learning rate 0.02
+soft phase: 0 steps with model bg1.50_up1_sub1, batch 64 ; hard phase: 200 steps with model bg1.50_up3_sub2, batch 64 ; seed 0 ; torch 2.15.0 numpy 2.5.4
+step    0 beta  48.0 hard loss 0.9489 recent acc 0.938 light on detectors 0.101 (6 s)
+step   10 beta  48.0 hard loss 1.0871 recent acc 0.888 light on detectors 0.099 (37 s)
+step   20 beta  48.0 hard loss 0.9555 recent acc 0.874 light on detectors 0.096 (65 s)
+step   30 beta  48.0 hard loss 0.9751 recent acc 0.869 light on detectors 0.102 (87 s)
+step   40 beta  48.0 hard loss 1.0034 recent acc 0.866 light on detectors 0.098 (109 s)
+step   50 beta  48.0 hard loss 0.9710 recent acc 0.871 light on detectors 0.092 (131 s)
+step   60 beta  48.0 hard loss 0.9908 recent acc 0.869 light on detectors 0.095 (152 s)
+step   70 beta  48.0 hard loss 0.9844 recent acc 0.874 light on detectors 0.098 (175 s)
+step   80 beta  48.0 hard loss 0.9929 recent acc 0.882 light on detectors 0.100 (197 s)
+step   90 beta  48.0 hard loss 1.0224 recent acc 0.869 light on detectors 0.095 (219 s)
+step  100 beta  48.0 hard loss 0.9635 recent acc 0.870 light on detectors 0.100 (240 s)
+step  110 beta  48.0 hard loss 1.0866 recent acc 0.874 light on detectors 0.099 (262 s)
+step  120 beta  48.0 hard loss 0.9035 recent acc 0.871 light on detectors 0.102 (284 s)
+step  130 beta  48.0 hard loss 0.9615 recent acc 0.877 light on detectors 0.104 (306 s)
+step  140 beta  48.0 hard loss 1.0242 recent acc 0.878 light on detectors 0.103 (328 s)
+step  150 beta  48.0 hard loss 1.1441 recent acc 0.869 light on detectors 0.099 (350 s)
+step  160 beta  48.0 hard loss 0.9294 recent acc 0.877 light on detectors 0.100 (372 s)
+step  170 beta  48.0 hard loss 1.0797 recent acc 0.877 light on detectors 0.099 (394 s)
+step  180 beta  48.0 hard loss 0.9789 recent acc 0.882 light on detectors 0.099 (416 s)
+step  190 beta  48.0 hard loss 0.9837 recent acc 0.882 light on detectors 0.097 (438 s)
+CORRECTED model (cheap change on top of the full-wave fields of the starting block): accuracy 0.8744 at the start (the full-wave score) -> 0.8938 predicted now ; light 0.0995 -> 0.0995 ; cells changed 0.0009
+FINAL one-way model bg1.50_up3_sub2, two-material block, 10000 unseen digits: accuracy 0.9008 ; light reaching a detector 0.0871 ; polymer fill 0.9325 ; 478 s

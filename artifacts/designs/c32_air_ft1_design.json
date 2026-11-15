@@ -1,0 +1,26 @@
+{
+ "n_lo": 1.0,
+ "n_hi": 1.5,
+ "steps": 200,
+ "seed": 0,
+ "batch": 64,
+ "hard_batch": 64,
+ "model": {
+  "background": 1.5,
+  "gap_window": true,
+  "up": 3,
+  "sub": 2
+ },
+ "soft_model": {
+  "background": 1.5,
+  "gap_window": true,
+  "up": 1,
+  "sub": 1
+ },
+ "init": "runs/design/c32_air",
+ "correction": "artifacts/basis/c32_air_r6_s90",
+ "learning_rate": 0.02,
+ "cells_changed_from_init": 0.000946044921875,
+ "torch": "2.15.0",
+ "numpy": "2.5.4"
+}
