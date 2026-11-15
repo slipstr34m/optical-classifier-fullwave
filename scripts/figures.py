@@ -28,10 +28,12 @@ THEMES = {
 FONT = ["Helvetica Neue", "Arial", "DejaVu Sans"]
 PLAIN = {"a0": "Designed assuming air inside the block · air pockets",
          "b_nlo1.00": "Designed assuming polymer · air pockets",
-         "b2_air": "Same, side walls absorbing in the design model · air pockets",
-         "b_nlo1.40": "Designed assuming polymer · liquid with n = 1.40",
+         "b2_air": "Same, with absorbing side walls in the design model · air pockets",
          "c32_air": "Designed with the refined model · air pockets",
-         "c34_air": "Refined model, finer steps · air pockets",
+         "c34_air": "Refined model with finer steps · air pockets",
+         "c32_air_ft1": "Refined model, corrected once by the full simulation · air pockets",
+         "c32_air_ft2": "Refined model, corrected twice by the full simulation · air pockets",
+         "b_nlo1.40": "Designed assuming polymer · liquid with n = 1.40",
          "c32_water": "Designed with the refined model · water, n = 1.33"}
 
 
@@ -104,7 +106,7 @@ def heading(fig, t, title, swatches):
                      handletextpad=0.3, columnspacing=2.0)
     for txt in leg.get_texts():
         txt.set_color(t["ink2"]); txt.set_fontfamily(FONT)
-    fig.subplots_adjust(left=0.03, right=0.985, top=1 - 0.95 / h, bottom=0.45 / h)
+    fig.subplots_adjust(left=0.03, right=0.965, top=1 - 0.95 / h, bottom=0.45 / h)
 
 
 def rounded_bar(ax, x0, x1, y, h, color, round_end, t):
@@ -222,7 +224,7 @@ def scaling(job):
         ax = axes[0]
         top = max(n for r in strong for n, *_ in strong[r])
         ax.plot([1, top], [1, top], color=t["context"], linewidth=1.2, zorder=1)
-        ax.text(top, top, " ideal", color=t["muted"], fontsize=8, va="center", ha="left", fontfamily=FONT)
+        ax.text(top * 1.06, top * 1.12, "ideal", color=t["muted"], fontsize=8, va="bottom", ha="left", fontfamily=FONT)
         for i, r in enumerate(sorted(strong)):
             xs, ys = [n for n, *_ in strong[r]], [sp for _, sp, *_ in strong[r]]
             ax.plot(xs, ys, color=t["cat"][i], linewidth=2, marker="o", markersize=6, markeredgecolor=t["surface"], markeredgewidth=1.5, zorder=3, label=labels[r])

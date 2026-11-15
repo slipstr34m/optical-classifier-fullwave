@@ -38,11 +38,14 @@ for each of 196 inputs.
 3. *The causes.* For the air-pocket block the two that change decisions are the reference medium and how finely
    the model samples the sharp edges of the cells. With 3 × 3 samples per cell the cheap model gives the solver's
    answer on 87% of digits (72% before) and predicts how much light arrives, still with no reflections in it.
-4. *The repair.* A block designed with that refined model is being scored by the solver now (result pending).
+4. *The repair.* An air-pocket block designed with that refined model, with no full-wave solve in the design
+   loop, reads 87.4% of the digits in the full simulation (its own model promised 90.3%). The gap between promise
+   and measurement falls from 19 points to 3.
 
 **So what.** The full solver earns its cost as a referee: it shows which cheap model can be trusted, and design
-then stays at laptop cost (half an hour on a laptop GPU). The decisions the refined model still gets wrong, 13% at
-air contrast, are the case for putting the solver inside the design loop, which is the next step.
+then stays at laptop cost (half an hour on a laptop GPU). What is left, 3 points and the 6% of digits on which
+model and solver still disagree, is the case for putting the solver inside the design loop: its backward run,
+which gives the exact gradient for every cell, is built and verified, and the first correction step is running.
 
 ## What was already known
 
@@ -174,16 +177,18 @@ or right.
 | a0 | air | model A: air between thin masks | 90.2% | **21.7%** | 19.7% to 32.1% | 22.4% | 10.4% → 7.0% |
 | b_nlo1.00 | air | model B: polymer | 88.0% | **68.6%** | 66.3% to 73.5% | 71.4% | 18.1% → 8.1% |
 | b_nlo1.40 | n = 1.40 | model B: polymer | 91.2% | **90.0%** | 89.0% to 91.3% | 97.0% | 23.4% → 20.2% |
-| c32_air | air | model C: polymer, 3 × 3 samples per cell | 90.3% | pending | | | |
+| c32_air | air | model C: polymer, 3 × 3 samples per cell | 90.3% | **87.4%** | 85.9% to 89.5% | 93.8% | 8.8% → 9.9% |
 
 Source: `artifacts/scores/<block>_r6.json` (`python -m carved_light.basis score`), from cluster jobs 14246745,
-14246746 and 14246747 (r = 6, 90 settling periods, first version of the solver). The sampling interval on each
-full-simulation score is ±0.9 points or less; the close-call column is the larger uncertainty. Rebuilding 14
+14246746 and 14246747 (first version of the solver) and 14256700 (c32_air, second version); all at r = 6 with 90
+settling periods. The sampling interval on each full-simulation score is ±0.9 points or less; the close-call
+column is the larger uncertainty. Rebuilding 14
 digits that were also simulated directly reproduces their detector shares to 0.00005
 (`artifacts/scores/basis_vs_direct.json`).
 
 The first three blocks were designed with the first implementation of the cheap models, which also let light
-that left through the sides of the air gaps re-enter from the opposite side.
+that left through the sides of the air gaps re-enter from the opposite side. One training run and one seed per
+block so far.
 
 ### Which cheap model can be trusted
 
@@ -269,8 +274,8 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 ## Not done yet
 
 - The scaling section (job queued) and the two-node points.
-- The full-simulation score of the block designed with the refined model, and blocks at the liquid contrasts
-  designed with it; several seeds.
+- Full-simulation scores of three more blocks now on the cluster (water immersion, and two variants that
+  separate the effect of each fix); several seeds per design.
 - The energy budget; a redrawn top figure with one colour scale.
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
   cluster does not exist yet.
