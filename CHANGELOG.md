@@ -1,23 +1,26 @@
 # CHANGELOG — carved-light
 
 ## Status
-- **Phase:** 1 (solver) redone as version 2 after the review; 2 (honesty test) has exact scores for three blocks;
-  3 (a design that survives) in progress with the refined cheap model; 4 (scaling) queued
-- **Next task:** (1) when `runs/design/c32_air` finishes training: `scripts/export_device.py`, push, submit
-  `jobs/wave3d_basis.sbatch c32_air`, then score it. (2) Scaling job 14255346: pull
-  `$KIT_CLUSTER_ARTIFACTS/scaling/14255346/`, make `docs/scaling/` table and plots, add the section to README.
-  (3) Rewrite README around the exact scores and the review (stale statements are listed in
-  `docs/review/analysis_P10.txt` and `science_S8.txt`). (4) Energy budget script (review S4). (5) Backward
-  (adjoint) run in the solver for full-wave fine-tuning.
+- **Phase:** 1 (solver v2, verified, with a verified backward run) done; 2 (exact scores) done for five blocks;
+  3 (a design that survives) reached 87.4% for air pockets with the refined cheap model, first correction step
+  on the cluster; 4 (scaling) queued
+- **Next task:** (1) score the sweeps as they finish: `scripts/pull_artifacts.sh all` then
+  `python -m carved_light.basis score runs/design/<name> 6 artifacts/basis/<name>_r6_s90` for c32_water
+  (job 14258694) and c32_air_ft1 (job 14259430); add rows to README and redraw `scripts/figures.py finding`.
+  If c32_air_ft1 beats 87.4%, repeat the correction from it (`design --init runs/design/c32_air_ft1 --correct
+  artifacts/basis/c32_air_ft1_r6_s90`), else shorten the step. c34_air is trained but not swept (optional).
+  (2) Scaling job 14255346: pull `artifacts/scaling/14255346/`, run `scripts/figures.py scaling 14255346`, write
+  the README section, then submit `jobs/wave3d_scaling_2node.sbatch`. (3) README: related-work wording check,
+  interactive page from full-wave fields, slides.
 - **Blockers:** none
-- **SUs used / cap:** 11,495 by 18:42 (`docs/cluster/sacct_2026-11-14_1842.txt`) plus two smoke jobs / 250,000
-- **Last job ids:** 14255346 (scaling v2, pending, est. start 2026-11-15 00:20); 14255170 (smoke v2, passed);
-  14246745/46/47 (basis sweeps, completed); cancelled by me: 14246622 (old scaling script), 14246623/24/26
-- **Cluster clone commit:** 5062cdc
-- **NEEDS HUMAN:** nothing right now. For later: the review used about 3.2 million tokens and its last step
-  stopped on the account's usage limit, so further multi-agent runs may be refused until the limit resets.
-- **Scheduled:** a one-off check of the scaling job at 02:30 PST on 2026-11-15 (scheduled task "Carved Light: collect
-  scaling job results"); it must read this Status for the current job id (14255346)
+- **SUs used / cap:** about 21,000 / 250,000 (11,495 by 18:42 in `docs/cluster/sacct_2026-11-14_1842.txt`, plus
+  three finished sweeps and two smoke jobs since; exact figure from sacct at the next session)
+- **Last job ids:** 14255346 (scaling v2, pending, estimate moved to 03:22); 14258694 (basis c32_water, running);
+  14259430 (basis c32_air_ft1, submitted 23:07); done: 14256700 (c32_air), 14256840 (b2_air), 14255170 (smoke v2)
+- **Cluster clone commit:** 5e391f0 or later
+- **NEEDS HUMAN:** decide whether the README should say how AI agents were used (left out for now because the
+  kit forbids AI attribution in commits; the review recommends a short statement for the instructor)
+- **Scheduled:** a one-off check of the scaling job at 02:30 PST on 2026-11-15; it must read this Status
 
 ## Known limitations
 - Scalar light only (one colour, no polarisation).
@@ -31,6 +34,30 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-14 23:10 — the refined cheap model repairs the air-pocket block; backward run; correction step
+
+### Done
+- Block c32_air (air pockets), designed with the refined cheap model (3 x 3 samples per cell, 2 sub-steps,
+  absorbing gaps; 32 minutes on the laptop GPU): 90.3% in its own model, **87.4%** in the full simulation over
+  10,000 digits (`artifacts/scores/c32_air_r6.json`, job 14256700). Ablation b2_air (coarse sampling, absorbing
+  gaps): 88.6% -> 73.2% (`artifacts/scores/b2_air_r6.json`, job 14256840).
+- Backward (adjoint) run in the solver: `--detmap --label L --grad 1` writes the gradient of the design loss for
+  every cell. Finite-difference check on a small air-pocket block: ratio 0.9925 to 1.0143 for the ten cells
+  with the largest gradient (`artifacts/verify/gradient_check_r4.json`); regression test added.
+- Gradient agreement: cosine between each cheap model's gradient and the solver's, block b_nlo1.00, two digits
+  (`artifacts/scores/gradient_agreement_b_nlo1.00.json`): model B 0.52 and 0.44, model C 0.79 to 0.87.
+- Correction step (`design --init ... --correct ...`): the cheap model is anchored to the solver's fields of the
+  starting block and trusted only for the change. From c32_air, 200 steps changed 0.09% of the cells and the
+  corrected model predicts 89.4% (it reproduces 87.44% at the start, as it must). Block c32_air_ft1 is being
+  swept (job 14259430) to see whether the prediction holds.
+- Verification redone with solver v2 at r = 4, 6, 8 for seven cases (`artifacts/verify/`), energy budget
+  (`artifacts/scores/energy_budget.json`), pocket connectivity, charts (`scripts/figures.py`), new top image.
+
+### Decisions
+- Use the solver's fields to correct the cheap model (one 196-solve sweep per correction, about 2,900 SU) before
+  spending on full-wave training with the backward run (about 500 SU per training step at r = 6 with 16 digits).
+- README has no statement about AI agents; ask the human.
 
 ## 2026-11-14 21:30 — exact scores, the review, and solver version 2
 

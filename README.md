@@ -6,12 +6,11 @@ whether it really would.**
 USC CSCI 596 (Scientific Computing and Visualization), Fall 2026, final project. Work in progress: what was done,
 what failed and what is still open is logged in [CHANGELOG.md](CHANGELOG.md).
 
-![One handwritten 7 going through a block: full simulation above, cheap design model below](docs/figures/hero.png)
+![One handwritten 7 going through the block, in the full-wave simulation: stencil, side view of the light, detector plane, detector shares](docs/figures/hero.png)
 
-*A handwritten 7 is a stencil in a beam of light. The light crosses a block of polymer with pockets carved into it
-and the brightest of ten detectors gives the answer. Top: the full-wave simulation written for this project.
-Bottom: the cheap model the block was designed with. (Figure from the first air-pocket block; it will be redrawn
-for the final one.)*
+*A handwritten 7 is a stencil in a beam of light. The light crosses a block of polymer with air pockets carved
+into it, and the brightest of ten detectors gives the answer. Everything shown is the full-wave simulation
+written for this project, for block c32_air, which reads 87.4% of 10,000 unseen digits.*
 
 ## Abstract
 
@@ -175,20 +174,21 @@ or right.
 | block | second material | designed with | cheap model's own score | full simulation | if every close call went wrong / right | same answer | light on detectors: cheap → full |
 |---|---|---|---|---|---|---|---|
 | a0 | air | model A: air between thin masks | 90.2% | **21.7%** | 19.7% to 32.1% | 22.4% | 10.4% → 7.0% |
-| b_nlo1.00 | air | model B: polymer | 88.0% | **68.6%** | 66.3% to 73.5% | 71.4% | 18.1% → 8.1% |
-| b_nlo1.40 | n = 1.40 | model B: polymer | 91.2% | **90.0%** | 89.0% to 91.3% | 97.0% | 23.4% → 20.2% |
+| b_nlo1.00 | air | model B: polymer, first implementation | 88.0% | **68.6%** | 66.3% to 73.5% | 71.4% | 18.1% → 8.1% |
+| b2_air | air | model B: polymer, side walls absorbing | 88.6% | **73.2%** | 70.2% to 78.1% | 75.4% | 13.3% → 7.9% |
 | c32_air | air | model C: polymer, 3 × 3 samples per cell | 90.3% | **87.4%** | 85.9% to 89.5% | 93.8% | 8.8% → 9.9% |
+| b_nlo1.40 | n = 1.40 | model B: polymer, first implementation | 91.2% | **90.0%** | 89.0% to 91.3% | 97.0% | 23.4% → 20.2% |
 
 Source: `artifacts/scores/<block>_r6.json` (`python -m carved_light.basis score`), from cluster jobs 14246745,
-14246746 and 14246747 (first version of the solver) and 14256700 (c32_air, second version); all at r = 6 with 90
-settling periods. The sampling interval on each full-simulation score is ±0.9 points or less; the close-call
+14246746 and 14246747 (first version of the solver), 14256700 (c32_air) and 14256840 (b2_air), both with the
+second version; all at r = 6 with 90 settling periods. The sampling interval on each full-simulation score is ±0.9 points or less; the close-call
 column is the larger uncertainty. Rebuilding 14
 digits that were also simulated directly reproduces their detector shares to 0.00005
 (`artifacts/scores/basis_vs_direct.json`).
 
-The first three blocks were designed with the first implementation of the cheap models, which also let light
-that left through the sides of the air gaps re-enter from the opposite side. One training run and one seed per
-block so far.
+For air pockets the ladder is 21.7%, 68.6%, 73.2%, 87.4%: each rung fixes one thing in the cheap model (the
+reference medium, the side walls of the gaps, the sampling of the cell edges). One training run and one seed per
+block so far, so differences of a few points between rungs are suggestive, not established.
 
 ### Which cheap model can be trusted
 
@@ -238,8 +238,28 @@ is a usable guide for design, and the solver's own gradient is there for the par
 
 ### Where the light goes
 
-Pending: `scripts/energy_budget.py` splits the incoming light of each block into reflected, reaching the detector
-plane, and leaving through the sides.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/budget_dark.png">
+  <img src="docs/figures/budget_light.png" alt="For each block, the share of the incoming light that reaches the detector plane, leaves through the sides, or is reflected back">
+</picture>
+
+| block | reflected | reaches the detector plane | of which lands on a detector | leaves through the sides |
+|---|---|---|---|---|
+| empty box | 0.0% | 83.3% | 25.6% | 16.7% |
+| solid polymer block | 7.0% | 81.7% | 24.9% | 11.2% |
+| b_nlo1.45 | 8.3% | 72.9% | 23.8% | 18.8% |
+| b_nlo1.40 | 8.1% | 58.3% | 22.9% | 33.6% |
+| b_nlo1.30 | 6.9% | 43.9% | 18.8% | 49.2% |
+| b_nlo1.00 (air) | 10.3% | 26.1% | 8.5% | 63.6% |
+| a0 (air) | 10.4% | 23.3% | 7.6% | 66.3% |
+| c32_air (air) | 9.1% | 29.4% | 12.7% | 61.5% |
+
+Source: `artifacts/scores/energy_budget.json` (`scripts/energy_budget.py`: one test digit, r = 6, the default
+194 settling periods, second version of the solver). Reflection is 7 to 10% at every contrast, and 7% even for a
+solid block with no pockets, so it is mostly the block's two flat faces. What grows with contrast is light
+scattered out through the sides: two thirds of it for air pockets. So "the cheap model ignores reflections" is
+not why it failed; and in a real finite block that sideways light would meet side walls, which neither model
+contains.
 
 ## Reproduce
 
@@ -276,7 +296,6 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 - The scaling section (job queued) and the two-node points.
 - Full-simulation scores of three more blocks now on the cluster (water immersion, and two variants that
   separate the effect of each fix); several seeds per design.
-- The energy budget; a redrawn top figure with one colour scale.
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
   cluster does not exist yet.
 - Polarised light; a connectivity constraint so that pockets can be emptied.

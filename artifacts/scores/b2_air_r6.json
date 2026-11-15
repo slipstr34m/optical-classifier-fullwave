@@ -1,0 +1,35 @@
+{
+ "design": "b2_air",
+ "r": 6,
+ "digits": 10000,
+ "n_lo": 1.0,
+ "design_model": "bg1.50_up1_sub1",
+ "accuracy_full_wave": 0.7316,
+ "accuracy_full_wave_sampling_interval_95": [
+  0.7229,
+  0.7403
+ ],
+ "close_calls": 0.0794,
+ "accuracy_if_close_calls_all_wrong_or_all_right": [
+  0.7015,
+  0.7809
+ ],
+ "light_on_detectors_full_wave": 0.0793400130308345,
+ "accuracy_design_model": 0.8864,
+ "light_on_detectors_design_model": 0.13322517526782202,
+ "same_answer": 0.754,
+ "both_right": 7055,
+ "only_full_wave_right": 261,
+ "only_design_model_right": 1809,
+ "both_wrong": 875,
+ "pixel_field_overlap_mean": 0.62720536250203,
+ "solver": {
+  "version": 2,
+  "git": "5dd5a2f",
+  "settle_periods": 90,
+  "worst_window_change": 0.0331,
+  "ranks_per_solve": 8,
+  "core_seconds": 140674.632,
+  "mean_wall_s": 89.71596428571429
+ }
+}
