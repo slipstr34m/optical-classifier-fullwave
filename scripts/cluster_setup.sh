@@ -37,7 +37,7 @@ case "${1:-}" in
   init)
     run "set -e
       mkdir -p '$KIT_CLUSTER_PROJECT_ROOT' '$(dirname "$KIT_CLUSTER_CPU_ENV")' '$KIT_CLUSTER_ARTIFACTS' '$KIT_CLUSTER_SCRATCH/logs' '$KIT_CLUSTER_HF_HOME'
-      if [ ! -d '$KIT_CLUSTER_PATH/.git' ]; then git clone -q 'https://github.com/$KIT_GITHUB_REPO.git' '$KIT_CLUSTER_PATH'; fi
+      if [ ! -d '$KIT_CLUSTER_PATH/.git' ]; then git clone -q '${KIT_CLUSTER_BARE:-https://github.com/$KIT_GITHUB_REPO.git}' '$KIT_CLUSTER_PATH'; fi
       cd '$KIT_CLUSTER_PATH' && git remote set-url --push origin no_push && git remote -v && git rev-parse --short HEAD
       ls -ld '$KIT_CLUSTER_ARTIFACTS' '$KIT_CLUSTER_SCRATCH/logs' '$KIT_CLUSTER_HF_HOME'"
     ;;
