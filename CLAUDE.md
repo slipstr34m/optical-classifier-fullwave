@@ -13,12 +13,29 @@ variables there (a test keeps the two in agreement).
 ---
 
 ## 1. Mission
-<FILL: what is being built, for whom, the one-sentence idea, and what "good" looks like.
-Hard dates go here.>
+**Carved Light** — the final project for USC CSCI 596 (Prof. Aiichiro Nakano, Fall 2026). A solid block of
+clear polymer with tiny air pockets carved into it can classify an image using nothing but light: the
+image is a stencil in a laser beam, the pockets bend the light, and the brightest of ten detectors is the
+answer. Such blocks are designed with a cheap one-way model of light that ignores reflections. The
+project builds a parallel full-wave solver, uses it as the ground truth to test those designs, and
+iterates the design method until a block survives the full simulation.
+Audience: the professor and class; then the general public, ML engineers and recruiters, through an
+interactive page (construction replay, then light running through the block) on the human's website.
+"Good" = a verified parallel solver with scaling results on CARC, a measured answer to "how much accuracy
+survives the full simulation", and the live page.
+Hard dates: meet the professor by Fri 2026-11-20; likely in-class talk Mon 2026-11-30 or Wed 2026-12-02
+(unconfirmed); repository due Fri 2026-12-11. The human asked for fail-fast iteration, not a schedule.
 
 ## 2. Deliverables, in priority order
-<FILL: D1..Dn. Mark which one is the class deliverable and when it must exist.
-"Done" means every deliverable exists, passes its oracle, and is pushed.>
+D1 (class deliverable, due 2026-12-11): this repository with README.md as the report, in the professor's
+    format (Problem -> However -> We find -> So what), a 100-millisecond top image, verification shown,
+    scaling plots, and an active commit history.
+D2: `solver/wave3d` — the parallel full-wave solver, verified against exact answers (empty space, slab).
+D3: the honesty test — one-way designs scored by the full-wave solver on unseen digits.
+D4: a design that survives the full simulation (iterate the cheap model and/or full-wave fine-tuning).
+D5: CARC measurements — strong and weak scaling of wave3d, resolution convergence, cost per solve.
+D6: the interactive page (construction replay + light through the block), fed by full-wave fields.
+D7: a short presentation (slides) for the in-class talk.
 
 ## 3. Environment
 
@@ -59,7 +76,9 @@ after adding a dependency, and list executables GPU jobs call in `KIT_SERVE_BINA
 day they work and record them in CHANGELOG.md.
 Models: ungated public repos only, fetched with `jobs/fetch_weights.sbatch` (records revision and
 licence); check every licence permits the use, and flag gaps for the human.
-<FILL: project-specific tools and models.>
+Solver: C11 + MPI only (`module load usc` on CARC: gcc 13.3 + Open MPI 5.0.5; laptop: Open MPI 5.0.10).
+Design and analysis: Python with numpy and PyTorch (CPU), run on the laptop with `uv run --no-project`
+and `PYTHONPATH=src`. No models, no GPUs. Data: MNIST (CC BY-SA 3.0) in `data/` (not committed).
 
 ### 3.4 Secrets
 Every credential lives on the laptop in its normal place (Claude Code's login, `gh auth`, `hf auth`,
@@ -79,7 +98,7 @@ over-budget request in session 1.
 ## 4. Repository layout
 ```
 CLAUDE.md  CHANGELOG.md  README.md  kit.env  environment.yml  pyproject.toml
-config/      budget.yaml, <FILL: project config>
+config/      budget.yaml, solver/ (wave3d.c, Makefile), data/ (not committed), runs/ (not committed; curated results go to artifacts/)
 src/kit/     reusable helpers (vLLM client, HF cache resolver, scaling benchmarks, chained-run
              checkpoints, gate approval, dry-run-first publishing)
 src/carved_light/ the project's own code
@@ -93,14 +112,30 @@ docs/        PLAYBOOK.md, LESSONS.md, scaling/ (CSV + PNG), write-ups
 ```
 
 ## 5. Specification
-<FILL: the precise spec — data formats, interfaces, scoring, what each component must do.>
+Units: wavelength in air = 1. Coarse grid: N x N cells of half a wavelength; planes: input | gap_in |
+S block layers | gap_out | detectors (all counted in coarse cells). A device file is int32 N, S, gap_in,
+gap_out followed by S*N*N bits (1 = polymer n=1.5, 0 = air). `solver/wave3d` refines each coarse cell into
+r^3 fine cells, drives a sheet source that launches exactly the input field, runs to steady state and
+writes the complex amplitude on every coarse plane (`.field`) plus run facts (`.json`). The one-way model
+(`src/carved_light/oneway.py`) and the solver share geometry, sampling points and sign conventions, so
+their fields are compared directly. Score = accuracy on the 10,000 MNIST test digits, where the answer is
+the detector with the most light. Inputs are 14 x 14 (2 x 2 mean-pooled MNIST), each pixel 2 coarse cells.
 
 ## 6. Phases, oracles, gates
 **Phase 0 — Bootstrap (session 1).** Laptop env + tests; GitHub repo created and pushed; cluster facts
 verified and recorded; `cluster_setup.sh init`; CPU env built; guard proven to refuse an over-budget
 submission; `jobs/smoke_cpu.sbatch` passes (the test suite on a compute node). For GPU work: serving env
 built, weights fetched, one GPU smoke job served a model and got an answer.
-<FILL: Phases 1..n, each with an oracle (a check that passes or fails, with evidence) and its gates.>
+**Phase 1 — Solver.** Oracle: `python -m carved_light.verify empty|slab` errors fall with resolution
+(4th order) and are below 1% at r=8; results identical for 1 and 8 ranks.
+**Phase 2 — Honesty test.** Oracle: a table of one-way vs full-wave accuracy for a one-way design, with
+the resolution and settling checks that show the full-wave number is converged.
+**Phase 3 — A design that survives.** Iterate: improve the cheap model / fine-tune with the full solver;
+each attempt is scored by the full-wave solver. Oracle: full-wave accuracy on unseen digits, with CI.
+**Phase 4 — CARC.** Strong/weak scaling of wave3d, pixel-basis sweeps (196 solves give the exact
+full-wave score on all 10,000 digits by linearity). Oracle: CSVs + plots in docs/scaling, job ids cited.
+**Phase 5 — Report and page.** README report, page, slides. Gate: human approves before anything is
+published beyond this repository.
 
 ## 7. Operating rules (non-negotiable)
 1. Read CHANGELOG.md before doing anything. Pick up the next unfinished task in phase order.
@@ -152,8 +187,7 @@ come down via `scripts/pull_artifacts.sh` and are committed from the laptop. Bra
 the human says otherwise. Conventional commit messages, no AI attribution.
 
 ## 10. Publishing
-<FILL: where results go (Hugging Face dataset, GitHub release, ...). Build an upload-ready folder
-first, show the human the file list and total size, and publish only on their explicit go.>
+Results go to this repository and an interactive page; publish the page beyond the repository only on the human's explicit go.
 For a Hugging Face dataset, `python -m kit.publish --folder <dir> --repo <user>/<name> --gate <gate file>`
 is a dry run (file list and total size); it uploads only with `--go` and an approved gate, then checks
 the result anonymously. It uses `HfApi.upload_folder` (huggingface_hub 2.3.0 has no `upload_large_folder`).
@@ -170,7 +204,16 @@ Measure and document: strong scaling of the parallel stage (`jobs/bench_scaling.
 `jobs/bench_scaling_2node.sbatch` for the two-node point, `scripts/scaling_study.py`), throughput vs
 GPUs for any model serving (`jobs/bench_vllm.sbatch`), wall time per pipeline stage, job chaining with
 checkpoint/resume, and the visualisation pipeline. Every claim cites a CSV and a job.
-<FILL: the project's own concepts.>
+Two-level parallelism: 3-D domain decomposition with halo exchange (MPI Cartesian topology) inside one
+solve, and many independent solves (one per input pixel) as a job array. Finite differences for a wave
+equation, absorbing boundaries, verification against analytic solutions, convergence order, strong and
+weak scaling, bit-identical results across decompositions, and in-browser visualisation of the field.
 
 ## 13. Definition of done
-<FILL: the list of things that must all be true. Until every one is true, you are not done.>
+1. `solver/wave3d` passes both verification cases at r=8 and is bit-identical across rank counts.
+2. Strong and weak scaling measured on CARC, with plots and job ids.
+3. The honesty test is reported with converged full-wave numbers.
+4. At least one design method is shown to close (or is honestly shown not to close) the gap.
+5. README.md is the complete report in the professor's format; every number cites a log.
+6. The interactive page shows full-wave results and is linked from the README.
+7. Slides exist. Everything is pushed; CHANGELOG.md is current.

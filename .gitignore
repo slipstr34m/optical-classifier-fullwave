@@ -33,3 +33,7 @@ dist/
 .idea/
 .vscode/
 *.swp
+data/
+runs/
+solver/wave3d
+uv.lock

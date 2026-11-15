@@ -1,0 +1,11 @@
+{
+ "error_detector_plane": 0.003891143146809121,
+ "oneway_model_error_same_case": 0.26089890997202175,
+ "oneway_model_power_error": 0.01942324243155502,
+ "case": "slab",
+ "r": 8,
+ "ranks": 8,
+ "window_change": 0.0001928,
+ "wall_s": 49.409,
+ "cell_updates_per_s": 3202000000.0
+}

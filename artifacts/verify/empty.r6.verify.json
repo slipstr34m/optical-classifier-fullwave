@@ -1,0 +1,10 @@
+{
+ "error_detector_plane": 0.006532692228420094,
+ "error_worst_plane_beyond_1_wavelength": 0.012085976959284971,
+ "case": "empty",
+ "r": 6,
+ "ranks": 8,
+ "window_change": 4.238e-05,
+ "wall_s": 15.907,
+ "cell_updates_per_s": 3150000000.0
+}
