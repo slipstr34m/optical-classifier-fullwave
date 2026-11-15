@@ -23,7 +23,9 @@ OUT=$KIT_CLUSTER_ARTIFACTS/basis/${NAME}_r$R; mkdir -p "$OUT"
 one() {
   local p=$1 pre; pre=$OUT/$(printf 'pix%03d' "$p")
   [ -f "$pre.json" ] && return 0
-  srun --exact -n 8 "$BUILD/wave3d" --dev "devices/$NAME.bin" --pixel "$p" --pixn 14 --pixsize 2 --r "$R" --volume 0 \
+  # --mem on each step is required: without it the first step takes all of the job's memory and the other
+  # three wait their turn (jobs 14246623/24/26 ran one solve at a time for that reason)
+  srun --exact -n 8 --mem=5G "$BUILD/wave3d" --dev "devices/$NAME.bin" --pixel "$p" --pixn 14 --pixsize 2 --r "$R" --volume 0 \
        --nlow "$NLOW" --out "$pre.part" > /dev/null
   mv "$pre.part.field" "$pre.field"; mv "$pre.part.json" "$pre.json"
 }

@@ -23,9 +23,19 @@ echo "=== mpirun 8 ==="; mpirun -np 8 "$BUILD/wave3d" $ARGS --out "$OUT/mpirun8"
 echo "=== srun 8 ===";   srun -n 8 "$BUILD/wave3d" $ARGS --out "$OUT/srun8" || echo "FAILED exit $?"
 echo "=== srun pmix 8 ==="; srun --mpi=pmix -n 8 "$BUILD/wave3d" $ARGS --out "$OUT/pmix8" || echo "FAILED exit $?"
 echo "=== mpirun 1 ==="; mpirun -np 1 "$BUILD/wave3d" $ARGS --out "$OUT/mpirun1" || echo "FAILED exit $?"
-echo "=== two solves side by side, 4 ranks each (srun --exact) ==="
-srun --exact -n 4 "$BUILD/wave3d" $ARGS --out "$OUT/sideA" & srun --exact -n 4 "$BUILD/wave3d" $ARGS --out "$OUT/sideB" & wait || echo "FAILED side by side"
+echo "=== four solves side by side, 2 ranks each (srun --exact --mem per step) ==="
+# Each step needs its own --mem: without it the first step takes all of the job's memory and the others wait
+# their turn.  Concurrent means the elapsed time is well under the sum of the four solves.
+LONG="--dev devices/a0.bin --pixel 97 --r 4 --settle 30 --volume 0"
+T0=$(date +%s.%N)
+for s in A B C D; do srun --exact -n 2 --mem=1500M "$BUILD/wave3d" $LONG --out "$OUT/side$s" & done
+wait || echo "FAILED side by side"
+T1=$(date +%s.%N)
+SUM=$(cat "$OUT"/side?.json | grep -o '"wall_s": [0-9.]*' | awk '{s += $2} END {print s}')
+awk -v t0="$T0" -v t1="$T1" -v sum="$SUM" 'BEGIN { el = t1 - t0; printf "side by side: elapsed %.1f s, sum of the four solves %.1f s\n", el, sum;
+  if (el < 0.6 * sum) print "SIDE_BY_SIDE_CONCURRENT"; else print "SIDE_BY_SIDE_SEQUENTIAL" }'
 if cmp "$OUT/mpirun8.field" "$OUT/mpirun1.field"; then echo "BIT_IDENTICAL_1_VS_8"; fi
-for f in srun8 pmix8 sideA sideB; do if [ -f "$OUT/$f.field" ] && cmp "$OUT/mpirun8.field" "$OUT/$f.field"; then echo "same: $f"; fi; done
+for f in srun8 pmix8; do if [ -f "$OUT/$f.field" ] && cmp "$OUT/mpirun8.field" "$OUT/$f.field"; then echo "same: $f"; fi; done
+for s in B C D; do if [ -f "$OUT/side$s.field" ] && cmp "$OUT/sideA.field" "$OUT/side$s.field"; then echo "same: side$s"; fi; done
 md5sum "$OUT"/*.field; cat "$OUT"/*.json
 echo "SMOKE_DONE"
