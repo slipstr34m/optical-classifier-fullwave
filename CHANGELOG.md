@@ -1,26 +1,27 @@
 # CHANGELOG — carved-light
 
 ## Status
-- **Phase:** 1 (solver v2, verified, with a verified backward run) done; 2 (exact scores) done for five blocks;
-  3 (a design that survives) reached 87.4% for air pockets with the refined cheap model, first correction step
-  on the cluster; 4 (scaling) one-node study done and in the README, two-node job queued
-- **Next task:** (1) score the sweeps as they finish: `scripts/pull_artifacts.sh all` then
-  `python -m carved_light.basis score runs/design/<name> 6 artifacts/basis/<name>_r6_s90` for c32_water
-  (job 14258694) and c32_air_ft1 (job 14259430); add rows to README and redraw `scripts/figures.py finding`.
-  If c32_air_ft1 beats 87.4%, repeat the correction from it (`design --init runs/design/c32_air_ft1 --correct
-  artifacts/basis/c32_air_ft1_r6_s90`), else shorten the step. c34_air is trained but not swept (optional).
-  (2) Two-node scaling job 14259557: when done, add strong2_/weak2_/spread_ points to `scripts/figures.py
-  scaling` and the README. (3) README: interactive page from full-wave fields, slides; ask the human about
-  the AI-use statement.
+- **Phase:** 1 (solver v2 with a verified backward run) done; 2 (exact scores) done for seven blocks; 3 (a design
+  that survives): air pockets 89.1% after one correction round, water immersion 91.5%; 4 (scaling) done on one
+  and two nodes and written up; 5 (report and page): README current, page and slides not started
+- **Next task:** (1) score the two sweeps left running overnight: c34_air (job 14261195) and c32_air_s1 (second
+  seed; `runs/seed1.sh` trains it, exports, commits, pushes and submits; its job id is at the end of
+  `runs/c32_air_s1.out`): `scripts/pull_artifacts.sh all`, `python -m carved_light.basis score runs/design/<name> 6
+  artifacts/basis/<name>_r6_s90`, README row, `scripts/figures.py finding`, and a sentence on seed-to-seed spread.
+  (2) Hold out the last 10,000 training digits as a validation set in `design.py` and use it, not the test set,
+  to decide between correction rounds. (3) Interactive page from full-wave fields (construction replay, then
+  light through the block; export fields with `--volume 1`). (4) Slides. (5) Ask the human about the AI-use
+  statement and about giving the professor access to the private repository.
 - **Blockers:** none
-- **SUs used / cap:** about 23,000 / 250,000 (11,495 by 18:42 in `docs/cluster/sacct_2026-11-14_1842.txt`, then
-  two smoke jobs, sweeps 14256700 and 14256840, and the scaling job 14255346 at 20.5 min x 76 = 1,555; two sweeps
-  running; exact figure from sacct at the next session)
-- **Last job ids:** 14259557 (two-node scaling, pending); 14258694 (basis c32_water, running); 14259430 (basis
-  c32_air_ft1, running); done: 14255346 (scaling), 14256700 (c32_air), 14256840 (b2_air), 14255170 (smoke v2)
-- **Cluster clone commit:** 913af41
-- **NEEDS HUMAN:** decide whether the README should say how AI agents were used (left out for now because the
-  kit forbids AI attribution in commits; the review recommends a short statement for the instructor)
+- **SUs used / cap:** about 30,000 / 250,000 (11,495 by 18:42 in `docs/cluster/sacct_2026-11-14_1842.txt`; since
+  then five sweeps at about 2,600 each, the old scaling job 245, the one-node study 1,555, the two-node job 995,
+  smoke jobs 30; exact figure from sacct at the next session). Two more sweeps running (about 5,400).
+- **Last job ids:** running: 14261195 (basis c34_air), and the sweep of c32_air_s1 once `runs/seed1.sh` submits
+  it. Done: 14259557 (two-node scaling), 14259430 (c32_air_ft1), 14258694 (c32_water), 14255346 (scaling),
+  14256700 (c32_air), 14256840 (b2_air)
+- **Cluster clone commit:** 78cbd33 or later
+- **NEEDS HUMAN:** (a) should the README say how AI agents were used? (b) the repository is private: the
+  professor needs access before the 2026-11-20 meeting
 - **Scheduled:** a one-off check at 06:30 PST on 2026-11-15 (scheduled task "Carved Light: collect overnight
   cluster results"); it reads this Status
 
@@ -36,6 +37,36 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-15 00:40 — water block 91.5%, one correction round 89.1%, two-node scaling
+
+### Done
+- c32_water (block for water immersion, n = 1.33, refined cheap model): 91.7% promised, **91.5%** measured over
+  10,000 digits (`artifacts/scores/c32_water_r6.json`, job 14258694).
+- c32_air_ft1 (c32_air after one correction round, about 120 cells changed): the corrected model predicted 89.4%,
+  the solver measures **89.1%**, up from 87.4% (`artifacts/scores/c32_air_ft1_r6.json`, job 14259430).
+- Two-node job 14259557 (6.5 minutes): 128 processes give the same bytes as 1; 63.3e9 cell updates per second on
+  the 69-million-cell problem, 26.7e9 on the 164-million-cell one; weak series to 125 processes; one process per
+  memory domain: 2.73e9, 5.06e9, 8.47e9 on 2, 4, 8 processes against 2.35e9, 2.66e9, 2.53e9 packed
+  (`docs/cluster/scaling2_14259557.log`, `docs/scaling/scaling_14255346.json` now holds both jobs).
+- README: results table and chart with seven blocks, the correction method, the scaling section with both jobs.
+
+### Failed approaches and why
+- Second correction round (c32_air_ft2: 400 steps at the same learning rate from c32_air_ft1): the corrected model
+  itself predicts 88.4%, below the 89.1% it starts from, with 0.2% of the cells changed
+  (`artifacts/designs/c32_air_ft2_train.log`). Not swept. The round-1 recipe run for longer wanders; a second
+  round needs a smaller step, a larger batch, and a validation set to pick the stopping point.
+- I decided whether to sweep the corrected blocks from the corrected model's prediction on the TEST digits. That
+  is selection on the test set (two decisions so far). Fix: hold out validation digits (next task 2).
+- "64 processes spread over two nodes" (`--map-by ppr:32:node`) still put eight processes in each memory domain,
+  so it does not test spreading; the 2, 4, 8 `--map-by numa` series does.
+- The old scaling job 14246622 was NOT cancelled by me as an earlier entry says: it had already run at 19:31
+  (3.2 minutes, 245 SU) with the first version of the solver. Its numbers are kept as the "first version"
+  comparison in the README (`artifacts/scaling/strong_14246622_np*.json`).
+
+### Decisions
+- Stop correction rounds at one for now; spend the next sweeps on a second seed and on the finer-steps block, to
+  learn how much of the differences between blocks is run-to-run noise.
 
 ## 2026-11-14 23:15 — scaling study on one node
 
