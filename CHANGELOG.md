@@ -3,24 +3,26 @@
 ## Status
 - **Phase:** 1 (solver v2, verified, with a verified backward run) done; 2 (exact scores) done for five blocks;
   3 (a design that survives) reached 87.4% for air pockets with the refined cheap model, first correction step
-  on the cluster; 4 (scaling) queued
+  on the cluster; 4 (scaling) one-node study done and in the README, two-node job queued
 - **Next task:** (1) score the sweeps as they finish: `scripts/pull_artifacts.sh all` then
   `python -m carved_light.basis score runs/design/<name> 6 artifacts/basis/<name>_r6_s90` for c32_water
   (job 14258694) and c32_air_ft1 (job 14259430); add rows to README and redraw `scripts/figures.py finding`.
   If c32_air_ft1 beats 87.4%, repeat the correction from it (`design --init runs/design/c32_air_ft1 --correct
   artifacts/basis/c32_air_ft1_r6_s90`), else shorten the step. c34_air is trained but not swept (optional).
-  (2) Scaling job 14255346: pull `artifacts/scaling/14255346/`, run `scripts/figures.py scaling 14255346`, write
-  the README section, then submit `jobs/wave3d_scaling_2node.sbatch`. (3) README: related-work wording check,
-  interactive page from full-wave fields, slides.
+  (2) Two-node scaling job 14259557: when done, add strong2_/weak2_/spread_ points to `scripts/figures.py
+  scaling` and the README. (3) README: interactive page from full-wave fields, slides; ask the human about
+  the AI-use statement.
 - **Blockers:** none
-- **SUs used / cap:** about 21,000 / 250,000 (11,495 by 18:42 in `docs/cluster/sacct_2026-11-14_1842.txt`, plus
-  three finished sweeps and two smoke jobs since; exact figure from sacct at the next session)
-- **Last job ids:** 14255346 (scaling v2, pending, estimate moved to 03:22); 14258694 (basis c32_water, running);
-  14259430 (basis c32_air_ft1, submitted 23:07); done: 14256700 (c32_air), 14256840 (b2_air), 14255170 (smoke v2)
-- **Cluster clone commit:** 5e391f0 or later
+- **SUs used / cap:** about 23,000 / 250,000 (11,495 by 18:42 in `docs/cluster/sacct_2026-11-14_1842.txt`, then
+  two smoke jobs, sweeps 14256700 and 14256840, and the scaling job 14255346 at 20.5 min x 76 = 1,555; two sweeps
+  running; exact figure from sacct at the next session)
+- **Last job ids:** 14259557 (two-node scaling, pending); 14258694 (basis c32_water, running); 14259430 (basis
+  c32_air_ft1, running); done: 14255346 (scaling), 14256700 (c32_air), 14256840 (b2_air), 14255170 (smoke v2)
+- **Cluster clone commit:** 913af41
 - **NEEDS HUMAN:** decide whether the README should say how AI agents were used (left out for now because the
   kit forbids AI attribution in commits; the review recommends a short statement for the instructor)
-- **Scheduled:** a one-off check of the scaling job at 02:30 PST on 2026-11-15; it must read this Status
+- **Scheduled:** a one-off check at 06:30 PST on 2026-11-15 (scheduled task "Carved Light: collect overnight
+  cluster results"); it reads this Status
 
 ## Known limitations
 - Scalar light only (one colour, no polarisation).
@@ -34,6 +36,29 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-14 23:15 — scaling study on one node
+
+### Done
+- Job 14255346 ran (20.5 minutes, one EPYC 7513 node, 64 cores, 8 memory domains). Log:
+  `docs/cluster/scaling_14255346.log`; every run: `docs/scaling/scaling_14255346.csv`; summary:
+  `docs/scaling/scaling_14255346.json`; charts `docs/scaling/*.png` (`scripts/figures.py scaling 14255346`).
+- README section "Parallel behaviour" written from those files.
+- Two-node job `jobs/wave3d_scaling_2node.sbatch` submitted (14259557), with an added series that places 2, 4
+  and 8 processes one per memory domain. (14259550 was the same job before that edit; cancelled by me.)
+
+### Metrics (all from `docs/scaling/scaling_14255346.json`)
+- 69 million cells: 1.41e9 cell updates per second on 1 process, 2.53e9 on 8, 18.9e9 on 64 (13.4x).
+- Ceiling of the node, 64 separate one-process runs at once: 22.8e9 in total; the 64-process run is 83% of it.
+- 20.5 million cells on 64 processes: 40e9 (the sub-domains fit in cache).
+- 64 processes with a barrier: 57% updating, 8% copying, 20% moving data, 15% waiting; update time per process
+  7.0 to 14.4 s.
+- Cuts on 64 processes: blocks 18.9e9, 8 x 8 pencils 12.6e9, 16 x 4 pencils 11.1e9, slabs 7.6e9.
+- Same bytes on 1, 8, 27, 64 processes and three cuts (CORRECT lines of the log).
+
+### Failed approaches and why
+- Reading speed-up against one process as the measure of the parallel code: one process alone is not limited by
+  memory, so the figure (13.4x on 64) mostly measures memory bandwidth. The ceiling run is the fair comparison.
 
 ## 2026-11-14 23:10 — the refined cheap model repairs the air-pocket block; backward run; correction step
 
