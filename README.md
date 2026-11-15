@@ -1,112 +1,260 @@
 # Carved Light
 
-**A block of clear plastic that reads handwriting with light, checked with a parallel full-wave simulation.**
-USC CSCI 596 final project, Fall 2026. Status: in progress (see [CHANGELOG.md](CHANGELOG.md)).
+**A block of clear plastic that reads handwriting with light, and a parallel full-wave simulation that checks
+whether it really would.**
 
-![One handwritten 7 going through the block: full simulation above, cheap design model below](docs/figures/hero.png)
+USC CSCI 596 (Scientific Computing and Visualization), Fall 2026, final project. Work in progress: what was done,
+what failed and what is still open is logged in [CHANGELOG.md](CHANGELOG.md).
 
-*A handwritten 7 is a stencil in a beam of light. The light crosses a block of polymer with air pockets carved
-into it and lands mostly on detector 7. Top: the full simulation from this project. Bottom: the cheap model
-the block was designed with. Both give the same answer, but the full simulation loses about half the light.*
+![One handwritten 7 going through a block: full simulation above, cheap design model below](docs/figures/hero.png)
+
+*A handwritten 7 is a stencil in a beam of light. The light crosses a block of polymer with pockets carved into it
+and the brightest of ten detectors gives the answer. Top: the full-wave simulation written for this project.
+Bottom: the cheap model the block was designed with. (Figure from the first air-pocket block; it will be redrawn
+for the final one.)*
 
 ## Abstract
 
-**Problem.** A passive piece of plastic can classify images: carve the right pattern of air pockets into it and
-light carrying a picture is bent onto the detector for the right answer, with no electronics doing the
-recognising. Such blocks are designed with a cheap one-way model of light that carries the light forward layer
-by layer and ignores reflections.
+**Problem.** A passive block of transparent material can classify images: light carrying the picture is bent by
+the block's internal structure onto one of ten detectors, and nothing electronic does the recognising [1, 2].
+Blocks many wavelengths across are designed with cheap one-way models of light (beam propagation), because
+simulating the full wave is expensive.
 
-**However.** For pockets about the size of the wavelength, that shortcut is not trustworthy, and checking it
-needs a full simulation of the wave through the whole volume: tens of millions of grid cells and thousands of
-time steps per input.
+**However.** One-way models leave out reflections, are known to mishandle light travelling at steep angles
+[5, 6], and rest on choices the model cannot check against itself. Whether a designed block still works can only
+be settled by a full-wave simulation of the whole volume: here 69 million grid cells and about 3,000 time steps
+for each of 196 inputs.
 
-**We find** (so far, on the laptop; cluster runs pending):
-- The parallel solver written for this project matches exact answers to 0.3% (empty space) and 0.4% (a slab
-  with internal reflections), where the one-way model is off by 26% on the same slab.
-- A block designed with the usual one-way model (light assumed to travel in air between phase kicks) scores
-  90.2% in that model and fails in the full simulation: both digits tested were misread.
-- Changing one assumption in the cheap model, that light inside the block travels in polymer, gives blocks
-  that the full simulation reads correctly on all six digits tested at every material contrast tried, although
-  at full contrast (air pockets) about half the light is lost.
+**We find.**
 
-**So what.** The full solver is the referee that tells you which cheap design model to trust. Next: exact
-full-simulation scores on all 10,000 test digits, scaling on the CARC cluster, and designs tuned with the full
-solver in the loop.
+1. *The referee.* A scalar full-wave solver (C and MPI, 3-D domain decomposition) that is within 1.5% of exact
+   answers for layered test blocks at the working resolution, and whose output is byte-for-byte the same for
+   every way of dividing the block among processes. (The scaling study on the cluster is queued; that section is pending.)
+2. *The verdict.* Scored by the solver on all 10,000 MNIST test digits: a block designed with the
+   thin-mask-in-air model of diffractive networks drops from 90.2% to 21.7%. With the model's reference medium
+   set to polymer, a low-contrast block (polymer against n = 1.40) keeps 90.0% of its 91.2%, and an air-pocket
+   block drops from 88.0% to 68.6%.
+3. *The causes.* For the air-pocket block the two that change decisions are the reference medium and how finely
+   the model samples the sharp edges of the cells. With 3 × 3 samples per cell the cheap model gives the solver's
+   answer on 87% of digits (72% before) and predicts how much light arrives, still with no reflections in it.
+4. *The repair.* A block designed with that refined model is being scored by the solver now (result pending).
+
+**So what.** The full solver earns its cost as a referee: it shows which cheap model can be trusted, and design
+then stays at laptop cost (half an hour on a laptop GPU). The decisions the refined model still gets wrong, 13% at
+air contrast, are the case for putting the solver inside the design loop, which is the next step.
+
+## What was already known
+
+None of the ingredients is new; the references are from a literature search made during the project's review
+(pages opened are listed in [docs/review/science_S6.txt](docs/review/science_S6.txt)).
+
+- Passive media that sort handwritten digits by scattering light: diffractive networks of thin masks in free
+  space [1], and an inhomogeneous medium designed directly with a full-wave solver and the adjoint method, in 2-D
+  and for a 4 × 4 × 6 wavelength 3-D medium [2]. Printed versions exist [3, 4].
+- Beam-propagation (multi-slice) models can be trained by back-propagation [7]; they mishandle highly oblique
+  scattering and omit back-scattering [5, 6, 8]; and their reference index must represent the medium the light is
+  actually in [9]. Finding 2 above is that last, textbook point, measured on a classifier.
+- For diffractive networks, reflections between layers are negligible at low index and substantial at high index
+  [10]. Full-wave adjoint design of printed polymer volumes has been done at smaller sizes [11].
+- Scoring every input from one solve per input pixel is the transmission-matrix idea [12].
+
+Not found in that search (which was short, so this is not a claim of novelty): a full-wave referee test over a
+whole 10,000-digit test set for a two-material block of half-wavelength cells, 32 × 32 × 16 wavelengths, across
+material contrasts, with the size of each of the cheap model's errors measured.
 
 ## The device
 
 | | |
 |---|---|
-| Input | 14 × 14 image (MNIST, 2 × 2 averaged), each pixel one wavelength wide, as a stencil in the beam |
-| Block | 64 × 64 × 32 cells of half a wavelength (32 × 32 × 16 wavelengths); each cell polymer (n = 1.5) or a second material (air, n = 1, in the headline device) |
+| Input | 14 × 14 image (MNIST, 2 × 2 averaged), each pixel one wavelength wide, as a grey-level stencil in the beam |
+| Block | 64 × 64 × 32 cells of half a wavelength (32 × 32 × 16 wavelengths); each cell is polymer (n = 1.5) or a second material |
+| Second material | air (n = 1.0), or a liquid the printed block would be immersed in (tried so far: n = 1.45, 1.40, 1.30) |
 | Output | ten detectors, 4 wavelengths square, 12 wavelengths behind the block; the brightest is the answer |
+| Design | gradient descent on the 131,072 cells (1,400 steps), 3 to 30 minutes on a laptop |
 
-The light is modelled as one colour without polarisation (the scalar wave equation). Vector light is future work.
+How real is it? The light is modelled as one colour without polarisation (the scalar wave equation); polarised
+light is not attempted here. Half-wavelength cells are printable by two-photon lithography for mid-infrared light
+(about 4 µm wavelength: 2 µm cells, a 128 × 128 × 64 µm block) and not for visible light [11]. A printer leaves
+liquid resin in every pocket, which can only be washed out, and replaced by air or another liquid, if the pocket
+connects to the outside. Most of the pocket volume of the low-contrast blocks is one connected network, so
+immersing the printed block in a liquid is plausible; a large part of the air blocks' pocket volume is sealed in:
+
+| block | pockets, share of the block | separate pockets | largest pocket, share of pocket volume | sealed inside the polymer |
+|---|---|---|---|---|
+| a0 (air, first design model) | 7.1% | 200 | 18% | 38% |
+| b_nlo1.00 (air) | 6.2% | 260 | 20% | 40% |
+| c32_air (air, refined design model) | 6.8% | 127 | 42% | 14% |
+| b_nlo1.30 | 9.1% | 79 | 74% | 9% |
+| b_nlo1.40 | 11.9% | 26 | 90% | 4% |
+| b_nlo1.45 | 12.8% | 22 | 93% | 5% |
+
+Source: `artifacts/scores/pocket_connectivity.json` (`scripts/pocket_connectivity.py`). The design has no
+connectivity constraint yet.
 
 ## The solver (`solver/wave3d.c`)
 
-- Scalar wave equation driven at one frequency until it settles; 4th-order finite differences in space,
-  leapfrog in time; absorbing layers on all sides.
-- The time step and the material coefficients are chosen so the numerical wavelength is exact along the grid
-  axes in every material.
-- MPI, 3-D domain decomposition, halo of two cells, six face exchanges per step. Results are bit-identical for
-  any number of ranks (tested for 1 and 4).
-- A sheet source launches exactly the input field of the cheap model, and the output is sampled on the cheap
-  model's grid, so the two can be compared field for field.
+- Scalar wave equation driven at one frequency until it settles; 4th-order finite differences in space
+  (13-point stencil), leapfrog in time; absorbing layers on all sides.
+- The time step and each material's update coefficient are chosen so the numerical wavelength is exact along the
+  grid axes in every material.
+- MPI with a 3-D Cartesian decomposition, a halo of two cells and six face exchanges per step. A cell's
+  arithmetic depends only on its position, and the build forbids re-association and fused multiply-add
+  (`-ffp-contract=off`, no `-ffast-math`), so the output is byte-identical for every decomposition. With
+  `-ffast-math` it was not: the vectorised part of a row and its leftover cells rounded differently.
+- A sheet source launches exactly the input field of the cheap model, the block's faces lie on the planes where
+  both models report the field, and the output is sampled on the cheap model's grid, so the two are compared
+  field for field on every plane.
 
 ### Verification
 
-Error of the detector-plane field against the exact answer, by resolution (r = fine cells per half wavelength):
+Error of the field on the detector plane against the exact answer (relative L2, central region), by resolution
+r = fine cells per half wavelength. Every test block is uniform sideways, so the exact answer is a
+transfer-matrix calculation per plane wave, reflections included, and the input is not uniform.
 
-| case | r = 4 | r = 6 | r = 8 | one-way model |
+VERIFY_TABLE
+
+Source: `artifacts/verify/*.verify.json` (`python -m carved_light.verify <case> <r>`); the table is printed by
+`scripts/report_tables.py verify`. Reading it:
+
+- The error falls with resolution as the method predicts until about 0.4%, where the comparison itself stops: the
+  solver's box has absorbing walls and the exact answer is for open space (the launched field already differs by
+  0.3%).
+- At the working resolution, r = 6, thin blocks are within 1.5%. Error grows with thickness: light at an angle
+  accumulates a direction-dependent phase error, and a single input pixel sends more of its light at steep
+  angles than a whole image does.
+- The cheap models are scored on the same cases. Model A (air between thin masks) is far off whenever there is
+  polymer; model B (polymer) is far off only in empty space and is 5 to 18% off where the missing reflections
+  matter.
+
+On real devices the field is less accurate than on these test blocks: between r = 6 and r = 8 (both settled for
+200 periods) the detector-plane field of block a0 differs by 8.5%, while each detector's share of the light moves
+by at most 0.006 (`artifacts/convergence/a0_digit0.json`, made with the first version of the solver). So
+classification-level results are robust at r = 6 and field-level statements are good to about 10%.
+
+### Parallel behaviour
+
+Measured so far (cluster job 14255170, a 24-core Xeon Silver 4116 node, gcc 13.3 and Open MPI 5.0.5, log in
+`docs/cluster/smoke_14255170.log`):
+
+- the same bytes on 1, 2, 4 and 8 processes and for six ways of cutting an odd-sized block, and on 1 and 8
+  processes for the real device, all compared on non-zero data;
+- the kernel is vectorised: 5.35e8 cell updates per second on one core, against 1.53e8 with vectorisation
+  switched off and 5.53e8 with `-ffast-math` (so strict arithmetic costs 3%);
+- 8 processes: 3.7e9 cell updates per second on the real device at r = 4.
+
+The scaling study (strong scaling on 1 to 64 processes at three problem sizes, weak scaling on 1, 8, 27 and 64,
+block, pencil and slab decompositions, waiting against transfer time, and a memory-bandwidth baseline of 64
+independent runs) is queued as job 14255346; its section will replace this one.
+
+## Results
+
+### Scores on all 10,000 test digits
+
+The solver is linear in the input, so one solve per input pixel (196) gives the detector fields of every digit,
+with no sampling error. What remains is the solver's own error; "close calls" are digits whose top two detectors
+differ by less than 0.006 of the detector light, and the column shows the score if every one of them went wrong
+or right.
+
+| block | second material | designed with | cheap model's own score | full simulation | if every close call went wrong / right | same answer | light on detectors: cheap → full |
+|---|---|---|---|---|---|---|---|
+| a0 | air | model A: air between thin masks | 90.2% | **21.7%** | 19.7% to 32.1% | 22.4% | 10.4% → 7.0% |
+| b_nlo1.00 | air | model B: polymer | 88.0% | **68.6%** | 66.3% to 73.5% | 71.4% | 18.1% → 8.1% |
+| b_nlo1.40 | n = 1.40 | model B: polymer | 91.2% | **90.0%** | 89.0% to 91.3% | 97.0% | 23.4% → 20.2% |
+| c32_air | air | model C: polymer, 3 × 3 samples per cell | 90.3% | pending | | | |
+
+Source: `artifacts/scores/<block>_r6.json` (`python -m carved_light.basis score`), from cluster jobs 14246745,
+14246746 and 14246747 (r = 6, 90 settling periods, first version of the solver). The sampling interval on each
+full-simulation score is ±0.9 points or less; the close-call column is the larger uncertainty. Rebuilding 14
+digits that were also simulated directly reproduces their detector shares to 0.00005
+(`artifacts/scores/basis_vs_direct.json`).
+
+The first three blocks were designed with the first implementation of the cheap models, which also let light
+that left through the sides of the air gaps re-enter from the opposite side.
+
+### Which cheap model can be trusted
+
+Each cheap model is asked to predict what the solver says about the same finished block, over all 10,000 digits.
+For the air-pocket block b_nlo1.00 (full simulation: 68.6%, 8.1% of the light on the detectors):
+
+| cheap model | same answer as the full simulation | accuracy it predicts | light it predicts | field overlap |
 |---|---|---|---|---|
-| empty space | 3.3% | 0.65% | 0.26% | exact by construction |
-| polymer slab, 3 wavelengths thick, reflections included | 5.5% | 1.2% | 0.39% | 26% |
+| A: air between thin masks | 15.7% | 13.4% | 6.1% | 0.23 |
+| B: polymer, first implementation (light wraps around in the gaps) | 71.4% | 88.0% | 18.1% | 0.52 |
+| B: polymer | 72.4% | 87.6% | 14.9% | 0.67 |
+| B with 4 sub-steps per layer | 72.0% | 87.5% | 15.0% | 0.71 |
+| B with 3 × 3 samples per cell | 88.0% | 73.2% | 5.1% | 0.89 |
+| C: 3 × 3 samples per cell, 2 sub-steps | 87.1% | 75.8% | 7.6% | 0.92 |
+| C: 3 × 3 samples per cell, 4 sub-steps | 85.7% | 77.1% | 9.0% | 0.92 |
 
-Source: `artifacts/verify/*.verify.json` (`python -m carved_light.verify empty|slab <r>`). The error falls
-roughly as the 4th power of the resolution, as the method predicts.
+Source: `artifacts/scores/model_agreement.json` (`scripts/model_agreement.py`), which also holds the same table
+for a0 and b_nlo1.40. Reading it:
 
-Convergence on a real device (design a0, one digit): r = 6 with default settling against r = 8 settled for 200
-periods gives a field overlap of 0.996 and detector shares within 0.006. Source:
-`artifacts/convergence/a0_digit0.json`.
+- The reference medium decides whether the model is usable at all (A against B).
+- Absorbing side walls in the gaps fix the predicted light and the field, not the decisions.
+- Resolving the sharp edges of the cells (3 × 3 samples) is what moves decisions: 72% to 88% agreement, and the
+  predicted accuracy falls from 88% towards the true 69%.
+- Finer steps along the beam alone do nothing.
+- None of these models contains reflections. For the low-contrast block every polymer model already agrees with
+  the solver on 97% of digits.
 
-## The honesty test
+### Where the light goes
 
-Each block was designed with a one-way model (1,400 steps, about 2.5 minutes on a laptop), then individual
-unseen digits were run through the full solver at r = 6.
-
-| design model | second material | one-way accuracy (10,000 digits) | full simulation, digits read correctly | field overlap | light on detectors: one-way → full |
-|---|---|---|---|---|---|
-| A: light travels in air | air (n = 1.0) | 90.2% | 0 of 2 | 0.14 | 12.9% → 7.6% |
-| B: light travels in polymer | n = 1.45 | 84.5% | 6 of 6 | 0.92 | 24.8% → 23.0% |
-| B | n = 1.40 | 91.2% | 6 of 6 | 0.83 | 23.4% → 20.1% |
-| B | n = 1.30 | 92.0% | 6 of 6 | 0.74 | 25.6% → 17.0% |
-| B | air (n = 1.0) | 88.0% | 6 of 6 | 0.52 | 18.2% → 8.4% |
-
-Source: `artifacts/honesty/summary.json` (`scripts/honesty_table.py`), per-digit records in
-`artifacts/honesty/*.jsonl`; the 0.14 overlap is from `artifacts/convergence/a0_digit0.json` inputs.
-Six digits per design is a smoke test, not a score. The exact full-simulation accuracy on all 10,000 digits
-comes from 196 solves, one per input pixel (the solver is linear in the input); that run is in progress.
+Pending: `scripts/energy_budget.py` splits the incoming light of each block into reflected, reaching the detector
+plane, and leaving through the sides.
 
 ## Reproduce
 
 ```bash
-make -C solver                                   # needs an MPI compiler
+make -C solver                                    # needs an MPI compiler (mpicc)
 export PYTHONPATH=$PWD/src
-uv run --no-project --with numpy python -m carved_light.verify slab 8 8
-uv run --no-project --with numpy --with torch python -m carved_light.design runs/design/b 1400 0 1.5 1.0
-uv run --no-project --with numpy --with torch python -m carved_light.honesty runs/design/b 6 0 6 8
+PY="uv run --no-project --with numpy --with torch --with scipy --with matplotlib python"
+$PY -m carved_light.verify slab5 6 4              # one exact-answer check: case, resolution, processes
+$PY -m carved_light.design runs/design/demo --nlo 1.0 --up 3 --sub 2 --soft-up 3 --soft-sub 2 --device mps
+$PY -m carved_light.honesty runs/design/demo 6 0 2 4     # two digits through the full solver (about a minute each)
+$PY scripts/report_tables.py                      # the tables above, from the committed result files
+uv run --no-project --with pytest --with numpy --with pyyaml --with torch pytest tests -q
 ```
 
-`data/` holds MNIST as raw bytes (`train_x28.u8`, `test_x28.u8`, `train_y.u8`, `test_y.u8`); it is not committed.
-MNIST is by LeCun, Cortes and Burges, CC BY-SA 3.0.
+`data/` holds MNIST as raw bytes (`train_x28.u8`, `test_x28.u8`, `train_y.u8`, `test_y.u8`: 28 × 28 unsigned
+bytes per image, one byte per label); it is not committed. MNIST is by LeCun, Cortes and Burges, CC BY-SA 3.0.
+Versions used: torch 2.15.0, numpy 2.5.4, Open MPI 5.0.10 with Apple clang 21 on the laptop, gcc 13.3.0 with
+Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go through the kit's budget guard.
+
+## How the work was checked
+
+- The solver is compared with exact answers (above), and the test suite fails if its output changes with the
+  number of processes or the way the block is cut.
+- Every number in this file is produced by a committed script from a committed result file; the tables are
+  printed by `scripts/report_tables.py`.
+- After the first day's code, four independent reviewers attacked it (physics, parallel code and jobs, the
+  analysis pipeline, the science and this report) and a second set tried to refute each finding. All 35 findings
+  were confirmed; they are in [docs/review/](docs/review/) and the fixes are listed in the changelog. Two were
+  serious: the first cluster "bit-identical" check had compared files of zeros, and much of the first reported gap
+  between cheap model and solver came from two artefacts of the cheap model's implementation.
 
 ## Not done yet
 
-- Nothing has run on the CARC cluster. Scaling plots, cost per solve and the 196-solve sweeps are prepared
-  (`jobs/wave3d_scaling.sbatch`, `jobs/wave3d_basis.sbatch`) but untested there.
-- Exact full-simulation accuracy on 10,000 digits; several seeds per design.
-- Designs improved with the full solver in the loop; vector (polarised) light.
+- The scaling section (job queued) and the two-node points.
+- The full-simulation score of the block designed with the refined model, and blocks at the liquid contrasts
+  designed with it; several seeds.
+- The energy budget; a redrawn top figure with one colour scale.
+- Putting the solver inside the design loop (it needs a backward run that does not exist yet).
+- Polarised light; a connectivity constraint so that pockets can be emptied.
 - The interactive page fed by full-simulation fields.
+
+## References
+
+1. Lin et al., *Science* 361, 1004 (2018): diffractive deep neural networks.
+2. Khoram et al., arXiv:1810.07815 (2019): nanophotonic media for neural inference, designed with full-wave FDFD and the adjoint method.
+3. Dinc, Lim, Kakkava, Moser and Psaltis, *Nanophotonics* 9, 4173 (2020): volume elements designed with beam-propagation learning and printed by two-photon polymerisation.
+4. Goi et al., *Light: Science & Applications* 10, 40 (2021): nano-printed perceptrons.
+5. Chen, Ren, Liu, Chowdhury and Waller, *Optica* 7, 394 (2020): multi-slice models and their failure for oblique and backward scattering.
+6. Lim et al., *Light: Science & Applications* 8, 82 (2019).
+7. Kamilov et al., *Optica* 2, 517 (2015): training a beam-propagation model by back-propagation.
+8. Schmidt et al., *Optics Express* 24, 30188 (2016): beyond the thin-element approximation.
+9. Scarmozzino, Gopinath, Pregla and Helfert, *IEEE J. Sel. Top. Quantum Electron.* 6, 150 (2000): beam-propagation methods and the reference wavenumber.
+10. Lou et al., *Optics Letters* 48, 219 (2023): reflections in diffractive networks at low and high index.
+11. Roberts et al. (2023), PMC10183040: full-wave adjoint design of printed mid-infrared polymer volumes; what two-photon printing can and cannot make.
+12. Popoff et al., *Physical Review Letters* 104, 100601 (2010): the optical transmission matrix.
 
 Built on [carc-workflow-kit](https://github.com/slipstr34m/carc-workflow-kit). MIT licence.
