@@ -157,19 +157,24 @@ def budget():
         save(fig, t, "budget_%s.png" % mode)
 
 
-def scaling(job):
-    """Tables and charts of the scaling job: docs/scaling/scaling_<job>.csv plus four charts per theme."""
-    files = sorted(glob.glob("artifacts/scaling/%s/*.json" % job))
-    if not files:
-        raise SystemExit("no files in artifacts/scaling/%s (pull them first: scripts/pull_artifacts.sh all)" % job)
+def scaling(job, *more):
+    """Tables and charts of the scaling job(s): docs/scaling/scaling_<job>.csv and .json plus charts per theme.
+    The first job is the one-node study; further jobs (the two-node job) add points to the same series."""
     runs = []
-    for f in files:
-        d = json.load(open(f))
-        tag = os.path.basename(f)[:-5]
-        d["tag"], d["series"] = tag, tag.split("_np")[0] if "_np" in tag else tag.rsplit("_", 1)[0]
-        runs.append(d)
+    for jb in (job, *more):
+        files = sorted(glob.glob("artifacts/scaling/%s/*.json" % jb))
+        if not files:
+            raise SystemExit("no files in artifacts/scaling/%s (pull them first: scripts/pull_artifacts.sh all)" % jb)
+        for f in files:
+            d = json.load(open(f))
+            tag = os.path.basename(f)[:-5]
+            series = tag.split("_np")[0] if "_np" in tag else tag.rsplit("_", 1)[0]
+            if series.startswith("strong2_"):                  # two-node points join the one-node series, except the 32 + 32 split
+                series = ("split_" if "spread" in tag else "strong_") + series[len("strong2_"):]
+            d["tag"], d["series"], d["job"] = tag, series, jb
+            runs.append(d)
     os.makedirs("docs/scaling", exist_ok=True)
-    cols = ["tag", "series", "r", "ranks", "dims_xyz", "cells", "steps", "wall_s", "cell_updates_per_s", "update_s_mean", "update_s_min", "update_s_max",
+    cols = ["job", "tag", "series", "r", "ranks", "dims_xyz", "cells", "steps", "wall_s", "cell_updates_per_s", "update_s_mean", "update_s_min", "update_s_max",
             "pack_s_mean", "mpi_s_mean", "wait_s_mean", "accum_s_mean", "barrier", "git"]
     with open("docs/scaling/scaling_%s.csv" % job, "w", newline="") as f:
         w = csv.writer(f)
@@ -212,6 +217,16 @@ def scaling(job):
         if d.get("barrier"):
             summary["barrier"].append({"processes": d["ranks"], "update": 1 - d["halo_frac"] - d["accum_frac"], "copy": d["pack_frac"],
                                        "transfer": d["mpi_frac"], "waiting_for_neighbours": d["wait_frac"]})
+    summary["one_process_per_memory_domain"] = [{"processes": n, "cell_updates_per_s": med("spread_r6", n), "packed_into_one_domain": med("strong_r6", n)}
+                                                for n in (2, 4, 8) if med("spread_r6", n)]
+    if med("split_r6", 64):
+        summary["64_processes_split_over_two_nodes"] = {"cell_updates_per_s": med("split_r6", 64), "on_one_node": med("strong_r6", 64)}
+    first = {}                                                  # the first version of the solver, job 14246622 (short runs, default binding)
+    for f in glob.glob("artifacts/scaling/strong_14246622_np*.json"):
+        d = json.load(open(f))
+        first[d["ranks"]] = d["cell_updates_per_s"]
+    if first:
+        summary["first_version_of_the_solver"] = [{"processes": n, "cell_updates_per_s": first[n], "speedup": round(first[n] / first[1], 1)} for n in sorted(first)]
     json.dump(summary, open("docs/scaling/scaling_%s.json" % job, "w"), indent=1)
 
     labels = {4: "2.1e7 cells (r = 4)", 6: "6.9e7 cells (r = 6)", 8: "1.6e8 cells (r = 8)"}
@@ -229,7 +244,7 @@ def scaling(job):
                     rotation=35.5, rotation_mode="anchor")
         if alone:
             ax.axhline(sum(alone) / 1e9, color=t["context"], linewidth=1.2, zorder=1)
-            ax.text(1, sum(alone) / 1e9 * 1.06, "the node's ceiling: 64 separate runs at once", color=t["muted"], fontsize=8, va="bottom", ha="left", fontfamily=FONT)
+            ax.text(1, sum(alone) / 1e9 * 1.06, "one node's ceiling: 64 separate runs at once", color=t["muted"], fontsize=8, va="bottom", ha="left", fontfamily=FONT)
             axes[1].axhline(statistics.mean(alone) / 1e8, color=t["context"], linewidth=1.2, zorder=1)
             axes[1].text(1, statistics.mean(alone) / 1e8 + 0.25, "per core, 64 separate runs", color=t["muted"], fontsize=8, va="bottom", ha="left", fontfamily=FONT)
         for i, r in enumerate(sorted(strong)):
@@ -238,16 +253,17 @@ def scaling(job):
             axes[1].plot(xs, [10 * y / n for y, n in zip(ys, xs)], color=t["cat"][i], linewidth=2, marker="o", markersize=6,
                          markeredgecolor=t["surface"], markeredgewidth=1.5, zorder=3)
             ax.annotate("%.0f" % ys[-1], (xs[-1], ys[-1]), xytext=(7, -2), textcoords="offset points", fontsize=8.5, color=t["ink2"], fontfamily=FONT)
+        two = any(n > 64 for r in strong for n, *_ in strong[r])
         for a in axes:
             a.set_xscale("log", base=2)
-            a.set_xticks([1, 2, 4, 8, 16, 32, 64])
-            a.set_xticklabels(["1", "2", "4", "8", "16", "32", "64"], fontfamily=FONT)
-            a.set_xlabel("processes on one 64-core node", color=t["muted"], fontsize=9, fontfamily=FONT)
-            a.set_xlim(0.85, 110)
+            a.set_xticks([1, 2, 4, 8, 16, 32, 64] + ([128] if two else []))
+            a.set_xticklabels(["1", "2", "4", "8", "16", "32", "64"] + (["128"] if two else []), fontfamily=FONT)
+            a.set_xlabel("processes (64 per node; 128 = two nodes)" if two else "processes on one 64-core node", color=t["muted"], fontsize=9, fontfamily=FONT)
+            a.set_xlim(0.85, 230 if two else 110)
         ax.set_yscale("log", base=2)
         ax.set_yticks([1, 2, 4, 8, 16, 32, 64])
         ax.set_yticklabels(["1", "2", "4", "8", "16", "32", "64"], fontfamily=FONT)
-        ax.set_ylim(0.9, 110)
+        ax.set_ylim(0.9, 150)
         ax.set_title("Cell updates per second, in billions", loc="left", fontsize=10.5, color=t["ink"], fontweight="bold", fontfamily=FONT)
         axes[1].set_ylim(0, 16)
         axes[1].set_yticks([0, 4, 8, 12, 16])
@@ -319,4 +335,4 @@ if __name__ == "__main__":
     elif what == "budget":
         budget()
     elif what == "scaling":
-        scaling(sys.argv[2])
+        scaling(*sys.argv[2:])

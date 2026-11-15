@@ -1,0 +1,30 @@
+built /scratch1/shresthr/carved-light/build/14259557/wave3d rev=913af41 md5=944226b2549986d8bf3fed94ed2ae040 cc=gcc (GCC) 13.3.0 flags: -O3 -march=native -ffp-contract=off 
+nodes: b04-08,b09-16
+Model name:          AMD EPYC 7513 32-Core Processor
+=== correct ===
+CORRECT odd block np=128 on two nodes
+=== strong, r = 6 ===
+strong2_r6_np128 rep 1: wave3d: 12.7 s, 6.33e+10 cell updates per second; of rank time: update 56.9%, copy to/from buffers 7.9%, MPI calls 35.2%, barrier wait 0.0%; change be
+strong2_r6_np128 rep 2: wave3d: 12.7 s, 6.31e+10 cell updates per second; of rank time: update 56.7%, copy to/from buffers 7.9%, MPI calls 35.4%, barrier wait 0.0%; change be
+strong2_r6_np128 rep 3: wave3d: 12.7 s, 6.34e+10 cell updates per second; of rank time: update 56.2%, copy to/from buffers 8.0%, MPI calls 35.8%, barrier wait 0.0%; change be
+strong2_r6_np64_spread rep 1: wave3d: 18.8 s, 2.15e+10 cell updates per second; of rank time: update 63.4%, copy to/from buffers 7.8%, MPI calls 28.8%, barrier wait 0.0%; change be
+strong2_r6_np64_spread rep 2: wave3d: 18.8 s, 2.15e+10 cell updates per second; of rank time: update 63.7%, copy to/from buffers 7.8%, MPI calls 28.5%, barrier wait 0.0%; change be
+strong2_r6_np64_spread rep 3: wave3d: 18.8 s, 2.16e+10 cell updates per second; of rank time: update 62.4%, copy to/from buffers 7.7%, MPI calls 29.9%, barrier wait 0.0%; change be
+barrier2_np128 rep 1: wave3d: 25.9 s, 3.1e+10 cell updates per second; of rank time: update 29.5%, copy to/from buffers 8.0%, MPI calls 39.3%, barrier wait 23.2%; change be
+=== spread: 2, 4 and 8 processes on separate memory domains (one node), r = 6 ===
+spread_r6_np8 rep 1: wave3d: 7.2 s, 7.75e+09 cell updates per second; of rank time: update 72.3%, copy to/from buffers 5.1%, MPI calls 22.5%, barrier wait 0.0%; change bet
+spread_r6_np8 rep 2: wave3d: 6.5 s, 8.62e+09 cell updates per second; of rank time: update 76.5%, copy to/from buffers 5.5%, MPI calls 17.9%, barrier wait 0.0%; change bet
+spread_r6_np8 rep 3: wave3d: 6.6 s, 8.47e+09 cell updates per second; of rank time: update 74.9%, copy to/from buffers 5.5%, MPI calls 19.5%, barrier wait 0.0%; change bet
+spread_r6_np4 rep 1: wave3d: 6.2 s, 5.06e+09 cell updates per second; of rank time: update 85.2%, copy to/from buffers 2.0%, MPI calls 12.5%, barrier wait 0.0%; change bet
+spread_r6_np4 rep 2: wave3d: 6.2 s, 5.06e+09 cell updates per second; of rank time: update 85.5%, copy to/from buffers 2.1%, MPI calls 12.2%, barrier wait 0.0%; change bet
+spread_r6_np4 rep 3: wave3d: 6.2 s, 5.04e+09 cell updates per second; of rank time: update 85.1%, copy to/from buffers 2.0%, MPI calls 12.6%, barrier wait 0.0%; change bet
+spread_r6_np2 rep 1: wave3d: 6.8 s, 2.73e+09 cell updates per second; of rank time: update 92.9%, copy to/from buffers 0.7%, MPI calls 5.9%, barrier wait 0.0%; change betw
+spread_r6_np2 rep 2: wave3d: 6.7 s, 2.78e+09 cell updates per second; of rank time: update 94.5%, copy to/from buffers 0.7%, MPI calls 4.3%, barrier wait 0.0%; change betw
+spread_r6_np2 rep 3: wave3d: 6.9 s, 2.71e+09 cell updates per second; of rank time: update 92.6%, copy to/from buffers 0.7%, MPI calls 6.2%, barrier wait 0.0%; change betw
+=== strong, r = 8 ===
+strong2_r8_np128 rep 1: wave3d: 32.1 s, 2.67e+10 cell updates per second; of rank time: update 45.1%, copy to/from buffers 5.7%, MPI calls 49.2%, barrier wait 0.0%; change be
+=== weak, r = 20 on 125 ranks ===
+weak2_r20_np125 rep 1: wave3d: 48.6 s, 3.16e+10 cell updates per second; of rank time: update 59.3%, copy to/from buffers 5.2%, MPI calls 35.4%, barrier wait 0.0%; change be
+weak2_r20_np125 rep 2: wave3d: 49.1 s, 3.13e+10 cell updates per second; of rank time: update 58.3%, copy to/from buffers 5.2%, MPI calls 36.5%, barrier wait 0.0%; change be
+weak2_r20_np125 rep 3: wave3d: 49.2 s, 3.12e+10 cell updates per second; of rank time: update 58.5%, copy to/from buffers 5.1%, MPI calls 36.3%, barrier wait 0.0%; change be
+SCALING2_DONE 20 result files in /project2/anakano_429/shresthr/artifacts/carved-light/scaling/14259557

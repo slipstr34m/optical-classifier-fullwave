@@ -39,13 +39,15 @@ for each of 196 inputs.
    the model samples the sharp edges of the cells. With 3 × 3 samples per cell the cheap model gives the solver's
    answer on 87% of digits (72% before) and predicts how much light arrives, still with no reflections in it.
 4. *The repair.* An air-pocket block designed with that refined model, with no full-wave solve in the design
-   loop, reads 87.4% of the digits in the full simulation (its own model promised 90.3%). The gap between promise
-   and measurement falls from 19 points to 3.
+   loop, reads 87.4% of the digits in the full simulation (its own model promised 90.3%): the gap between promise
+   and measurement falls from 19 points to 3. One correction round, in which the cheap model is anchored to the
+   solver's fields and trusted only for the change, lifts it to 89.1% (predicted 89.4%). A block meant to sit in
+   water, the printable version, reads 91.5% (promised 91.7%).
 
-**So what.** The full solver earns its cost as a referee: it shows which cheap model can be trusted, and design
-then stays at laptop cost (half an hour on a laptop GPU). What is left, 3 points and the 6% of digits on which
-model and solver still disagree, is the case for putting the solver inside the design loop: its backward run,
-which gives the exact gradient for every cell, is built and verified, and the first correction step is running.
+**So what.** The full solver earns its cost as a referee and as an anchor: it shows which cheap model can be
+trusted and corrects it where it is off, so design stays at laptop cost (half an hour on a laptop GPU) plus one
+196-solve sweep per correction. Its backward run, which gives the exact gradient for every cell, is built and
+verified for the part that correction rounds cannot reach.
 
 ## What was already known
 
@@ -72,7 +74,7 @@ material contrasts, with the size of each of the cheap model's errors measured.
 |---|---|
 | Input | 14 × 14 image (MNIST, 2 × 2 averaged), each pixel one wavelength wide, as a grey-level stencil in the beam |
 | Block | 64 × 64 × 32 cells of half a wavelength (32 × 32 × 16 wavelengths); each cell is polymer (n = 1.5) or a second material |
-| Second material | air (n = 1.0), or a liquid the printed block would be immersed in (tried so far: n = 1.45, 1.40, 1.30) |
+| Second material | air (n = 1.0), or a liquid the printed block would be immersed in (tried: n = 1.45, 1.40, 1.33 = water, 1.30) |
 | Output | ten detectors, 4 wavelengths square, 12 wavelengths behind the block; the brightest is the answer |
 | Design | gradient descent on the 131,072 cells (1,400 steps), 3 to 30 minutes on a laptop |
 
@@ -200,8 +202,25 @@ made by `scripts/figures.py scaling 14255346` from `artifacts/scaling/14255346/`
 Xeon node: the kernel is vectorised (5.35e8 updates per second on one core, 1.53e8 with vectorisation off, 5.53e8
 with `-ffast-math`, so strict arithmetic costs 3%).
 
-Not measured yet: processes spread one per memory domain (which should scale almost linearly up to 8), and two
-nodes. Both are in `jobs/wave3d_scaling_2node.sbatch`, now queued.
+Three further measurements (job 14259557, two nodes of the same type; `docs/cluster/scaling2_14259557.log`):
+
+| 69-million-cell problem | packed into one memory domain | one process per memory domain |
+|---|---|---|
+| 2 processes | 2.35e9 | 2.73e9 |
+| 4 processes | 2.66e9 | 5.06e9 |
+| 8 processes | 2.53e9 | 8.47e9 |
+
+- **Placement confirms the memory limit.** With one process per memory domain, 8 processes run 6.0 times faster
+  than one, against 1.8 times when packed into a single domain.
+- **Two nodes.** On 128 processes the 69-million-cell problem reaches 63 billion updates per second, 3.3 times the
+  one-node figure: at 540,000 cells per process it is again partly in cache. The 164-million-cell problem reaches
+  26.7 billion (1.65 times one node), and the weak-scaling series continues to 125 processes at 2.50e8 per
+  process, 93% of the 64-process value. The same bytes come out on 128 processes across two nodes as on one
+  process.
+- **The faster kernel scales worse.** The first version of the solver ran the same series before the review
+  (job 14246622, short runs): 3.43e8 updates per second on one process and 14.0e9 on 64, a speed-up of 41. The
+  current kernel is 4.1 times faster on one process and 1.35 times faster on 64, and its speed-up is 13: a slow
+  kernel hides the memory limit and flatters the scaling curve.
 
 ## Results
 
@@ -223,18 +242,22 @@ or right.
 | b_nlo1.00 | air | model B: polymer, first implementation | 88.0% | **68.6%** | 66.3% to 73.5% | 71.4% | 18.1% → 8.1% |
 | b2_air | air | model B: polymer, side walls absorbing | 88.6% | **73.2%** | 70.2% to 78.1% | 75.4% | 13.3% → 7.9% |
 | c32_air | air | model C: polymer, 3 × 3 samples per cell | 90.3% | **87.4%** | 85.9% to 89.5% | 93.8% | 8.8% → 9.9% |
+| c32_air_ft1 | air | c32_air after one correction round (about 120 cells changed) | 89.4% (corrected model) | **89.1%** | 87.7% to 90.8% | 94.4% | 8.7% → 10.0% |
 | b_nlo1.40 | n = 1.40 | model B: polymer, first implementation | 91.2% | **90.0%** | 89.0% to 91.3% | 97.0% | 23.4% → 20.2% |
+| c32_water | water, n = 1.33 | model C: polymer, 3 × 3 samples per cell | 91.7% | **91.5%** | 90.5% to 92.7% | 97.1% | 17.4% → 17.4% |
 
 Source: `artifacts/scores/<block>_r6.json` (`python -m carved_light.basis score`), from cluster jobs 14246745,
-14246746 and 14246747 (first version of the solver), 14256700 (c32_air) and 14256840 (b2_air), both with the
-second version; all at r = 6 with 90 settling periods. The sampling interval on each full-simulation score is ±0.9 points or less; the close-call
+14246746 and 14246747 (first version of the solver), and 14256700 (c32_air), 14256840 (b2_air), 14258694
+(c32_water) and 14259430 (c32_air_ft1) with the second version; all at r = 6 with 90 settling periods. For
+c32_air_ft1 the "same answer" and light columns compare with the uncorrected model C. The sampling interval on each full-simulation score is ±0.9 points or less; the close-call
 column is the larger uncertainty. Rebuilding 14
 digits that were also simulated directly reproduces their detector shares to 0.00005
 (`artifacts/scores/basis_vs_direct.json`).
 
-For air pockets the ladder is 21.7%, 68.6%, 73.2%, 87.4%: each rung fixes one thing in the cheap model (the
-reference medium, the side walls of the gaps, the sampling of the cell edges). One training run and one seed per
-block so far, so differences of a few points between rungs are suggestive, not established.
+For air pockets the ladder is 21.7%, 68.6%, 73.2%, 87.4%, 89.1%: the first three rungs each fix one thing in the
+cheap model (the reference medium, the side walls of the gaps, the sampling of the cell edges) and the last is a
+correction round (next section). One training run and one seed per block so far, so differences of a few points
+between rungs are suggestive, not established.
 
 ### Which cheap model can be trusted
 
@@ -281,6 +304,20 @@ air-pocket block b_nlo1.00 and two test digits at r = 6 (`artifacts/scores/gradi
 
 Two digits are a first look, not a measurement, but the picture agrees with the table above: the refined model
 is a usable guide for design, and the solver's own gradient is there for the part it gets wrong.
+
+### Correcting the cheap model with the solver
+
+If the cheap model is right about how the field changes when the block changes, but off in the field itself,
+the solver can supply the difference. One 196-solve sweep gives the solver's field for every input pixel of the
+current block; training then continues with
+
+    field(block) = cheap(block) + [solver(current block) - cheap(current block)],
+
+which is the solver's answer for every digit at the current block and the cheap model's estimate of the change
+away from it. Starting from c32_air (87.4%), 200 training steps changed about 120 of the 131,072 cells; the
+corrected model predicted 89.4% and a fresh sweep of the new block measured 89.1%
+(`artifacts/designs/c32_air_ft1_train.log`, `artifacts/scores/c32_air_ft1_r6.json`). A round costs one sweep,
+about 2,700 service units and 75 minutes on the cluster, plus a few minutes of training on the laptop.
 
 ### Where the light goes
 
@@ -339,9 +376,8 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 
 ## Not done yet
 
-- Two-node scaling and processes spread across memory domains (job queued).
-- Full-simulation scores of three more blocks now on the cluster (water immersion, and two variants that
-  separate the effect of each fix); several seeds per design.
+- More correction rounds (the second is being trained), several seeds per design, and the water block with a
+  pocket-connectivity constraint.
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
   cluster does not exist yet.
 - Polarised light; a connectivity constraint so that pockets can be emptied.

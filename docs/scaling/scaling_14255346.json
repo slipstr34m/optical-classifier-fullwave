@@ -113,6 +113,16 @@
      18740000000.0,
      18980000000.0
     ]
+   },
+   {
+    "processes": 128,
+    "speedup_vs_1": 44.82,
+    "efficiency": 0.35,
+    "cell_updates_per_s": 63280000000.0,
+    "min_max": [
+     63080000000.0,
+     63400000000.0
+    ]
    }
   ],
   "r8": [
@@ -155,6 +165,16 @@
      16160000000.0,
      16160000000.0
     ]
+   },
+   {
+    "processes": 128,
+    "speedup_vs_8": 84.66,
+    "efficiency": 0.661,
+    "cell_updates_per_s": 26720000000.0,
+    "min_max": [
+     26720000000.0,
+     26720000000.0
+    ]
    }
   ]
  },
@@ -182,6 +202,12 @@
    "r": 16,
    "cell_updates_per_s_per_process": 269375000.0,
    "efficiency": 0.189
+  },
+  {
+   "processes": 125,
+   "r": 20,
+   "cell_updates_per_s_per_process": 250240000.0,
+   "efficiency": 0.175
   }
  ],
  "shapes": [
@@ -325,6 +351,71 @@
    "copy": 0.0423,
    "transfer": 0.0523,
    "waiting_for_neighbours": 0.0317
+  },
+  {
+   "processes": 128,
+   "update": 0.29469999999999996,
+   "copy": 0.0795,
+   "transfer": 0.3932,
+   "waiting_for_neighbours": 0.2324
+  }
+ ],
+ "one_process_per_memory_domain": [
+  {
+   "processes": 2,
+   "cell_updates_per_s": 2727000000.0,
+   "packed_into_one_domain": 2352000000.0
+  },
+  {
+   "processes": 4,
+   "cell_updates_per_s": 5056000000.0,
+   "packed_into_one_domain": 2663000000.0
+  },
+  {
+   "processes": 8,
+   "cell_updates_per_s": 8473000000.0,
+   "packed_into_one_domain": 2533000000.0
+  }
+ ],
+ "64_processes_split_over_two_nodes": {
+  "cell_updates_per_s": 21540000000.0,
+  "on_one_node": 18910000000.0
+ },
+ "first_version_of_the_solver": [
+  {
+   "processes": 1,
+   "cell_updates_per_s": 343000000.0,
+   "speedup": 1.0
+  },
+  {
+   "processes": 2,
+   "cell_updates_per_s": 671500000.0,
+   "speedup": 2.0
+  },
+  {
+   "processes": 4,
+   "cell_updates_per_s": 1330000000.0,
+   "speedup": 3.9
+  },
+  {
+   "processes": 8,
+   "cell_updates_per_s": 2550000000.0,
+   "speedup": 7.4
+  },
+  {
+   "processes": 16,
+   "cell_updates_per_s": 4997000000.0,
+   "speedup": 14.6
+  },
+  {
+   "processes": 32,
+   "cell_updates_per_s": 7782000000.0,
+   "speedup": 22.7
+  },
+  {
+   "processes": 64,
+   "cell_updates_per_s": 13980000000.0,
+   "speedup": 40.8
   }
  ]
 }
