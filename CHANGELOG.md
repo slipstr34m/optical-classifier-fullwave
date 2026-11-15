@@ -1,29 +1,23 @@
 # CHANGELOG — carved-light
 
 ## Status
-- **Phase:** 1 (solver v2 with a verified backward run) done; 2 (exact scores) done for seven blocks; 3 (a design
-  that survives): air pockets 89.1% after one correction round, water immersion 91.5%; 4 (scaling) done on one
-  and two nodes and written up; 5 (report and page): README current, page and slides not started
-- **Next task:** (1) score the two sweeps left running overnight: c34_air (job 14261195) and c32_air_s1 (second
-  seed; `runs/seed1.sh` trains it, exports, commits, pushes and submits; its job id is at the end of
-  `runs/c32_air_s1.out`): `scripts/pull_artifacts.sh all`, `python -m carved_light.basis score runs/design/<name> 6
-  artifacts/basis/<name>_r6_s90`, README row, `scripts/figures.py finding`, and a sentence on seed-to-seed spread.
-  (2) Hold out the last 10,000 training digits as a validation set in `design.py` and use it, not the test set,
-  to decide between correction rounds. (3) Interactive page from full-wave fields (construction replay, then
-  light through the block; export fields with `--volume 1`). (4) Slides. (5) Ask the human about the AI-use
-  statement and about giving the professor access to the private repository.
+- **Phase:** 1 (solver v2 with a verified backward run) done; 2 (exact scores) done for nine blocks; 3 (a design
+  that survives): air pockets 86.6% and 87.4% from two random starts, 89.1% after one correction round; water
+  immersion 91.5%; 4 (scaling) done on one and two nodes and written up; 5 (report and page): README current,
+  page and slides not started
+- **Next task:** (1) Hold out the last 10,000 training digits as a validation set in `design.py` and use it, not
+  the test set, to decide between correction rounds; then try a gentler second correction round. (2) Interactive
+  page from full-wave fields (construction replay, then light through the block; export fields with
+  `--volume 1`). (3) Slides. (4) Ask the human about the AI-use statement and about giving the professor access
+  to the private repository.
 - **Blockers:** none
-- **SUs used / cap:** about 30,000 / 250,000 (11,495 by 18:42 in `docs/cluster/sacct_2026-11-14_1842.txt`; since
-  then five sweeps at about 2,600 each, the old scaling job 245, the one-node study 1,555, the two-node job 995,
-  smoke jobs 30; exact figure from sacct at the next session). Two more sweeps running (about 5,400).
-- **Last job ids:** running: 14261195 (basis c34_air), and the sweep of c32_air_s1 once `runs/seed1.sh` submits
-  it. Done: 14259557 (two-node scaling), 14259430 (c32_air_ft1), 14258694 (c32_water), 14255346 (scaling),
-  14256700 (c32_air), 14256840 (b2_air)
-- **Cluster clone commit:** 78cbd33 or later
+- **SUs used / cap:** 29,104 / 250,000 (`docs/cluster/sacct_2026-11-15_0632.txt`: sweeps 26,273, one-node scaling
+  1,800, two-node scaling 996, smoke 36)
+- **Last job ids:** nothing queued or running. Last finished: 14261471 (basis c32_air_s1), 14261195 (basis c34_air)
+- **Cluster clone commit:** d2c492a or later
 - **NEEDS HUMAN:** (a) should the README say how AI agents were used? (b) the repository is private: the
   professor needs access before the 2026-11-20 meeting
-- **Scheduled:** a one-off check at 06:30 PST on 2026-11-15 (scheduled task "Carved Light: collect overnight
-  cluster results"); it reads this Status
+- **Scheduled:** nothing
 
 ## Known limitations
 - Scalar light only (one colour, no polarisation).
@@ -37,6 +31,24 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-15 06:40 — second seed and the finer-steps block
+
+### Done
+- c32_air_s1 (the refined-model air-pocket block trained again from seed 1; `runs/seed1.sh` trained, exported,
+  committed, pushed and submitted it unattended): 90.0% promised, **86.6%** measured
+  (`artifacts/scores/c32_air_s1_r6.json`, job 14261471). The first seed scored 87.4%.
+- c34_air (4 sub-steps per layer in the cheap model's hard phase instead of 2): 91.0% promised, **86.3%** measured
+  (`artifacts/scores/c34_air_r6.json`, job 14261195).
+- README: both rows, a paragraph on run-to-run variation, the finding chart with nine blocks.
+
+### Metrics
+- Service units: 29,104 in total (`docs/cluster/sacct_2026-11-15_0632.txt`).
+- Tests: 216 passed, 8 skipped (the kit's Hugging Face tests).
+
+### Decisions
+- Two seeds differ by 0.8 points, so differences below about a point between designs are treated as noise; finer
+  steps in the cheap model are not pursued.
 
 ## 2026-11-15 00:40 — water block 91.5%, one correction round 89.1%, two-node scaling
 

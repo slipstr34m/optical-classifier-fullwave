@@ -1,0 +1,22 @@
+# sacct -u shresthr -S 2026-11-14 -X -n -P -o JobID,JobName,State,ElapsedRaw,AllocTRES   (taken 2026-11-15 06:32:23)
+14246613|carved-light-wave3d-smoke|FAILED|2|billing=10,cpu=8,mem=8G,node=1
+14246614|carved-light-wave3d-smoke|FAILED|5|billing=10,cpu=8,mem=8G,node=1
+14246618|carved-light-wave3d-smoke|COMPLETED|34|billing=10,cpu=8,mem=8G,node=1
+14246622|carved-light-scaling|COMPLETED|193|billing=76,cpu=64,mem=48G,node=1
+14246623|carved-light-basis|CANCELLED by 609944|1362|billing=38,cpu=32,mem=24G,node=1
+14246624|carved-light-basis|CANCELLED by 609944|1362|billing=38,cpu=32,mem=24G,node=1
+14246626|carved-light-basis|CANCELLED by 609944|1330|billing=38,cpu=32,mem=24G,node=1
+14246742|carved-light-wave3d-smoke|COMPLETED|49|billing=10,cpu=8,mem=8G,node=1
+14246745|carved-light-basis|COMPLETED|4627|billing=38,cpu=32,mem=24G,node=1
+14246746|carved-light-basis|COMPLETED|4766|billing=38,cpu=32,mem=24G,node=1
+14246747|carved-light-basis|COMPLETED|4679|billing=38,cpu=32,mem=24G,node=1
+14255170|carved-light-wave3d-smoke|COMPLETED|125|billing=10,cpu=8,mem=8G,node=1
+14255346|carved-light-scaling|COMPLETED|1228|billing=76,cpu=64,mem=48G,node=1
+14256700|carved-light-basis|COMPLETED|4310|billing=35,cpu=32,mem=13G,node=1
+14256840|carved-light-basis|COMPLETED|4545|billing=35,cpu=32,mem=13G,node=1
+14258694|carved-light-basis|COMPLETED|3651|billing=35,cpu=32,mem=13G,node=1
+14259430|carved-light-basis|COMPLETED|4538|billing=35,cpu=32,mem=13G,node=1
+14259550|carved-light-scaling2|CANCELLED by 609944|0|
+14259557|carved-light-scaling2|COMPLETED|393|billing=152,cpu=128,mem=96G,node=2
+14261195|carved-light-basis|COMPLETED|4262|billing=35,cpu=32,mem=13G,node=1
+14261471|carved-light-basis|COMPLETED|4053|billing=35,cpu=32,mem=13G,node=1

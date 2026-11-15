@@ -242,13 +242,16 @@ or right.
 | b_nlo1.00 | air | model B: polymer, first implementation | 88.0% | **68.6%** | 66.3% to 73.5% | 71.4% | 18.1% → 8.1% |
 | b2_air | air | model B: polymer, side walls absorbing | 88.6% | **73.2%** | 70.2% to 78.1% | 75.4% | 13.3% → 7.9% |
 | c32_air | air | model C: polymer, 3 × 3 samples per cell | 90.3% | **87.4%** | 85.9% to 89.5% | 93.8% | 8.8% → 9.9% |
+| c32_air_s1 | air | model C again, from a different random start | 90.0% | **86.6%** | 85.5% to 88.7% | 93.0% | 9.0% → 9.7% |
+| c34_air | air | model C with 4 sub-steps per layer instead of 2 | 91.0% | **86.3%** | 84.8% to 88.6% | 91.4% | 11.7% → 10.9% |
 | c32_air_ft1 | air | c32_air after one correction round (about 120 cells changed) | 89.4% (corrected model) | **89.1%** | 87.7% to 90.8% | 94.4% | 8.7% → 10.0% |
 | b_nlo1.40 | n = 1.40 | model B: polymer, first implementation | 91.2% | **90.0%** | 89.0% to 91.3% | 97.0% | 23.4% → 20.2% |
 | c32_water | water, n = 1.33 | model C: polymer, 3 × 3 samples per cell | 91.7% | **91.5%** | 90.5% to 92.7% | 97.1% | 17.4% → 17.4% |
 
 Source: `artifacts/scores/<block>_r6.json` (`python -m carved_light.basis score`), from cluster jobs 14246745,
 14246746 and 14246747 (first version of the solver), and 14256700 (c32_air), 14256840 (b2_air), 14258694
-(c32_water) and 14259430 (c32_air_ft1) with the second version; all at r = 6 with 90 settling periods. For
+(c32_water), 14259430 (c32_air_ft1), 14261471 (c32_air_s1) and 14261195 (c34_air) with the second version; all at
+r = 6 with 90 settling periods. For
 c32_air_ft1 the "same answer" and light columns compare with the uncorrected model C. The sampling interval on each full-simulation score is ±0.9 points or less; the close-call
 column is the larger uncertainty. Rebuilding 14
 digits that were also simulated directly reproduces their detector shares to 0.00005
@@ -256,8 +259,13 @@ digits that were also simulated directly reproduces their detector shares to 0.0
 
 For air pockets the ladder is 21.7%, 68.6%, 73.2%, 87.4%, 89.1%: the first three rungs each fix one thing in the
 cheap model (the reference medium, the side walls of the gaps, the sampling of the cell edges) and the last is a
-correction round (next section). One training run and one seed per block so far, so differences of a few points
-between rungs are suggestive, not established.
+correction round (below).
+
+How much of this is luck? The refined-model block was trained twice, from two random starts, and scored 87.4%
+and 86.6%: run-to-run variation is about a point. So the three big steps of the ladder are far outside it; the
+variant with finer steps in the cheap model (86.3%) is not distinguishable from the two-sub-step design, and it
+over-promised more (91.0%); and the 1.7 points gained by the correction round were measured once, on one block,
+and are about twice the spread between the two seeds. All other blocks have one training run each.
 
 ### Which cheap model can be trusted
 
@@ -382,8 +390,8 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 
 ## Not done yet
 
-- A second correction round that helps (smaller steps, a validation set to choose the stopping point), several
-  seeds per design (one more is running), and the water block with a pocket-connectivity constraint.
+- A second correction round that helps (smaller steps, a validation set to choose the stopping point), more
+  than two seeds per design, and the water block with a pocket-connectivity constraint.
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
   cluster does not exist yet.
 - Polarised light; a connectivity constraint so that pockets can be emptied.

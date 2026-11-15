@@ -1,0 +1,35 @@
+{
+ "design": "c34_air",
+ "r": 6,
+ "digits": 10000,
+ "n_lo": 1.0,
+ "design_model": "bg1.50_up3_sub4",
+ "accuracy_full_wave": 0.8633,
+ "accuracy_full_wave_sampling_interval_95": [
+  0.8566,
+  0.87
+ ],
+ "close_calls": 0.0384,
+ "accuracy_if_close_calls_all_wrong_or_all_right": [
+  0.8475,
+  0.8859
+ ],
+ "light_on_detectors_full_wave": 0.10913356759248637,
+ "accuracy_design_model": 0.9101,
+ "light_on_detectors_design_model": 0.11673791461585734,
+ "same_answer": 0.9138,
+ "both_right": 8496,
+ "only_full_wave_right": 137,
+ "only_design_model_right": 605,
+ "both_wrong": 762,
+ "pixel_field_overlap_mean": 0.9013644173920022,
+ "solver": {
+  "version": 2,
+  "git": "78cbd33",
+  "settle_periods": 90,
+  "worst_window_change": 0.03496,
+  "ranks_per_solve": 8,
+  "core_seconds": 128130.512,
+  "mean_wall_s": 81.71588775510203
+ }
+}
