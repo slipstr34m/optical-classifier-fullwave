@@ -1,0 +1,19 @@
+[analysis P6] The 0.14 overlap for model A is not in any committed artifact, is one digit rather than the mean, and summary.json holds NaN
+severity: minor -> verified minor (CONFIRMED) tested=True
+
+WHERE: README.md lines 80 and 87; CHANGELOG.md line 93; /Users/shresthrana/csci596/carved-light/artifacts/honesty/summary.json (a0 entry); /Users/shresthrana/csci596/carved-light/artifacts/honesty/a0_modelA_air_r6.jsonl; /Users/shresthrana/csci596/carved-light/scripts/honesty_table.py line 16; /Users/shresthrana/csci596/carved-light/src/carved_light/honesty.py lines 43-44
+
+CLAIM: The a0 records were written by an earlier honesty.py and carry 'field_error' (|one - full| / |one|), not 'overlap'; honesty_table.py then writes NaN, which is not valid JSON. README cites artifacts/convergence/a0_digit0.json for the 0.14, but that file holds no one-way comparison. Separately, honesty.py appends to the .jsonl, so a rerun of the same digits doubles 'digits_tested'.
+
+CONSEQUENCE: Recomputed from the stored fields: digit 0 overlap 0.1432, digit 1 0.1806, mean 0.162. Every other row of the column is a mean, so the cell should read 0.16. A strict JSON reader (the planned web page) rejects summary.json.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/analysis/expG_recompute_honesty.py recomputes all 26 per-digit records from runs/design/*/fullwave_r6 (no mismatch with the .jsonl files) and prints the a0 overlaps; json.loads with parse_constant raising fails on 'NaN'.
+
+SUGGESTED FIX: Regenerate the two a0 records with the current honesty.py post-processing (the fields are on disk), rerun honesty_table.py, write 0.16 and cite summary.json. Make honesty_table.py fail on a missing key, and make honesty.py skip or replace a digit that is already recorded.
+
+--- VERIFIER ---
+REASONING: The two a0 records carry field_error, not overlap, so honesty_table.py's x.get('overlap', nan) writes NaN into summary.json, which a strict JSON parser rejects. The 0.14 in README line 80 and CHANGELOG line 93 is the digit-0 value; the mean of the two digits, which is what every other row reports, is 0.16. artifacts/convergence/a0_digit0.json contains no one-way comparison. honesty.py opens the .jsonl in append mode, so rerunning the same digits would double digits_tested. Note that artifacts/scores/a0_r6.json (committed during this review) holds 0.147, but that is a mean over 196 single-pixel fields, a different statistic.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-analysis/p6.py: a0 overlap from the stored fields 0.1432 (digit 0) and 0.1806 (digit 1), mean 0.162; |one - full| / |one| = 1.2883 and 1.2639, equal to the field_error values in the records; json.loads with parse_constant raising fails on 'NaN'. The committed .jsonl files are byte-identical to the ones under runs/design.
+
+FIX: Recompute the two a0 records with the current honesty.py post-processing (the fields are on disk), rerun scripts/honesty_table.py, write 0.16 and cite summary.json. Make honesty_table.py index x['overlap'] directly and dump with allow_nan=False; make honesty.py replace a digit that is already recorded instead of appending.

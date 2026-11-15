@@ -1,0 +1,37 @@
+[science S3] The slab '26%' is model A's wrong reference index, not the cost of ignoring reflections
+severity: major -> verified major (CONFIRMED) tested=True
+
+WHERE: src/carved_light/verify.py:88 (ow.forward called with the default background=1.0); README.md:24-25 and the table row at :64
+
+CLAIM: The abstract says the solver matches a slab 'with internal reflections' to 0.4% 'where the one-way model is off by 26%'. That 26% is computed with model A on a slab of solid polymer. Model B on the same slab is off by 7.2%, and by 3.2% once its window/wrap-around is removed; 3.2% is the part due to reflections.
+
+CONSEQUENCE: README number 26% is right for model A but supports the wrong conclusion. The repo's slab (3 wavelengths, 4.5 waves in polymer) is also a Fabry-Perot transmission maximum for straight-ahead light, so only 2.7% of this input's power is reflected in the reference.
+
+EVIDENCE: scratch py/e2_slab.py: model A 0.2609 (equals artifacts/verify/slab.*.verify.json), model B 0.0721, padded no-window B 0.0320. py/e11_slab_offres.py, off-resonance slabs of 5 and 7 cells (14.7% and 14.0% reflected): one-way B 10.9% / 10.7%, A 27.7% / 33.6%, solver 1.24% / 1.32% at r=6.
+
+SUGGESTED FIX: Report both one-way models in the verification table (A 26%, B 7%), state which part is reflection, and add an off-resonance slab (s=5 or 7), where reflections are five times stronger and the solver still passes.
+
+--- VERIFIER ---
+REASONING: Every number reproduced. The 26% in the abstract and the verification table is model A's reference-index error on solid polymer. It stays at 25.5% with no window and no wrap-around, so it is neither a boundary effect nor a reflection effect. With the right reference index (model B) the same slab is off by 7.2%, and by 3.2% once window and wrap-around are removed; that 3.2% is the part due to reflections. The chosen slab is a Fabry-Perot transmission maximum, so it is a weak test of reflections. The solver itself is not in question: it also passes the off-resonance slabs. Major because one of the three headline bullets carries a number that supports the wrong conclusion.
+
+EVIDENCE: Script: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v3_slab.py; log: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/runs/v3_slab_numpy.log.
+
+Code: src/carved_light/verify.py line 88 calls ow.forward(G, amp[None], solid) with the default background=1.0.
+
+Slab s=6 (the repo's case):
+- model A 0.26090, identical to artifacts/verify/slab.r*.verify.json
+- model A, padded, no window: 0.255
+- model B 0.0721; model B, padded, no window: 0.0320
+- reference reflects 2.66% of the flux; normal-incidence T = 1.000
+
+Off-resonance slabs:
+- s=5: reflected 14.7%, model B 10.9%, model A 27.7%
+- s=7: reflected 14.0%, model B 10.7%, model A 33.6%
+
+My solver runs at r=6, 4 ranks:
+- s=6: 0.011663091125926471, equal to the committed artifact to the last digit
+- s=5: 1.24%; s=7: 1.32%
+
+FIX: 1. In verify.py compute the one-way error for both backgrounds (1.0 and ow.N_POLY) and store both.
+2. README line 25 and table row 64: 'one-way model A 26% (wrong reference index), model B 7%, of which about 3% is reflections'.
+3. Add an off-resonance case (s=5: 14.7% reflected, solver 1.2% at r=6) to verify.py and to the test.

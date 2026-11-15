@@ -3,17 +3,33 @@
  "r": 6,
  "digits": 10000,
  "n_lo": 1.4,
- "background": 1.5,
- "accuracy_full": 0.8996,
- "light_on_detectors_full": 0.20185162563299086,
- "accuracy_oneway": 0.9118,
- "light_on_detectors_oneway": 0.23364506037155233,
- "models_agree": 0.9705,
- "accuracy_full_95ci": [
+ "design_model": "bg1.50_wrap_up1_sub1",
+ "accuracy_full_wave": 0.8996,
+ "accuracy_full_wave_sampling_interval_95": [
   0.8937,
   0.9055
  ],
+ "close_calls": 0.0234,
+ "accuracy_if_close_calls_all_wrong_or_all_right": [
+  0.8898,
+  0.9132
+ ],
+ "light_on_detectors_full_wave": 0.20185162563299086,
+ "accuracy_design_model": 0.9118,
+ "light_on_detectors_design_model": 0.23364506037155233,
+ "same_answer": 0.9705,
+ "both_right": 8934,
+ "only_full_wave_right": 62,
+ "only_design_model_right": 184,
+ "both_wrong": 820,
  "pixel_field_overlap_mean": 0.7205184037446567,
- "core_seconds": 153539.112,
- "worst_window_change": 0.01914
+ "solver": {
+  "version": 1,
+  "git": "before version stamps",
+  "settle_periods": 90,
+  "worst_window_change": 0.01914,
+  "ranks_per_solve": 8,
+  "core_seconds": 153539.112,
+  "mean_wall_s": 97.92035204081634
+ }
 }

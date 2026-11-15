@@ -1,0 +1,44 @@
+[science S5] Model A row: the conclusion holds, but it rests on 2 digits, pre-commit code and a mixed metric, and it is not 'the usual model' for a solid block
+severity: major -> verified major (CONFIRMED) tested=True
+
+WHERE: README.md:26-27, 80, 87; artifacts/honesty/a0_modelA_air_r6.jsonl; runs/design/a0/train.log, design.json; scripts/honesty_table.py:16
+
+CLAIM: Rows A and B differ in more than the reference index. (1) A: 2 digits; B: 6. (2) A's overlap 0.14 is digit 0 only, recomputed from runs/ (not in artifacts/; a0_digit0.json holds no such number); the jsonl stores 'field_error', and summary.json holds NaN (invalid JSON). Mean over A's two digits is 0.16. (3) a0 was designed and tested at 15:50-15:53 with code older than the first commit that contains these modules (16:09): its log header lacks background/n_lo, design.json was written at 16:07, the solver .json lacks n_poly/n_low. (4) r-convergence was checked only on a0, none of the B devices. (5) Model A (free space between thin masks) is correct for diffractive networks with 40-wavelength air gaps (Lin 2018) and nobody would use it for a contiguous 93%-polymer block; BPM practice sets the reference to the medium (Scarmozzino).
+
+CONSEQUENCE: New evidence: a0 reads 2/3, 2/9, 0/2 digits in three strata (14 digits, 5 decided at r=6) -> 29% (14-54%) vs 90.2% one-way, so 'fails' stands. But the cheap model B already predicts it: a0 scores 15.6% under the repo's own model-B forward (20.3% refined), with overlap 0.52 (0.91 refined) vs 0.16 for model A. The referee was not needed to reject A. Cross-check the other way: B designs score 13.9-41.7% under model A.
+
+EVIDENCE: scratch py/e0_recompute.py, e1_cross10k.py, e5_predict10k.py, e8_sample.py, e12_r4_vs_r6.py, e17_final.py. Provenance checks that passed: the stored a0 pred_oneway.npy equals the current forward model on 10,000/10,000 digits; the current solver at r=4 gives overlap 0.963 with the stored a0 r=6 field and the same class. Not tested: whether current design.py regenerates the a0 block (no retraining).
+
+SUGGESTED FIX: Regenerate row A from a commit (design ... 1400 0 1.0 1.0, 6 digits, same honesty.py) and cite the 196-solve score; add the 2x2 table (design model x prediction model x full wave); call model A 'the thin-mask-in-air model of diffractive networks' and state why it is tested.
+
+--- VERIFIER ---
+REASONING: All five sub-claims check out, and the conclusion ('model A design fails') is now beyond doubt: the exact score committed during the review is 21.7% against 90.2% one-way. Row A as printed is still not reproducible from any commit, and its 0.14 cites a file that does not contain it. 'The usual one-way model' is the thin-mask-in-air model of diffractive networks (layers 40 wavelengths apart), not what anyone uses for a contiguous 93%-polymer block. One correction: 'the referee was not needed to reject A' is half right. The two cheap models disagree, and the repo's own analytic slab already separates them (A 26%, B 7%), but something exact was needed to say which is right. One addition: the old jsonl's field_error reproduces exactly with current code as |one - full| / |one|, so the old numbers are sound; only their provenance is missing.
+
+EVIDENCE: Provenance (git log, read-only):
+- First commit containing these modules is 0623568 at 16:09:28. It already prints 'background index', has n_hi/n_lo in Geometry, n_poly/n_low in the solver json and 'overlap' in honesty.py.
+- The a0 files (device.bin 15:50, fullwave_r6 15:52-15:53) lack all of these; design.json was written at 16:07.
+
+Artifacts:
+- artifacts/honesty/summary.json has "mean_field_overlap": NaN, which a strict JSON parser rejects.
+- artifacts/convergence/a0_digit0.json has no overlap with the one-way model (keys: run, overlap_with_reference, largest_change_in_detector_share, wall_s).
+
+Recomputed with /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v15_a0prov.py, v16_fielderr.py, v2_scores.py and v19_exact.py in the same folder:
+- model A overlap: digit 0 0.1432, digit 1 0.1806, mean 0.162
+- field_error 1.2883 and 1.2639 reproduced as |one - full| / |one|
+- stored pred_oneway.npy equals the current model on 10,000 of 10,000 digits
+- current solver at r=4 against the stored a0 r=6 field: overlap 0.9628, same class
+- exact a0 full-wave accuracy 21.70% (Wilson 20.9-22.5%); only 1 of test digits 0-5 is read correctly
+- model B forward on a0: 15.6% (repo), 20.3% (refined); refined gives the full-wave decision on 74.6% of digits, model A on 22.4%
+- B designs under model A: 13.9 / 30.0 / 41.7 / 31.7%
+- my seeded sample of 10 a0 digits at r=4: 0 correct (2 under the r=6 superposition)
+
+Convergence was checked only for a0 (artifacts/convergence holds one file).
+
+Lin et al. 2018 layer spacing of 3.0 cm at 0.4 THz (40 wavelengths) is from search-result text, not an opened page.
+
+FIX: 1. Regenerate row A from HEAD (design ... 1400 0 1.0 1.0, the same six digits, current honesty.py).
+2. Cite artifacts/scores/a0_r6.json (21.7%, pixel-field overlap 0.147) instead of '0 of 2' and '0.14'.
+3. In scripts/honesty_table.py write null instead of NaN (json.dump with allow_nan=False).
+4. Call model A 'the thin-mask-in-air model of diffractive networks' and say why it is tested.
+5. Add the 2x2 table (design model x prediction model) beside the full-wave column.
+6. Add an r=6 against r=8 check for one B device.

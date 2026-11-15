@@ -1,0 +1,19 @@
+[analysis P7] verify.py's 'exact' free-space reference is not converged in its padding: the empty-space error at r=8 is 0.20%, not 0.26%
+severity: minor -> verified minor (CONFIRMED) tested=True
+
+WHERE: /Users/shresthrana/csci596/carved-light/src/carved_light/verify.py line 33 (PAD = 8); README.md lines 24 and 63; CHANGELOG.md line 84; /Users/shresthrana/csci596/carved-light/artifacts/verify/empty.r6.verify.json and empty.r8.verify.json
+
+CLAIM: The reference is periodic on an 8x wider grid. The hard-edged test input has enough near-grazing content that the PAD=8 reference differs from a PAD=64 one by 0.18% in the comparison region, the same size as the solver error being measured at r=8.
+
+CONSEQUENCE: Against a converged reference the empty-space errors are 3.305% / 0.632% / 0.204% (README: 3.3 / 0.65 / 0.26) and the observed order between r=6 and r=8 is 3.94 instead of 3.18. The abstract's '0.3%' becomes 0.2%. The slab row is unaffected (0.388%). The correction is in the solver's favour.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/analysis/expB3_reference_padding.py on runs/verify/*.field (which the current source reproduces bit for bit at r=4 and r=6): PAD=8 0.03309 / 0.00653 / 0.00262; PAD=16 0.03305 / 0.00635 / 0.00211; PAD=32 ... / 0.00205; PAD=64 0.03305 / 0.00632 / 0.00204. Reference PAD=8 vs PAD=64: 1.83e-03 (empty), 1.89e-04 (slab).
+
+SUGGESTED FIX: Set PAD = 32 (a 2048 x 2048 FFT), rerun verify for r = 4, 6, 8 and update the table and the abstract.
+
+--- VERIFIER ---
+REASONING: Recomputed from the stored solver fields that produced the artifacts. With PAD=8 the reference itself is 0.18% from a PAD=64 reference in the comparison region, the same size as the r=8 solver error it is measuring. Against the converged reference the convergence order between r=6 and r=8 returns to the 4th order the method predicts, which is good evidence that the larger padding is the more accurate reference. The correction is small and in the solver's favour.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-analysis/p7_pad.py on runs/verify/*.field: empty space PAD=8 0.03309 / 0.00653 / 0.00262 (the artifact values); PAD=16 0.03305 / 0.00635 / 0.00211; PAD=32 0.03305 / 0.00633 / 0.00205; PAD=64 0.03305 / 0.00632 / 0.00204; observed order r=6 to r=8 3.18 at PAD=8 and 3.94 at PAD=64. Reference PAD=8 vs PAD=64: 1.83e-3 (empty), 1.89e-4 (slab); slab row unchanged at 0.00388. The current source reproduces the stored r=4 fields bit for bit.
+
+FIX: Set PAD = 32 in verify.py (a 2048 x 2048 FFT), rerun verify for r = 4, 6, 8 and update the table (3.3% / 0.63% / 0.20%) and the abstract (0.2%).

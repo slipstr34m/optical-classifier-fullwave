@@ -1,0 +1,19 @@
+[parallel P3] The MPI_SUM gather turns -0.0 into +0.0 on more than one rank
+severity: minor -> verified minor (CONFIRMED) tested=True
+
+WHERE: /Users/shresthrana/csci596/carved-light/solver/wave3d.c lines 332-341 (loc/glob and MPI_Reduce with MPI_SUM)
+
+CLAIM: Each sample is owned by one rank and the others contribute +0.0. A sample that underflowed to -0.0 stays -0.0 with one rank (MPI_Reduce copies) but becomes +0.0 with several ((-0.0) + (+0.0) = +0.0). The files then differ in bytes although no value differs.
+
+CONSEQUENCE: Fully settled outputs are not affected (the existing laptop outputs contain no zeros at all). But the obvious repair of P1, --volume 1 with the short --settle 4, will make the 1-rank vs 8-rank cmp fail for this reason alone, even with the default 4-rank decomposition.
+
+EVIDENCE: a0, r=4, --pixel 97 --settle 4, all planes: the 1-rank file has 2,177 words equal to 0x80000000 (planes 25-36, at the wavefront); the 2-rank and 4-rank files have none; cmp fails while 0 of 532,480 floats compare unequal. Same with gcc 16 (2,207 words) and without -ffast-math. With `MPI_Reduce(loc, glob, n, MPI_UINT32_T, MPI_BOR, 0, cart)` (scratch copy wave3d_bor.c) the files are byte-identical for every decomposition tried.
+
+SUGGESTED FIX: Gather by bit placement: reduce with MPI_UINT32_T and MPI_BOR (one owner per sample, all other ranks hold all-zero bits), or use MPI_Gatherv. One-line change.
+
+--- VERIFIER ---
+REASONING: Reproduced exactly, including the count. One addition: the negative zeros arise because the accumulation `ar[q] += cr * v` is fused into one multiply-add, and a tiny negative product then rounds to -0.0. Without fusing, a sum that starts at +0.0 can never become -0.0, and with -ffp-contract=off I found none. So P2's flags also remove this, but the gather fix is the robust one because it does not depend on flags. Settled outputs are not affected. Minor is right.
+
+EVIDENCE: Unmodified build, a0, `--pixel 97 --r 4 --settle 4 --volume 1`: the 1-rank file has 2,177 words equal to 0x80000000 on planes 25-36; the 2-rank and 4-rank files have none; cmp fails at byte 819,212; 0 of 532,480 values differ. With --settle 20: 591 such words (repository flags), 602 (clang without -ffast-math, default fusing), 0 with -ffp-contract=off, where 1 rank against zyx 2,2,1, 2,1,2 and 1,1,3 is byte-identical. gcc 16 with repository flags: 2,795 such words and 0 values differing against x in 2. With the gather changed to MPI_UINT32_T and MPI_BOR (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-parallel/src/wave3d_bor.c, repository flags): byte-identical for 1, 2 and 4 ranks and for x in 2, and identical to the original 1-rank file.
+
+FIX: Line 341 of solver/wave3d.c: `MPI_Reduce(loc, glob, (int)(ncoarse * 2), MPI_UINT32_T, MPI_BOR, 0, cart);` Each sample has one owner and every other rank holds all-zero bits. Tested as above.

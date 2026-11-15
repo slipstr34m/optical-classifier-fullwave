@@ -1,0 +1,38 @@
+[science S7] Physical realism: enclosed air pockets cannot be printed, half-wavelength cubes need mid-infrared light, the three lower indices are immersion liquids, and scalar light is weakest exactly at polymer/air contrast
+severity: major -> verified minor (CONFIRMED) tested=False
+
+WHERE: README.md:36-44; CLAUDE.md section 5
+
+CLAIM: (1) Printing: two-photon lithography cannot leave an enclosed void ('the liquid polymer would have no way to escape', Roberts 2023); the designs are 87-94% polymer with isolated pockets and no connectivity constraint. Printer features are about 200 nm lateral and 750 nm vertical (KIT Nanoscribe page), and Roberts used 750 nm minimum features with 3 um layers at 3.7-5 um. Half-wavelength cubes are therefore comfortable at 4 um (2 um cells, 128x128x64 um block), marginal vertically at 1.55 um (775 nm), not printable in the visible. (2) n=1.5 matches IP-S/IP-L at 780-850 nm (1.499-1.507, Gissibl 2017). Dose-tuned index change inside one resin is about 0.01 (Dottermusch 2019), five times less than the smallest contrast tested, so 1.45/1.40/1.30 are not one-step prints. They correspond to an open-pore lattice immersed in a liquid: glycerol 1.473 and its water mixtures down to 1.333, silicone oil/PDMS 1.39-1.41, water 1.333, fluorinated liquids or fluoropolymers 1.25-1.34 (so '1.30' is realistic only with fluorinated media). (3) Scalar light equals s-polarised Fresnel behaviour at all angles (no Brewster angle) and omits depolarisation: a small void scatters 3*eps_h/(eps_i+2*eps_h) times more strongly in the vector problem, 1.23x for air in polymer and 1.02x at n=1.45. (4) The input is an ideal grey-level amplitude with 1-wavelength pixels with only propagating components launched, i.e. an NA-1 projected image, not a contact stencil. (5) The lateral sponge sits inside the block, so side-wall reflections of a finite block are absent although 17-62% of the light goes there.
+
+CONSEQUENCE: The polymer/air headline device is the least realistic row on three counts (unprintable pockets, largest scalar error, largest side loss); the low-contrast rows are the realistic ones and are where the cheap model already works.
+
+EVIDENCE: Literature opened (notes) plus code reading; the 1.23x/1.02x factors are my own arithmetic from the electrostatic sphere polarisability. No vector solve was run, so the size of the scalar error for these blocks is a suspicion, not a measurement.
+
+SUGGESTED FIX: State a target wavelength (about 4 um) and the material pair per row; add a connectivity check on the design; write 'scalar full-wave' wherever 'full simulation' appears; keep vector light as the named next step, on a small sub-volume first.
+
+--- VERIFIER ---
+REASONING: The literature and code points check out, and I add one measurement the finding lacked: how much of the pocket volume is sealed. In the two polymer/air designs about 40% of the pocket volume has no face-connected path to any outer face, so they cannot be developed by two-photon printing as designed. The low-contrast designs are different: 91-96% of their pocket volume is one open network, so liquid infill is plausible for most of it. 'Isolated pockets' therefore applies to the air designs, not to all five. The vendor's vertical resolution (1000-1500 nm) is worse than the 750 nm on the KIT page, so 775 nm cells at 1.55 um are below vendor spec, not merely marginal. The size of the scalar-against-vector error remains an untested suspicion, as the reviewer says; the 1.23x and 1.02x factors are correct arithmetic for a small sphere only. I lower the severity to minor: nothing here changes a number or a conclusion in the README, which already says the light is scalar and makes no fabrication claim. These are limitations to state in one paragraph.
+
+EVIDENCE: Pocket connectivity, from /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v8_connect.py (scipy.ndimage.label on runs/design/*/solid.npy). Share of pocket volume with no face-connected path to any outer face:
+- b_nlo1.00: 39.7% (28.5% even allowing edge or corner contact); 260 pockets
+- a0: 38.5% (11.8%)
+- b_nlo1.30: 9.2%; b_nlo1.40: 3.7%; b_nlo1.45: 5.2%
+- polymer is a single piece in all five; fill 0.872-0.938
+
+Pages opened:
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC10183040: 'an enclosed void cannot be realized because the liquid polymer would have no way to escape during development'; minimum feature 750 nm; 3 um layers; 3.7-5 um
+- https://www.knmf.kit.edu/3D-DLW.php: '3D: 200 nm lateral, 750 nm normal'
+- Gissibl et al. 2017, Table 1 read from the PDF (https://www.pi4.uni-stuttgart.de/publications/files/2017_optmaterexpress_gissibl.pdf): IP-S 1.4999 (780 nm) and 1.4985 (850 nm); IP-L 1.5074 and 1.5062
+- https://opg.optica.org/abstract.cfm?URI=ol-44-1-29 (Dottermusch 2019): two-photon layers lower than UV-exposed bulk by 'up to 0.01'
+
+From search results only: vendor vertical resolution 1500 nm (spec), 1000 nm (typical); FC-72 1.251, Cytop 1.34, Teflon AF 1.29-1.31, glycerol 1.473.
+
+Code: solver/wave3d.c line 232 sets kz = 0 for evanescent input components; lines 35 and 194 put the sponge inside the block.
+
+Arithmetic: 3*2.25/(1+4.5) = 1.227; 3*2.25/(2.1025+4.5) = 1.022.
+
+FIX: 1. State a target wavelength (about 4 um gives 2 um cells and a 128 x 128 x 64 um block) and the material pair per row.
+2. Write 'scalar full-wave' where the README says 'full simulation'.
+3. Report the sealed-pocket fraction, or add a connectivity constraint to the design.
+4. Keep vector light as the named next step.

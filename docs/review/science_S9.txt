@@ -1,0 +1,38 @@
+[science S9] Statistics: what the current numbers justify, and small defects
+severity: minor -> verified minor (CONFIRMED) tested=False
+
+WHERE: README.md:78-89; src/carved_light/basis.py:67; src/carved_light/design.py:43,71
+
+CLAIM: 0 of 2 allows a true accuracy up to 84% (two-sided 95%), 6 of 6 only shows more than 54%; A vs B on these digits is Fisher p=0.036 with the two A digits a subset of the six. One seed per design, and the one-way scores are not monotonic in contrast (84.5, 91.2, 92.0, 88.0), so seed noise is comparable to the contrast effect. basis.py uses a Wald interval and the word 'exact'.
+
+CONSEQUENCE: No row of the table supports a statement about contrast trends yet. '196 solves give the exact score' is exact only with respect to sampling: each solve carries about 1% discretisation error and 2-3% settling change.
+
+EVIDENCE: Binomial arithmetic; artifacts/honesty/*_train.log. Linearity itself checked and fine (see checked list).
+
+SUGGESTED FIX: Minimum evidence: 10,000-digit full-wave score with Wilson interval per device (+-0.6 to 0.9 points), McNemar against the one-way predictions, at least 3 design seeds for A/air and B/air (5 seeds of the cheap score for every contrast cost 2.5 min each), worst window change and one r=8 spot check per device. Say 'no sampling error' instead of 'exact'.
+
+--- VERIFIER ---
+REASONING: The arithmetic is right and the main points stand: 2 and 6 digits justify almost nothing, and the 196-solve score is 'exact' only with respect to digit sampling. Two corrections. (1) The inference 'seed noise is comparable to the contrast effect' is refuted. I trained one more seed for two contrasts (in scratch): the scores moved by 0.8 and 0.2 points, against 3.5-7.5 points between contrasts, and the non-monotonic order reproduced. The cheap-model contrast trend is therefore real; only the full-wave columns lacked support. (2) Wald against Wilson is immaterial at 10,000 digits (the bounds differ by 0.0001). The real gap is solver uncertainty: for the air device 8.3% of digits are decided by a margin under 0.01. If every decision within the measured r=6 to r=8 share stability (0.006) went one way, the score would be 66.3% or 71.3%, about +-2.5 points against the +-0.9 reported.
+
+EVIDENCE: Arithmetic:
+- 0 of 2: upper bound 1 - 0.025^(1/2) = 0.842
+- 6 of 6: lower bound 0.025^(1/6) = 0.541
+- Fisher exact for 0/2 against 6/6: 1/C(8,2) = 0.036
+- src/carved_light/basis.py line 67 is a Wald interval; committed CI 0.6769-0.6951 against Wilson 0.6768-0.6950
+
+Seeds (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v14_seed.py; train logs under /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/runs/seed/):
+- model B, air: seed 1 gives 0.8882 against seed 0 at 0.8803
+- model B, n_lo 1.45: seed 1 gives 0.8428 against 0.8448
+- seed-0 scores by contrast: 84.5 / 91.2 / 92.0 / 88.0
+
+Sensitivity (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v20_sens.py, on the exact r=6 pixel fields); score if all decisions with |margin| < 0.006 went wrong / right:
+- air: 68.6% -> 66.3 / 71.3
+- 1.40: 90.0% -> 89.0 / 90.9
+- a0: 21.7% -> 19.7 / 23.7
+
+My r=4 direct runs give the r=6 decision on 29 of 30 (air) and 8 of 10 (a0) sampled digits.
+
+FIX: 1. Report each full-wave score with its sampling interval and a resolution band (decisions within the r=6 to r=8 share stability), and say 'no sampling error' instead of 'exact'.
+2. Add McNemar counts against the one-way predictions.
+3. Two or three seeds are enough for the cheap scores; spend the remaining effort on an r=8 spot check per device.
+4. Wilson in basis.py is optional.

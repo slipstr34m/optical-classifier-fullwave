@@ -1,0 +1,19 @@
+[parallel P9] Several smoke-test checks cannot fail
+severity: minor -> verified minor (CONFIRMED) tested=True
+
+WHERE: /Users/shresthrana/csci596/carved-light/jobs/wave3d_smoke.sbatch lines 32, 35-39, 41; /Users/shresthrana/csci596/carved-light/CHANGELOG.md line 35; /Users/shresthrana/csci596/carved-light/docs/cluster/smoke_14246618.log line 22
+
+CLAIM: `wait || echo FAILED` never prints (wait returns 0). The concurrency verdict uses elapsed < 0.6 x sum, which also passes when only two of the four solves run at a time (ratio about 0.53). A cmp mismatch or a missing file only omits a line; the job still prints SMOKE_DONE and exits 0. The CHANGELOG says two solves side by side worked in job 14246618, but the log shows the second step waiting ('srun: Step created for StepId=14246618.3'), as the newer script comment admits.
+
+CONSEQUENCE: A partly broken setup reads as a pass unless someone counts the marker lines. The side-by-side fix (--mem per step) that the basis job depends on has no recorded passing run in the repository.
+
+EVIDENCE: `(exit 7) & ... wait || echo FAILED` under bash with set -euo pipefail prints nothing and continues (wait_test.sh in the scratch folder). Threshold arithmetic for 4 x 24 s solves plus 3 s launch: 1 at a time 1.03, 2 at a time 0.53, 4 at a time 0.28.
+
+SUGGESTED FIX: Wait on each pid; use a threshold near 0.4 or compare start and end times; exit 1 on any failed check; commit the log of a run of the current script and correct the CHANGELOG line.
+
+--- VERIFIER ---
+REASONING: Three of the four points are confirmed: `wait || echo FAILED` cannot fire, the 0.6 threshold also passes when only two solves run at a time, and a failed or missing comparison only omits a line. The stated consequence is wrong at the current commit. docs/cluster/smoke_14246742.log (committed at 17:24 in 465bd50) records a run of the current script with four solves side by side in 24.1 s against a sum of 93.1 s, a ratio of 0.26, so all four ran at once. The CHANGELOG entry of 17:20 (lines 50-52) already says the first job was misread. The reviewer's line numbers match the CHANGELOG before that commit. One overclaim remains in that entry: 'this cannot pass silently again' is not true for the two-at-a-time case. Minor.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-parallel/p9/wait_test.sh, same shape as lines 31-39 of jobs/wave3d_smoke.sbatch, with two of four background solves failing and a cmp mismatch: no FAILED line, wait status 0, 'SMOKE_DONE', exit 0. Threshold with the logged 23.3 s solves: one at a time 1.01, two at a time 0.51 (prints SIDE_BY_SIDE_CONCURRENT), four at a time 0.26. `git ls-files docs/cluster` lists smoke_14246742.log; its line 28 reads 'side by side: elapsed 24.1 s, sum of the four solves 93.1 s'.
+
+FIX: Wait on each pid and count failures; lower the threshold to 0.4; exit 1 when a cmp fails, a file is missing or the verdict is SEQUENTIAL. The log of the current script is already committed.

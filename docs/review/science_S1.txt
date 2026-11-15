@@ -1,0 +1,41 @@
+[science S1] Most of the cheap-model vs full-simulation mismatch is two artefacts of the cheap model's implementation (periodic wrap-around in the air gaps, one sample per voxel), not ignored reflections
+severity: critical -> verified critical (CONFIRMED) tested=True
+
+WHERE: src/carved_light/oneway.py:85-88 and 94-97 (gap loops have no absorber, so the FFT wraps light around the box), :82-91 (one lateral sample per half-wavelength voxel); same model in src/carved_light/design.py:61,65. Affects README.md:8-10 (caption), 19-21 (However), 28-30, 78-84 (overlap and light columns)
+
+CLAIM: The README reads the falling field overlap (0.92, 0.83, 0.74, 0.52) and 'about half the light is lost' as the price of a one-way model that ignores reflections. A one-way model with NO reflections reproduces the stored r=6 full-wave fields far better once two implementation choices are fixed: (a) the one-way model lets light that leaves the 32-wavelength box in the two air gaps re-enter from the opposite side, while the solver absorbs it; (b) it uses one sample per voxel, so sharp cubes are not represented.
+
+CONSEQUENCE: Overlap with the repo's own r=6 full-wave fields (means over the same 6 digits): repo model 0.917 / 0.834 / 0.740 / 0.516 (n_lo 1.45 / 1.40 / 1.30 / air) -> 0.992 / 0.972 / 0.899 / 0.669 when the existing Hann window is also applied in the gaps -> 0.995 / 0.988 / 0.974 / 0.919 with 3x3 samples per voxel and 4 sub-steps (0.994 / 0.987 / 0.972 / 0.915 at 5x5 and 8, so converged). Light on detectors for the air device: repo one-way 0.182, converged one-way 0.092-0.100, full-wave 0.084: the 'lost half' is predicted without any reflection. 10-34% of the light on the repo model's detector plane is wrap-around (whole-plane light 0.942->0.845 at 1.45, 0.790->0.522 at air with padded gaps). Lateral sampling also changes class decisions: one-way 10,000-digit score of the air device drops 88.0% -> 77.0% (76.8-77.7% on finer grids), and of the 1.45 device 84.5% -> 78.1%; z sub-steps alone do nothing (87.6%, 84.3%), which is why CHANGELOG's 'finer steps do not help' missed it.
+
+EVIDENCE: All numpy, against runs/design/*/fullwave_r6/*.field. scratch py/e3_refine.py (refined model in py/owx.py; its up=1,sub=1,hann setting reproduces the repo numbers 0.917/0.834/0.740/0.516 exactly), py/e4_boundary.py (absorber in the block is irrelevant: 'sponge in block + periodic gaps' = 0.917/0.835/0.741/0.517; central 32x32 cells also improve 0.981->0.995, 0.624->0.684), py/e9_wrap.py (padded gaps, no absorber model at all: 0.969/0.933/0.861/0.635), py/e10_pixels.py (the 14 local single-pixel r=6 solves of b_nlo1.00: repo 0.451, refined 0.912), py/e15_variants10k.py. Independent support from 34 new full-wave runs (S2): on the 19 sampled digits where repo and refined one-way models disagree for the air device, the full wave sides with refined 15 times, repo 1, neither 3. Limits: at n_lo=1.45 the refined model matches fields better (0.995 vs 0.917) but not detector shares (L1 0.055 vs 0.063) and my r=4 sample cannot tell the two apart there; the remaining 8% at air contrast is unattributed (a uniform-slab Fabry-Perot correction did not help, py/e14_etalon.py; WPM does not converge for these pockets).
+
+SUGGESTED FIX: Apply the window (or pad) in both gaps in oneway.forward and design.run so the cheap model and the referee share a boundary condition; add a lateral oversampling option (3x) and report overlap for both; redo the table. Reword: the cheap model's failures found here are reference medium, boundary and lateral sampling. Design the next block with the oversampled model (about 9-36x the 2.5 min) before attempting full-wave-in-the-loop.
+
+--- VERIFIER ---
+REASONING: I rewrote the refined one-way model from scratch (direct Fourier-sum upsampling, the solver's sponge written as a complex index; not the reviewer's owx.py) and every cited number reproduced. I then tested it three ways the reviewer did not: my own solver runs on a different device at r = 4, 6, 8; the project's exact 196-pixel r=6 fields, which landed in artifacts/basis during this review; and convergence of the one-way model itself. A one-way model with no reflections reproduces the full-wave fields once the gaps absorb and the block is sampled 3x3 per voxel. Three qualifications. (1) For class decisions the two fixes explain about half, not most, of the air device's gap: predicted accuracy 88.0% -> 77.1% against 68.6% exact, and 14% of decisions still differ. That remainder is unattributed, so 'not ignored reflections' is shown for the bulk of the field mismatch only. (2) The gap window alone changes fields and light but not decisions (72.4% agreement against 71.4%); lateral sampling is what changes decisions. (3) The z-converged one-way light on detectors is about 0.105, not 0.092-0.100, so roughly three quarters of the 'lost half' is predicted without reflections, not all of it. Critical stands: the cheap half of the report's central comparison is confounded by its own numerics, and the README caption, the 'ignores reflections' framing and CHANGELOG's 'not a step-size error' are wrong as stated.
+
+EVIDENCE: Scripts are in /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/ (myow.py, v1_overlap.py, v2_scores.py, v9_small.py, v10_pixels.py, v12_converge.py, v19_exact.py); logs are in /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/runs/.
+
+Overlap with the stored r=6 fields, digits 0-5, n_lo 1.45 / 1.40 / 1.30 / air:
+- repo model: 0.917 / 0.834 / 0.740 / 0.516 (my up1/sub1 setting equals ow.forward)
+- Hann window also in the gaps: 0.992 / 0.972 / 0.899 / 0.669
+- zero-padded gaps, no absorber: 0.969 / 0.933 / 0.861 / 0.635
+- 3x3 samples, 4 sub-steps, sponge: 0.995 / 0.988 / 0.973 / 0.917
+- 5x5 samples, 8 sub-steps: 0.994 / 0.987 / 0.971 / 0.913; z sub-steps alone at air: 0.555
+
+Other reproduced numbers:
+- Whole-plane light, repo -> padded gaps: 0.942 -> 0.845 (1.45), 0.790 -> 0.522 (air).
+- 14 local pixel solves: 0.451 -> 0.910.
+- One-way 10,000-digit scores, repo -> refined: air 88.03 -> 77.06, 1.45 84.48 -> 78.12, 1.40 91.18 -> 89.52, 1.30 91.95 -> 90.06; z-only 87.56 and 84.33.
+- Air device, light on detectors: lateral sampling converged at up=3; sub 4 / 8 / 16 gives 0.092 / 0.100 / 0.105; full wave 0.084.
+
+New, against the exact r=6 pixel fields (all 196 pixels, 10,000 digits), repo -> gap window -> refined:
+- air: pixel-field overlap 0.456 -> 0.619 -> 0.906; same decision as full wave 71.4% -> 72.4% -> 85.8%; predicted accuracy 88.0 -> 87.6 -> 77.1 against 68.6 exact; light 0.181 -> 0.149 -> 0.090 against 0.081
+- 1.40: overlap 0.721 -> 0.961 -> 0.985; accuracy 91.2 -> 90.9 -> 89.5 against 89.96 exact
+
+New, own solver runs on a 48x48x12-cell crop of the air design (r=6 against r=8 full-wave overlap 0.9997). Overlap with r=8: model A 0.480, repo B 0.812, gap window 0.864, refined 0.970 (0.959 against r=4). Same crop at n_lo 1.30: 0.956 -> 0.987 -> 0.994.
+
+FIX: 1. In src/carved_light/oneway.py forward(), multiply by the window after every step of both gap loops. In src/carved_light/design.py run(), step through the gaps the same way (or zero-pad) instead of the single hin/hout transfer.
+2. Add lateral oversampling (3 samples per voxel via np.repeat of the index map, band-limited input) with at least 4 z sub-steps. Use it for design and for the table's one-way columns.
+3. Reword README lines 8-10, 16-21 and 28-30 and the CHANGELOG line 'not a step-size error': the measured failures of the cheap model are reference index, boundary and lateral sampling. State that 14% of decisions at air contrast remain unexplained.
+4. Regression test: one-way against wave3d overlap on a small pocketed air device of at least 0.93 at r=4.

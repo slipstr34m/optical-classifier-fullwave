@@ -1,0 +1,49 @@
+[physics P1] Default settling stops the run while 6-8% of the field is still arriving, and window_change does not measure it
+severity: major -> verified minor (CONFIRMED) tested=True
+
+WHERE: solver/wave3d.c:171 (SETTLE = ceil(2*path)+10 = 90 periods for the real geometry), :293-302, :335-339 and :353 (two-window diagnostic). No --settle is passed in src/carved_light/honesty.py:31-32, src/carved_light/basis.py:38-40, jobs/wave3d_basis.sbatch:28-29. Statements: CHANGELOG.md 'Known limitations' ("Default settling leaves a 2-3% change ..."), README.md:69-71.
+
+CLAIM: For the real geometry the output is the Fourier window over periods 94-98. On blocks with air pockets the detector-plane field is then still 6-8% (relative L2) away from its settled value; it approaches it with an e-folding time of about 30 periods, so about 200 periods are needed for 0.3%. The reported window_change (change between two consecutive 4-period windows) is not the remaining error: on the pocketed devices it is about 2.7 times smaller than the true distance, and on a uniform block it reads 3.2% when the output is already settled to 0.5% (the first echo between the two block faces, 3.5% of the field, arrives during the first of the two windows).
+
+CONSEQUENCE: Every r=6 number so far was produced at default settling: the honesty table and the three 10,000-digit scores in artifacts/scores (a0 0.217, b_nlo1.00 0.686, b_nlo1.40 0.8996). Field error from settling alone: a0 8% (overlap 0.9965, detector shares off by up to 0.006, light on detectors 1.3% low), b_nlo1.00 about 6%, b_nlo1.40 about 1%. That is as large as the whole r=6-vs-r=8 difference (8.5%) and about three times the '2-3%' the CHANGELOG states. Effect on the 10,000-digit accuracies was NOT measured directly (it needs settled basis solves). Indications: in the project's full-wave basis data 6.1% (b_nlo1.00), 2.1% (b_nlo1.40) and 10.2% (a0) of test digits have a top-two share gap below 0.005; a random-error model of the measured size (my Monte Carlo, a model not a measurement) changes 1-3% of predictions with a net accuracy change of a few tenths of a point. So the ranking of designs is safe, but the binomial interval printed by basis.py (about +-0.9 point) understates the uncertainty.
+
+EVIDENCE: (1) Scratch copy wave3d_hist (original kernel plus a per-window dump of the detector plane; .field bit-identical to the original). Design a0, digit 0, r=4, 258 periods: distance to the final window / change vs previous window, by end of window: 98 (the default output window): 8.4% / 3.1%; 122: 3.8%; 142: 2.1%; 162: 1.1%; 182: 0.6%; 202: 0.33%. b_nlo1.00: 100: 5.7%; 120: 2.7%; 140: 1.3%; 180: 0.31%. b_nlo1.40: 80: 3.1%; 100: 0.8%; 120: 0.1%. (t_hist.py) (2) The project's own fields, re-read: r=6 default vs r=6 settle 200: 8.0% relative L2, overlap 0.9968, share change 0.0064; r=8 default vs settle 200: 7.9% (t_conv_existing.py). (3) Control, uniform polymer block with the real dimensions and a real digit, r=4: default settling reports window_change 3.2e-2, yet the output differs from the exact steady state of the scheme by 0.53% (0.49% at 125 periods, 0.42% at 200) (t_settle.py). (4) window_change in the pulled basis runs: a0 0.021-0.038, b_nlo1.00 0.021-0.034, b_nlo1.40 0.013-0.019 (t_fullmargins.py). (5) Same effect at oblique incidence on the 3-wavelength slab is absent (60 degree beams: identical result for settle 23..100), so this is reverberation inside the pocketed block, not a general defect.
+
+SUGGESTED FIX: Use --settle 200 for anything that is quoted (2.1 times the steps; 0.3% left), or make the default depend on the block (at least path + 2 round trips of the block, 2*S/2*n_poly each, and more when the second material is air). Replace the diagnostic: keep three or more windows and report an estimate of the remaining error (geometric extrapolation of successive changes), or stop when two successive changes are both below a tolerance. Before quoting the 10,000-digit accuracies, rerun one basis sweep (b_nlo1.00, the design nearest to ties) at --settle 200 and report how many of the 10,000 predictions change; put that next to the binomial interval. Correct the CHANGELOG/README wording (8% field error at default, not 2-3%).
+
+--- VERIFIER ---
+REASONING: The measurements and the code reading hold up. I lower the severity from major because the one consequence the reviewer could not measure turns out to be negligible.
+
+- Code: path = 4 + 24 + 12 = 40 periods, so SETTLE = 90 and the output is the window over periods 94-98 (solver/wave3d.c:170-172, :294, :335). No call site passes --settle, and all 588 pulled basis solves record settle_periods 90.
+- window_change is only the difference between two adjacent 4-period windows. It under-reports on air-pocket devices (a0: 3.1% reported, 8.4% actual) and over-reports elsewhere (uniform block: 3.2% reported, 0.4% actual; b_nlo1.40: 1.9% reported, 1.2% actual). It cannot serve as an error measure in either direction.
+- Effect on the 10,000-digit predictions, which the reviewer only modelled: measured directly, about 2% of predictions change and accuracy moves by 0.03 points, far inside the +-0.9-point binomial interval. So the interval is understated only at the 0.1-point level, and the existing default-settled sweeps do not need a rerun for the accuracy numbers.
+- One number in the consequence is an r=4 value: 'light on detectors 1.3% low'. The project's own r=6 fields give 0.3% low.
+- README.md:69-71 already reports this case as overlap 0.996 and shares within 0.006, which is the same 8%. What is wrong is the CHANGELOG wording (2-3%) and the diagnostic. No quoted number changes beyond its last digit, hence minor.
+
+Limit of my direct test: it is at r=4 and on digits projected on 40 principal components, not the r=6 sweep itself.
+
+EVIDENCE: 1. Project's stored fields, a0 digit 0 (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-physics/t_existing.py):
+- r=6 default vs r=6 settle-200: relative L2 8.02%, overlap 0.99678, largest share change 0.0064, light on detectors 0.0759 vs 0.0762.
+- r=8 default vs settle-200: 7.91%, 0.99687, 0.0061.
+- window_change in artifacts/basis/*_r6/pix*.json: a0 0.021-0.038, b_nlo1.00 0.021-0.034, b_nlo1.40 0.013-0.019.
+- Top-two share gap below 0.005 for 10.2% / 6.1% / 2.1% of test digits (a0 / b_nlo1.00 / b_nlo1.40); accuracies 0.217 / 0.686 / 0.8996 reproduced.
+
+2. My own patched copy with 42 consecutive windows, whose .field is bit-identical to the unpatched solver (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-physics/wave3d_hist.c, driven by /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-physics/t_p1_hist.py), r=4, digit 0, distance of each window to the one ending at period 258:
+- a0: 8.4% at 98 (the default output; window_change 3.06%), 3.8% at 122, 2.1% at 142, 1.1% at 162, 0.6% at 182, 0.33% at 202; e-folding about 32 periods.
+- b_nlo1.00: 6.1% at 98 (window_change 2.3%), 0.15% at 202.
+- b_nlo1.40: 1.2% at 98 (window_change 1.9%).
+- Uniform polymer block: 0.41% at 98 (window_change 3.2%); the window before it is 3.3% off because the first echo arrives there.
+
+3. New direct test (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-physics/t_p1_pca_an.py): device b_nlo1.00, r=4, 40 solves with the first 40 principal components of the digits as inputs, 28 windows each. By linearity this gives default and settled (periods 198-202) outputs for all 10,000 test digits projected on those components. In the project's r=6 basis the projected digits score 0.680 against 0.686 and have the same gap statistics.
+- Field error of the default output per digit: median 6.2% (5.7-6.8%).
+- Largest share change per digit: median 0.0037, max 0.0090.
+- 206 of 10,000 predictions change: 60 correct to wrong, 63 wrong to correct, 83 wrong to wrong.
+- Accuracy 0.6646 default vs 0.6649 settled; light on detectors +0.45%.
+- Predictions still differing from settled: 120 at period 110, 56 at 130, 24 at 150, 15 at 170, 6 at 190.
+
+Not reproduced: the reviewer's Monte Carlo and their 0.53% figure against an 'exact steady state of the scheme'.
+
+FIX: 1. Pass --settle 200 where quoted numbers are produced (src/carved_light/honesty.py:31-32, src/carved_light/basis.py:38-40, jobs/wave3d_basis.sbatch:28-29), or change the default at solver/wave3d.c:171 to SETTLE = (int)ceil(5.0 * path), which is 200 periods for the real geometry. Cost: 2.12 times the steps. Remaining error at r=4: 0.33% on a0, 0.15% on b_nlo1.00.
+2. Reword CHANGELOG.md 'Known limitations': default settling leaves a 6-8% field error on air-pocket devices (about 1% for n_low = 1.4); window_change is the change between two consecutive 4-period windows, not the remaining error.
+3. Replace the diagnostic with one that bounds the error, for example the change between the output window and a window one block round trip (48 periods) earlier, or stop only when several successive window changes are below a tolerance.
+4. The existing default-settled basis sweeps need no rerun for the accuracy numbers: quote the measured effect (about 2% of predictions change, net under 0.1 point) next to them. Rerun only if settled fields themselves are needed.

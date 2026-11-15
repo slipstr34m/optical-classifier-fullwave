@@ -1,0 +1,46 @@
+CPU(s):              24
+Thread(s) per core:  1
+Socket(s):           2
+Model name:          Intel(R) Xeon(R) Silver 4116 CPU @ 2.10GHz
+built /scratch1/shresthr/carved-light/build/14255170/wave3d rev=5062cdc md5=d8d19864ee85381b489e874ad143082c cc=gcc (GCC) 13.3.0 flags: -O3 -march=native -ffp-contract=off -fopt-info-vec-optimized
+vectorised loops reported by the compiler in the update kernel (row_free / row_damped):
+/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 32 byte vectors
+/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 16 byte vectors
+/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 32 byte vectors
+/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 16 byte vectors
+/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:143:24: optimized: loop vectorized using 32 byte vectors
+/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:143:24: optimized: loop vectorized using 16 byte vectors
+/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 32 byte vectors
+/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 16 byte vectors
+=== 1. odd-sized block (36 x 36 x 89 cells), every plane written ===
+wave3d: 0.2 s, 4.1e+08 cell updates per second; of rank time: update 93.2%, copy to/from buffers 0.2%, MPI calls 0.1%, barrier wait 0.0%; change between the last windows 1.67e-06 then 1.02e-06
+  same bytes, non-zero: odd_np2_0,0,0.field
+  same bytes, non-zero: odd_np4_1,1,4.field
+  same bytes, non-zero: odd_np4_2,2,1.field
+  same bytes, non-zero: odd_np8_0,0,0.field
+  same bytes, non-zero: odd_np8_2,1,4.field
+  same bytes, non-zero: odd_np8_0,0,1.field
+=== 2. real device, one input pixel, r = 4, light reaches the detectors ===
+wave3d: 7.9 s, 3.73e+09 cell updates per second; of rank time: update 68.7%, copy to/from buffers 9.5%, MPI calls 21.6%, barrier wait 0.0%; change between the last windows 6.62e-02 then 5.56e-02
+wave3d: 51.6 s, 5.73e+08 cell updates per second; of rank time: update 99.8%, copy to/from buffers 0.0%, MPI calls 0.0%, barrier wait 0.0%; change between the last windows 6.62e-02 then 5.56e-02
+  same bytes, non-zero: real_np8.field
+=== 3. launchers ===
+  same bytes, non-zero: odd_srun8.field
+  same bytes, non-zero: odd_pmix8.field
+  same bytes, non-zero: odd_bound8.field
+[d05-41.hpc.usc.edu:270490] Rank 0 bound to package[0][core:4]
+[d05-41.hpc.usc.edu:270490] Rank 1 bound to package[0][core:5]
+d05-41.hpc.usc.edu
+d05-41.hpc.usc.edu
+=== 4. four solves side by side, 2 ranks each (srun --exact --mem per step) ===
+  elapsed 15.2 s, sum of the four solves 57.1 s
+  SIDE_BY_SIDE_CONCURRENT
+  same bytes, non-zero: sideB.field
+  same bytes, non-zero: sideC.field
+  same bytes, non-zero: sideD.field
+=== 5. speed of three builds, 1 rank, r = 4 (cell updates per second) ===
+  wave3d: "cell_updates_per_s": 5.345e+08
+  wave3d_novec: "cell_updates_per_s": 1.527e+08
+  wave3d_fast: "cell_updates_per_s": 5.528e+08
+wave3d: 1.0 s, 3.42e+09 cell updates per second; of rank time: update 65.6%, copy to/from buffers 9.4%, MPI calls 24.8%, barrier wait 0.0%; change between the last windows 0.00e+00 then 0.00e+00
+SMOKE_OK

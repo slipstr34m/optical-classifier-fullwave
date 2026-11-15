@@ -1,0 +1,50 @@
+[
+ {
+  "design": "a0",
+  "pocket_share_of_block": 0.0707,
+  "separate_pockets": 200,
+  "largest_pocket_share_of_pocket_volume": 0.1778,
+  "sealed_share_of_pocket_volume": 0.3849,
+  "polymer_pieces": 1
+ },
+ {
+  "design": "b_nlo1.00",
+  "pocket_share_of_block": 0.0621,
+  "separate_pockets": 260,
+  "largest_pocket_share_of_pocket_volume": 0.1964,
+  "sealed_share_of_pocket_volume": 0.397,
+  "polymer_pieces": 1
+ },
+ {
+  "design": "b_nlo1.30",
+  "pocket_share_of_block": 0.0913,
+  "separate_pockets": 79,
+  "largest_pocket_share_of_pocket_volume": 0.74,
+  "sealed_share_of_pocket_volume": 0.0924,
+  "polymer_pieces": 1
+ },
+ {
+  "design": "b_nlo1.40",
+  "pocket_share_of_block": 0.1187,
+  "separate_pockets": 26,
+  "largest_pocket_share_of_pocket_volume": 0.8965,
+  "sealed_share_of_pocket_volume": 0.0371,
+  "polymer_pieces": 1
+ },
+ {
+  "design": "b_nlo1.45",
+  "pocket_share_of_block": 0.1278,
+  "separate_pockets": 22,
+  "largest_pocket_share_of_pocket_volume": 0.9316,
+  "sealed_share_of_pocket_volume": 0.0523,
+  "polymer_pieces": 1
+ },
+ {
+  "design": "c32_air",
+  "pocket_share_of_block": 0.0678,
+  "separate_pockets": 127,
+  "largest_pocket_share_of_pocket_volume": 0.4242,
+  "sealed_share_of_pocket_volume": 0.1387,
+  "polymer_pieces": 1
+ }
+]

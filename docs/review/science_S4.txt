@@ -1,0 +1,40 @@
+[science S4] Energy budget: reflections carry about 10% of the power at every contrast; the light that goes missing leaves sideways
+severity: major -> verified major (CONFIRMED) tested=True
+
+WHERE: README.md:14-21, 28-30, 32 (framing); solver/wave3d.c:35,194 (lateral sponge inside the block and gaps)
+
+CLAIM: A forward/backward decomposition of the full-wave field in the air gaps shows reflected power of 8-11% for all five devices, nearly independent of pocket contrast (so it is mostly the block's two flat faces). The contrast-dependent loss is light scattered into the absorbing sides.
+
+CONSEQUENCE: Digit 0, r=4, fractions of incident flux (reflected / reaching the detector plane / sides): air B 11.4 / 26.3 / 62%; air A 11.3 / 23.6 / 65%; n_lo 1.30: 8.2 / 44.1 / 48%; 1.40: 9.6 / 59.2 / 31%; 1.45: 9.8 / 72.7 / 17%. 'Loses about half the light' is sideways scattering, not reflection; in a real finite block that light meets side walls, which neither model contains.
+
+EVIDENCE: scratch py/flux.py, e6_flux_validate.py, e7_flux_devices.py with a patched COPY of the solver (build/wave3d_zoff.c: one added option that shifts the sampled planes by a quarter wavelength; repo untouched). Validation: empty space reflected 0.000; uniform slab 0.033 (r=4) and 0.028 (r=6) against 0.026 analytic. One digit per device, so +-1 point at best.
+
+SUGGESTED FIX: Put the budget in the README (a stacked bar per contrast) and drop 'ignores reflections' as the headline failure of the cheap model. If reflections matter to the story, add Fresnel faces to the cheap model or index-match the gaps.
+
+--- VERIFIER ---
+REASONING: I confirmed it with a different method that needs no patched solver. By linearity, the field with the device minus the field of an empty box (same input and grid, --volume 1) is purely backward-going in front of the block, so its flux is the reflected power. My budget agrees with the reviewer's to about one point for every device. Reflection is 8-12% at every contrast and 8.3% for a solid block with no pockets, so it is mostly the two flat faces. The contrast-dependent loss goes to the absorbing sides. One correction: r=4 over-states reflection by about 10-15% relative, so converged values are nearer 7-10.5%. This strengthens the conclusion. Note also that an empty box already sends 17.7% to the sides and a solid block 12.2%, so 'sides' includes ordinary beam spreading.
+
+EVIDENCE: Scripts: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v6_budget.py and /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v9_small.py.
+
+Digit 0, r=4, unmodified solver; reflected / reaching the detector plane / sides:
+- solid block: 8.3 / 79.5 / 12.2% (analytic infinite slab reflects 7.3%)
+- n_lo 1.45: 9.9 / 70.9 / 19.2%
+- n_lo 1.40: 9.8 / 57.0 / 33.3%
+- n_lo 1.30: 8.4 / 42.6 / 49.0%
+- air, model B: 11.9 / 25.2 / 62.9%
+- air, model A (a0): 11.9 / 22.3 / 65.8%
+- empty box: 82.3% reaches the detector plane
+Reviewer's values: 9.8/72.7/17, 9.6/59.2/31, 8.2/44.1/48, 11.4/26.3/62, 11.3/23.6/65.
+
+Method check on uniform slabs at r=4:
+- s=6: 3.4% against 2.66% exact
+- s=5: 18.9% against 14.7% exact (r=4 over-reflects)
+
+Small pocketed air device, reflection by resolution: 12.6% (r=4), 11.4% (r=6), 10.9% (r=8).
+
+Code: solver/wave3d.c lines 35 and 194 put the lateral sponge inside the outer 8 coarse cells of the block and gaps.
+
+FIX: 1. Add the budget to the README (reflected / detector plane / sides per contrast, with the empty-box and solid-block baselines).
+2. Drop 'ignores reflections' as the stated reason the cheap model fails.
+3. Relabel the hero's top row.
+4. If a reflection number is quoted, take it from r=6 or higher.

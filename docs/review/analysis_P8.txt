@@ -1,0 +1,19 @@
+[analysis P8] The verification input is mostly paraxial and compared in the centre only; for the single-pixel inputs of the basis sweep the solver is 4.6-6.7% from open space at r=6, with a part next to the side walls that does not shrink with r
+severity: minor -> verified minor (CONFIRMED) tested=True
+
+WHERE: /Users/shresthrana/csci596/carved-light/src/carved_light/verify.py lines 24-30 (test_input) and 81 (c = slice(12, 52)); README.md lines 59-67
+
+CLAIM: Only 2.4% of the test input's energy is outside the comparison region at the detector plane, and the region leaves out 3 of 8 columns of detectors 3 and 6 (columns 9-11 and 52-54). A one-wavelength pixel sends 46% of its energy outside that region and lights the absorbing side walls, which change the field within about 8 cells of them.
+
+CONSEQUENCE: The 0.26-0.65% figures do not bound the error of the 196 pixel solves. Empty SMALL device, pixel 97, detector plane, against exact open space: r=4 11.2% (centre), 13.2% (detector cells); r=6 4.6% and 6.7%; individual detector powers up to 3.5% (r=4) and 3.2% (r=6) off. In the 8 columns next to the nearer wall the rms error is 15.6% at r=4 and 14.6% at r=6. For a whole digit the effect is small: digit 0 at r=6 is 1.1% in the centre and detector shares agree with open space to 0.001.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/analysis/expD2_pixel_resolution.py 97 4 6, expD3_error_map.py 97 6 and expD5_empty_digit.py 6 0 (same folder). Mid-device (plane 40) the pixel error falls from 10.4% to 2.1% between r=4 and r=6 (4th order); only the part near the walls stays.
+
+SUGGESTED FIX: Add an empty-space case with a centre pixel and an edge pixel to verify.py and report the error on detector cells and per detector power. Show that detector powers do not move when the side margin or the sponge width is increased (for example N = 80 with the same block).
+
+--- VERIFIER ---
+REASONING: Reproduced with my own runs. The verification input stays inside the comparison region, while a single pixel sends most of its light out of it and onto the side walls, so the 0.2-0.65% figures do not bound the error of the pixel solves. The part of the error next to the nearer wall does not shrink with resolution; mid-device it falls at 4th order. That residual is the difference between an absorbing-wall domain and open space, not a discretisation error, and its effect on whole digits is small, so minor is right. The reviewer's 2.4% and 46% are fractions of the light still inside the 64 x 64 domain; as fractions of all the light they are 5.8% and 73%, which makes the point stronger.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-analysis/p8_pixel.py and p8_energy.py (empty SMALL device, pixel 97, 4 ranks; r=6 run with --settle 50, window_change 8e-5): against exact open space at the detector plane, r=4 11.2% (centre) and 13.2% (detector cells), detector powers up to 3.5% off; r=6 4.6% and 6.6%, powers up to 3.2% off, shares within 0.003. Columns 48-55 (next to the sponge on the pixel's side): 15.6% at r=4 and 14.6% at r=6. Plane 40: 10.4% -> 2.1%. Light outside rows/columns 12-51 at the detector plane: verify input 2.5% of the in-domain light (5.8% of all), pixel 48.7% (73% of all). Detectors 3 and 6 span columns 9-16 and 47-54, so three of their eight columns lie outside the region. Whole digit 0 at r=4: 4.7% in the centre, shares within 0.0025. Not reproduced: the reviewer's digit-0 figure at r=6 (1.1%).
+
+FIX: Add single-pixel empty-space cases (one centre pixel, one edge pixel) to verify.py, reporting the error on detector cells and per-detector power; show that detector powers do not move when the side margin is widened (for example N = 80 with the same block). State in the README that the 0.2-0.65% figures are for a mostly paraxial beam in the central region.

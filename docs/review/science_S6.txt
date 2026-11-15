@@ -1,0 +1,36 @@
+[science S6] No prior work is cited; the central statements are mostly known results
+severity: major -> verified major (CONFIRMED) tested=False
+
+WHERE: README.md (whole report; abstract :12-34)
+
+CLAIM: Known: a passive inhomogeneous block that sorts handwritten digits by light (Khoram et al. 2019, SiO2 with air inclusions, designed directly with full-wave FDFD + adjoint; also a 3-D 4x4x6-wavelength medium); diffractive networks and their thin-element free-space model (Lin et al. 2018); training a beam-propagation model by back-propagation (Kamilov et al. 2015); multi-slice/BPM models mishandle oblique scattering and omit back-scatter (Chen et al. 2020; Lim et al. 2019; Schmidt et al. 2016); the BPM reference wavenumber must represent the medium's average phase (Scarmozzino 2001), which is exactly model A vs B; analytical diffractive-network models vs full-wave, with reflection negligible at low index and substantial at high index (Lou et al. 2023); full-wave adjoint design of printed polymer volumes (Roberts et al. 2023). New here, as far as my search went: a referee test of a binary half-wavelength-voxel polymer block 32x32x16 wavelengths designed by BPM, across contrasts; the exact 10,000-digit score from 196 solves (the transmission-matrix idea, Popoff 2010, applied to scoring); the dispersion-tuned, rank-independent MPI solver.
+
+CONSEQUENCE: 'The usual one-way model' and 'the full solver tells you which cheap model to trust' read as discoveries; an optics reader will see a textbook reference-index choice. 'Designs tuned with the full solver in the loop' (README :33-34) was done by Khoram et al.
+
+EVIDENCE: Sources opened are listed in notes with URLs. Search was not exhaustive.
+
+SUGGESTED FIX: Add a 5-line 'what is known' paragraph with these references, and reword the abstract (draft in notes) so the claim is the measured survival rate and its cause, not the existence of the effect.
+
+--- VERIFIER ---
+REASONING: The README cites no prior work (only MNIST and the kit), and the cited papers exist and say what the finding claims. Two citation fixes and two omissions. (1) 'Scarmozzino 2001' is a trade-magazine article (Lightwave, 1 Aug 2001); the journal reference is Scarmozzino, Gopinath, Pregla and Helfert, IEEE JSTQE 6, 150 (2000). (2) Khoram et al. do not name MNIST; they report 20x20 handwritten digits, 79% for a 2-D 80 x 20 wavelength medium and 84% for a 3-D 4 x 4 x 6 wavelength medium. (3) Missing and closest to this project: Dinc, Lim, Kakkava, Moser and Psaltis, Nanophotonics 9, 4173 (2020), volume elements designed with beam-propagation learning tomography and printed by two-photon polymerisation. (4) Also missing: Goi et al., Light Sci. Appl. 10, 40 (2021), nano-printed perceptrons. The 'new here' list cannot be established by a short search; it should be worded 'not found', not 'new'.
+
+EVIDENCE: README.md read in full: no references.
+
+Pages opened:
+- https://ar5iv.labs.arxiv.org/html/1810.07815 (Khoram: SiO2 host with air inclusions; FDFD with the adjoint state method; '4λ×4λ×6λ', 84%)
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC10183040 (Roberts 2023: Lumerical FDTD with the adjoint method, IP-Dip, Nanoscribe)
+- https://www.lightwaveonline.com/home/article/16668401/bpm-is-a-powerful-tool-for-creating-guided-wave-optical-devices (Scarmozzino, 1 Aug 2001: reference wavenumber 'a constant representing the average phase variation of the field')
+
+Confirmed from search-result abstracts only, pages not opened:
+- Lin et al., Science 361, 1004 (2018)
+- Kamilov et al., Optica 2, 517 (2015)
+- Chen, Ren, Liu, Chowdhury, Waller, Optica 7, 394 (2020): multi-slice 'does not properly account for highly oblique scattering, nor does it model backward scattering'
+- Lim et al., Light Sci. Appl. 8, 82 (2019)
+- Schmidt et al., Opt. Express 24, 30188 (2016)
+- Lou et al., Opt. Lett. 48, 219 (2023): reflection negligible with low-index polymers, substantial with high-index materials
+- Popoff et al., PRL 104, 100601 (2010)
+- Dinc et al. 2020; Goi et al. 2021
+
+FIX: 1. Add a short 'what is known' paragraph with these references, including Dinc et al. 2020 and the 2000 journal paper for the reference-index point.
+2. Reword the abstract so the claim is the measured survival rate and its causes: 90.2% -> 21.7% for the thin-mask model; 88.0% -> 68.6% and 91.2% -> 90.0% for the polymer-reference model.
+3. Do not present the reference-index choice or full-wave-in-the-loop design as new.

@@ -1,0 +1,45 @@
+[physics P3] The block sits half a fine cell closer to the source than the planes say (source, output planes and block faces are not on the same grid in z)
+severity: minor -> verified minor (CONFIRMED) tested=True
+
+WHERE: solver/wave3d.c:195-204 (block = cells k in [z0, z1), z0 = KS + GIN*R, so its faces are on cell faces), :263 (plane m sampled on node KS + m*R, a cell centre), :299 (no interpolation along z), :323-324 (source on node KS). Stated otherwise in README.md:54-55 and CLAUDE.md section 5 ("share geometry, sampling points").
+
+CLAIM: In x and y the coarse samples are cell-centred and consistent with the material grid. In z the source and all output planes are on fine-cell centres while material boundaries are on fine-cell faces, so gap_in is short by h/2 and gap_out long by h/2 (h/2 = 1/24 wavelength at r=6, 1/16 at r=4). The total air path is unchanged, so the transmitted field of a laterally uniform slab is unaffected and both analytic tests are blind to it. It is an O(h) error: with it the solver is formally first order for any structured block.
+
+CONSEQUENCE: Against the exact solution for the specified geometry, slab test at r=6: planes in front of the slab are off by 8% and planes inside by up to 30-33% (13-14% and 46-50% at r=4); with the faces moved half a cell these drop to 1.4-1.8%. Any plane-by-plane comparison with the one-way model inside or in front of the block is off by this amount. On the detector plane the effect is small: design a0, digit 0, r=6: 3.65% relative L2 (3.0% after a global phase), overlap 0.99956, largest share change 0.0009, overlap with the one-way field 0.1432 -> 0.1411; gratings at r=6: 6.3% -> 2.4% and 8.0% -> 5.3% against the exact answer. No README headline number changes.
+
+EVIDENCE: t_slab_planes.py / t_slab_planes2.py (project's slab case, all 27 planes): best-fitting face shift from the standing wave in front of the slab: -0.50 fine cells at r=6 (-0.60 at r=4). Patched scratch copy wave3d_fixA.c (two edits: source spectrum times exp(i kz h/2), cubic midpoint interpolation along z in the sampling loop): slab at r=6 is within 1.2-1.9% of the exact nominal solution on every plane 1..26 (t_fixA_slab.py); G2 grating vs RCWA 13.8% -> 6.8% (r=4), 6.3% -> 2.4% (r=6), 4.65% -> 2.3% (r=8); pocket cluster vs r=16: 2.2% -> 1.0% at r=6 with interior planes 7-18% -> 1.3-1.8%, and the observed order goes from 2.1/1.7/1.4 to 3.0/2.4/2.1; empty-space and slab detector-plane errors unchanged (0.65% -> 0.60%, 1.17% -> 1.15% at r=6). a0 at r=6 with the patch: t_a0_fix.py. Independent estimate with the project's one-way model (gap_in - h/2, gap_out + h/2): 5.5-6.4% relative L2, shares up to 0.004 (t_shift_oneway.py).
+
+SUGGESTED FIX: Put the planes on the cell faces. wave3d.c:233 becomes: { double fr0 = 2*kz*si, fi0 = -2*kz*sr, ph = kz*h/2; Fr[ky*N+kx] = fr0*cos(ph) - fi0*sin(ph); Fi[ky*N+kx] = fr0*sin(ph) + fi0*cos(ph); } and the sampling loop at :299 becomes: for (int c = 0; c < 4; c++) for (int a = 0; a < 4; a++) for (int b = 0; b < 4; b++) v += wq[c]*wq[a]*wq[b]*u[sbase[q] + (ptrdiff_t)(c-2)*sx*sy + (ptrdiff_t)(a-2)*sx + (b-2)]; (also in the window_change path, which uses the same accumulators). Plane 0 must then be written from the input (it would straddle the source node: 48% error in my patched copy). Add a regression test that compares a plane in front of and a plane inside the slab with the exact solution, not only the detector plane.
+
+--- VERIFIER ---
+REASONING: Reproduced three independent ways, and the suggested fix works.
+
+- Code: block cells are the nodes k in [z0, z1) with z0 = KS + GIN*R (solver/wave3d.c:195-198), while the source and plane m sit on nodes KS and KS + m*R (:263, :323). A per-node coefficient puts the material boundary midway between nodes, so both faces are half a fine cell nearer the source than the planes imply.
+- The project's own stored slab fields fit the exact solution only with the faces moved by -0.50 fine cells.
+- On a real device the effect at the detector plane is 3.6% in relative L2 with shares moving by 0.0009, so no reported number changes. Minor is right.
+
+Two additions. First, this is a first-order error and the largest one on thin structured blocks: 73% of the pocket-cluster error at r=6, and the observed order falls to 1.27 by r = 12 to 16. Scaled from my r=4 and r=6 measurements it is still about 2.7% on a0 at r=8, so it should be fixed before any r=8 field-level run. Second, the uniform-slab detector plane is indeed blind to it (difference below 1e-4), which is why both analytic tests pass.
+
+EVIDENCE: 1. Stored fields runs/verify/slab.r4.field, slab.r6.field, slab.r8.field against my exact all-plane slab solution (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-physics/t_planes.py), at r = 4 / 6 / 8:
+- Faces as specified: planes 2-7 off by up to 13.9% / 8.2% / 6.0%; planes inside up to 49.6% / 32.5% / 24.5%.
+- Faces moved by -h/2: 4.0% / 1.7% / 1.4% and 7.7% / 2.4% / 1.1%.
+- Best-fitting shift: -0.60 / -0.50 / -0.50 fine cells. Detector plane identical either way (1.17% at r=6).
+
+2. My own variant with the block mask moved one fine cell, so the faces sit half a cell behind instead of in front (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-physics/wave3d_zs.c). Half the difference between the two runs estimates the offset error, a0 digit 0:
+- r=6: 3.62% (2.94% after a global phase), overlap 0.99957, largest share change 0.0009, light on detectors 0.4% low, overlap with the one-way field 0.1432 to 0.1413.
+- r=4: 5.5%, largest share change 0.0013.
+
+3. My own implementation of the fix (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-physics/wave3d_fix.c):
+- a0 at r=6: agrees with the mean of the two face positions to 0.19%; solver as is vs fixed 3.65% (2.96% after a global phase), overlap 0.99956, shares 0.0009.
+- Slab at r=6 against the exact solution for the specified geometry: planes 1-7 8.2% to 1.76%, planes inside 32.5% to 1.94%, detector 1.17% to 1.15%.
+- Empty space at r=6: detector 0.65% to 0.60%. Plane 0 becomes 48% off.
+
+4. Pocket cluster (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-physics/t_p2_pockets_an.py): the offset part of the detector-plane error is 1.80% / 1.22% / 0.92% / 0.61% / 0.46% at r = 4 / 6 / 8 / 12 / 16, proportional to 1/r. Uniform slab: 5e-5.
+
+Not reproduced: the reviewer's grating improvements against RCWA and their one-way estimate.
+
+FIX: Two edits in solver/wave3d.c, as the reviewer proposed and as I tested in my scratch copy:
+1. Line 233: advance the source spectrum by half a cell: { double fr0 = 2*kz*si, fi0 = -2*kz*sr, ph = kz*h/2; Fr[ky*N+kx] = fr0*cos(ph) - fi0*sin(ph); Fi[ky*N+kx] = fr0*sin(ph) + fi0*cos(ph); }
+2. Line 299: interpolate along z as well: for (int c = 0; c < 4; c++) for (int a = 0; a < 4; a++) for (int b = 0; b < 4; b++) v += wq[c]*wq[a]*wq[b]*u[sbase[q] + (ptrdiff_t)(c-2)*sx*sy + (ptrdiff_t)(a-2)*sx + (b-2)];
+
+Plane 0 then straddles the source node, so write the propagating part of the input into plane 0 instead of sampling it (this also settles P4). Add a regression test that compares one plane in front of the slab and one inside it with the exact solution; the detector plane alone cannot see this.

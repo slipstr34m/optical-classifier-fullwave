@@ -1,20 +1,23 @@
 # CHANGELOG — carved-light
 
 ## Status
-- **Phase:** 0 mostly done (cluster clone, guard, solver smoke); 1 done; 2-4 in progress
-- **Next task:** when the three basis jobs finish (expected about 18:40 PST on 2026-11-14): `scripts/pull_artifacts.sh all`,
-  then `python -m carved_light.basis score runs/design/<name> 6 artifacts/basis/<name>_r6` for a0, b_nlo1.40, b_nlo1.00;
-  put the exact 10,000-digit scores in README. Then act on the review (workflow run wf_607fd971-d3b: fix what it
-  confirms, one regression test per confirmed finding). Then the scaling job's results.
-- **Blockers:** none (the scaling job waits for a whole 64-core node)
-- **SUs used / cap:** see `scripts/session_report.py` after the jobs finish / 250,000
-- **Last job ids:** 14246622 (scaling, pending, est. start 2026-11-15 01:44), 14246745 (basis b_nlo1.00),
-  14246746 (basis a0), 14246747 (basis b_nlo1.40), all running since 17:19; smoke 14246742 passed.
-  Cancelled by me: 14246623, 14246624, 14246626 (see below)
-- **Cluster clone commit:** 005ec28
-- **NEEDS HUMAN:** nothing right now
+- **Phase:** 1 (solver) redone as version 2 after the review; 2 (honesty test) has exact scores for three blocks;
+  3 (a design that survives) in progress with the refined cheap model; 4 (scaling) queued
+- **Next task:** (1) when `runs/design/c32_air` finishes training: `scripts/export_device.py`, push, submit
+  `jobs/wave3d_basis.sbatch c32_air`, then score it. (2) Scaling job 14255346: pull
+  `$KIT_CLUSTER_ARTIFACTS/scaling/14255346/`, make `docs/scaling/` table and plots, add the section to README.
+  (3) Rewrite README around the exact scores and the review (stale statements are listed in
+  `docs/review/analysis_P10.txt` and `science_S8.txt`). (4) Energy budget script (review S4). (5) Backward
+  (adjoint) run in the solver for full-wave fine-tuning.
+- **Blockers:** none
+- **SUs used / cap:** 11,495 by 18:42 (`docs/cluster/sacct_2026-11-14_1842.txt`) plus two smoke jobs / 250,000
+- **Last job ids:** 14255346 (scaling v2, pending, est. start 2026-11-15 00:20); 14255170 (smoke v2, passed);
+  14246745/46/47 (basis sweeps, completed); cancelled by me: 14246622 (old scaling script), 14246623/24/26
+- **Cluster clone commit:** 5062cdc
+- **NEEDS HUMAN:** nothing right now. For later: the review used about 3.2 million tokens and its last step
+  stopped on the account's usage limit, so further multi-agent runs may be refused until the limit resets.
 - **Scheduled:** a one-off check of the scaling job at 02:30 PST on 2026-11-15 (scheduled task "Carved Light: collect
-  scaling job results")
+  scaling job results"); it must read this Status for the current job id (14255346)
 
 ## Known limitations
 - Scalar light only (one colour, no polarisation).
@@ -28,6 +31,66 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-14 21:30 — exact scores, the review, and solver version 2
+
+### Done
+- Three 196-solve sweeps finished (jobs 14246745/46/47). Exact scores over the 10,000 test digits
+  (`artifacts/scores/*_r6.json`): block designed with the thin-mask-in-air model 90.2% -> 21.7% in the full
+  simulation; polymer model with a second material of index 1.40: 91.2% -> 90.0%; polymer model with air pockets:
+  88.0% -> 68.6%. Rebuilding 14 directly simulated digits from the pixel fields reproduces their detector shares
+  to 0.00005 (`artifacts/scores/basis_vs_direct.json`).
+- Adversarial multi-agent review (rule 13): 4 reviewers, each finding attacked by a separate verifier; 35 findings,
+  all confirmed, several with corrected severity. Full text in `docs/review/` (one file per finding, plus
+  `checked_and_fine.txt`). The final "what was not covered" step did not run (usage limit).
+- Solver version 2 (`solver/wave3d.c`), acting on the findings:
+  - coarse planes now lie on the faces of the block (the block used to sit half a fine cell towards the source);
+    plane 0 is written as the launched field (physics P3, P4);
+  - strict floating point (`-ffp-contract=off`, no `-ffast-math`): with the old flags, splitting x gave different
+    last bits (parallel P2); interior cells skip the sponge arithmetic (parallel P6);
+  - denormals flushed to zero; three timers (copy, MPI calls, optional barrier wait) and per-rank update time
+    (parallel P4); `--dims z,y,x`; bitwise-OR gather (parallel P3);
+  - default settling is the direct path plus three round trips of the block plus 10 periods (194 for the real
+    geometry, was 90), three measurement windows and an estimate of what is still to come (physics P1);
+  - run facts now include the solver version, the commit, and hashes of the device and the input.
+- Cheap model (`src/carved_light/oneway.py`, `design.py`): absorbing side walls in the air gaps too (the first
+  implementation let that light wrap around, science S1 / analysis P1), optional fine lateral sampling and
+  sub-steps, one `Model` object shared by training (PyTorch) and evaluation (numpy), tested equal.
+- `verify.py`: exact transfer-matrix reference on every plane for any laterally uniform stack; cases empty, slab,
+  slab5 (off resonance), slab_low, stack, thick, thick_pixel; both one-way models scored on each (analysis P3).
+- `basis.py`: checks every pixel file belongs to the sweep (pixel, r, materials, geometry, device hash), labels the
+  interval as sampling only, reports close calls, writes straight to `artifacts/scores/` (analysis P9, P4).
+- Jobs: per-job builds, real-data checks that fail the job, binding, repeats, more scaling series, failure
+  handling and a lock in the sweep job, materials read from `devices/<name>.json` (parallel P1, P5, P7-P11).
+- Tests: 11 project tests, one per confirmed finding where a test is possible (`tests/test_carved_light.py`).
+
+### Metrics
+- Smoke job 14255170 (`docs/cluster/smoke_14255170.log`, Xeon Silver 4116 node, gcc 13.3): same bytes for 1, 2, 4
+  and 8 ranks and six decompositions of an odd-sized block, and for 1 and 8 ranks on the real device, all on
+  non-zero data; four solves side by side took 15.2 s against 57.1 s summed; kernel vectorised (5.35e8 cell
+  updates per second on one core against 1.53e8 with vectorisation off and 5.53e8 with -ffast-math).
+- Which cheap model predicts the full simulation, over 10,000 digits (`artifacts/scores/model_agreement.json`,
+  `scripts/model_agreement.py`): for the air-pocket block the polymer model gives the same answer as the full
+  simulation on 72.4% of digits, and 87.1% with 3 x 3 samples per cell and 2 sub-steps; its predicted accuracy
+  moves from 87.6% to 75.8% (full simulation 68.6%).
+- Laptop, new kernel: 1.99e9 cell updates per second on 1 rank and 5.5e9 on 4 (was 1.47e9 on 1), read from the
+  solver's own output on 2026-11-14 (not committed).
+
+### Failed approaches and why
+- Cluster check "bit-identical for 1 and 8 ranks" of jobs 14246618 and 14246742 compared files of zeros (the runs
+  were too short for light to reach the detector plane): it proved nothing. Replaced by checks on non-zero data.
+- `-ffast-math`: not bit-identical when x is split into widths that are not multiples of the vector width.
+- First cheap-model implementation (no absorber in the gaps, one sample per cell): see the review, S1.
+- The 6-digit smoke tests suggested the air-pocket block worked (6 of 6); the 10,000-digit score is 68.6%.
+
+### Decisions
+- Use the refined cheap model for design before putting the full solver in the training loop: it is thousands of
+  times cheaper and already agrees with the full simulation on about 87% of digits.
+- Sweeps for classification keep 90 settling periods (the review measured a 0.03-point effect on accuracy at
+  r = 4); field-level statements use the new default.
+
+### Pins
+- torch 2.15.0, numpy 2.5.4 (training logs print them); cluster gcc 13.3.0, Open MPI 5.0.5.
 
 ## 2026-11-14 17:20 — the sweeps were running one solve at a time; fixed
 
@@ -67,11 +130,13 @@
 ### Failed approaches and why
 - Job 14246613: gcc `-std=c11` does not define `M_PI`. Fixed in the source.
 - Job 14246614: `devices/*.bin` was ignored by the kit's `.gitignore` (`*.bin`), so the clone had no device. Fixed.
-- The 196-solve sweep on the laptop managed 13 pixels in about 50 minutes; stopped and moved to the cluster.
+- The 196-solve sweep on the laptop managed 14 pixels in 14 minutes of run time (corrected by the review: an earlier
+  version of this line said 13 in about 50); stopped and moved to the cluster.
 
 ### Decisions
-- Skipped the multi-agent review before these first jobs (rule 13): total exposure was under 14,000 SU and the
-  solver had passed its analytic checks. Do the review before any larger spend.
+- Skipped the multi-agent review before these first jobs (rule 13): the job headers allowed up to 19,480 SU
+  (corrected by the review; 11,495 SU were actually used) and the solver had passed its analytic checks.
+  The review has since been done (entry above).
 
 ## 2026-11-14 — solver, verification, first honesty tests (laptop only)
 

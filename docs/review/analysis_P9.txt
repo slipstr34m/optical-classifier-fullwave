@@ -1,0 +1,19 @@
+[analysis P9] basis.score checks only that 196 files exist; it accepts solves made for another pixel, resolution or index, and writes the score where git ignores it
+severity: minor -> verified minor (CONFIRMED) tested=True
+
+WHERE: /Users/shresthrana/csci596/carved-light/src/carved_light/basis.py lines 50-53 and 69-73; /Users/shresthrana/csci596/carved-light/jobs/wave3d_basis.sbatch line 16 (n_low typed by hand at submission)
+
+CLAIM: The .json of each pixel solve records pixel, r, n_low, N, S and the gaps, but score() reads only wall_s, ranks and window_change. The device file does not carry n_low, and the job takes it as a positional argument. score_r6.json and pred_full_r6.npy go to runs/design/<name>/, which is not committed.
+
+CONSEQUENCE: A sweep run with the wrong n_low (b_nlo1.40 needs 1.40) or mixed directories would yield a plausible number silently. The README figure planned in the CHANGELOG next task would cite a file outside git, against rule 3.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/analysis/expF2_score_no_checks.py: every field file shifted to the next pixel and facts saying r=4, n_low=1.4, N=48; basis.score returned accuracy_full = 0.6207 with no complaint.
+
+SUGGESTED FIX: In score(): assert facts pixel == p, r == r, |n_low - g.n_lo| < 1e-6, n_poly, N, S, gap_in, gap_out. Write the score JSON next to the pixel fields under artifacts/basis/<name>_r6/ and cite that.
+
+--- VERIFIER ---
+REASONING: score() only checks that 196 .json files exist and reads wall_s, ranks and window_change from them; it never compares pixel, r, n_low, N, S or the gaps with the design, the device file carries no n_low, and the job script takes n_low as a hand-typed argument. It writes score_r<r>.json and pred_full_r<r>.npy into the design directory under runs/, which git ignores. Two updates since the finding was written: commit 9bc1fae copied the scores into artifacts/scores by hand, and the sweeps that were actually pulled are consistent, so the committed scores are not affected. The gap in the code remains.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-analysis/p9_score.py (design directory copied to scratch): with the real pulled fields basis.score reproduces artifacts/scores/b_nlo1.00_r6.json exactly (accuracy_full 0.6860); with every field replaced by the next pixel's and facts saying r=4, n_low=1.4, N=48 it returns accuracy_full 0.5364 with no complaint. Read-only check of all 588 pulled pixel records in artifacts/basis: pixel equals the file index, r=6, n_low 1.0 / 1.0 / 1.4 as designed, 8 ranks, 90 settling periods, every field file 32,776 bytes. git check-ignore confirms runs/design/*/score_r6.json and artifacts/basis/ are ignored.
+
+FIX: In basis.score assert for every pixel p: facts['pixel'] == p, facts['r'] == r, abs(facts['n_low'] - g.n_lo) < 1e-6, and n_poly, N, S, gap_in, gap_out equal to the geometry. Write the score JSON to artifacts/scores/<name>_r<r>.json directly rather than copying it by hand.

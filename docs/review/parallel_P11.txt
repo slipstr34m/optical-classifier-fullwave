@@ -1,0 +1,19 @@
+[parallel P11] Nothing checks that a pixel sweep used the design's own index
+severity: minor -> verified minor (CONFIRMED) tested=False
+
+WHERE: /Users/shresthrana/csci596/carved-light/jobs/wave3d_basis.sbatch line 16 (NLOW typed on the command line) and /Users/shresthrana/csci596/carved-light/src/carved_light/basis.py lines 46-75 (score)
+
+CLAIM: The second material's index is passed by hand at submission. score() takes n_lo from design.json for the one-way side and never compares it, r or N with the values each pixNNN.json recorded. Code reading only.
+
+CONSEQUENCE: A mistyped index (1.4 for the air device, say) gives a full sweep of the wrong physics, about 2,700-4,400 SU, and an 'exact' 10,000-digit score that looks valid.
+
+EVIDENCE: score() reads only wall_s, ranks and window_change from the per-pixel .json files; the solver writes n_low, n_poly, r, N and S into each of them (wave3d.c lines 356-361).
+
+SUGGESTED FIX: In score(), assert that every pixel file's n_low, n_poly, r, N and S match the design; in the job, read the index from a small committed sidecar next to devices/<name>.bin instead of the command line.
+
+--- VERIFIER ---
+REASONING: Confirmed by a demonstration: score() accepts pixel files that record a different index, resolution and pixel. Two things limit the impact today. The three finished sweeps did use each design's own index; I checked all 588 pixel records. And a script added during the review, scripts/check_basis_against_direct.py, compares basis-derived detector shares with direct runs for 14 digits (worst difference 0.00005), which would expose a wrong index for those three devices. It is a separate script with hard-coded names, not part of score(). Minor.
+
+EVIDENCE: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-parallel/p11/demo.py with a scratch copy of runs/design/a0 (design.json and solid.npy): 196 copies of one solve made with `--pixel 97 --r 2 --nlow 1.4` were accepted by `basis.score(design, 6, work)`, which wrote a score carrying n_lo 1.0 and r 6 (accuracy_full 0.0974) without complaint. /Users/shresthrana/csci596/carved-light/src/carved_light/basis.py lines 46-75 read only wall_s, ranks and window_change from the pixel json. /Users/shresthrana/csci596/carved-light/artifacts/basis: n_low is 1.0, 1.0 and 1.4 for a0, b_nlo1.00 and b_nlo1.40, equal to each design.json; r 6, 8 ranks and pixel equal to the file number in all 588.
+
+FIX: In score(), for every pixel file assert that pixel equals the file number, r equals the requested r, n_low equals the design's n_lo, and n_poly, N, S and the gaps match the design geometry. In the job, take the index from a committed sidecar next to devices/<name>.bin instead of the command line.
