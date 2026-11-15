@@ -1,0 +1,22 @@
+{
+ "n_lo": 1.0,
+ "n_hi": 1.5,
+ "steps": 1400,
+ "seed": 0,
+ "batch": 64,
+ "hard_batch": 64,
+ "model": {
+  "background": 1.5,
+  "gap_window": true,
+  "up": 3,
+  "sub": 4
+ },
+ "soft_model": {
+  "background": 1.5,
+  "gap_window": true,
+  "up": 3,
+  "sub": 2
+ },
+ "torch": "2.15.0",
+ "numpy": "2.5.4"
+}
