@@ -2,15 +2,19 @@
 
 ## Status
 - **Phase:** 0 mostly done (cluster clone, guard, solver smoke); 1 done; 2-4 in progress
-- **Next task:** when the three basis jobs finish: `scripts/pull_artifacts.sh all`, then
-  `python -m carved_light.basis score runs/design/<name> 6 artifacts/basis/<name>_r6` for a0, b_nlo1.40, b_nlo1.00;
-  put the exact 10,000-digit scores in README; then the scaling job's results
-- **Blockers:** none (scaling job waits for a whole 64-core node)
-- **SUs used / cap:** about 7 before the four running/pending jobs / 250,000 (guard output, 2026-11-14)
-- **Last job ids:** 14246622 (scaling, pending, est. start 2026-11-15 01:41), 14246623 (basis a0),
-  14246624 (basis b_nlo1.40), 14246626 (basis b_nlo1.00); smoke 14246618 passed
-- **Cluster clone commit:** cc10af3
+- **Next task:** when the three basis jobs finish (expected about 18:40 PST on 2026-11-14): `scripts/pull_artifacts.sh all`,
+  then `python -m carved_light.basis score runs/design/<name> 6 artifacts/basis/<name>_r6` for a0, b_nlo1.40, b_nlo1.00;
+  put the exact 10,000-digit scores in README. Then act on the review (workflow run wf_607fd971-d3b: fix what it
+  confirms, one regression test per confirmed finding). Then the scaling job's results.
+- **Blockers:** none (the scaling job waits for a whole 64-core node)
+- **SUs used / cap:** see `scripts/session_report.py` after the jobs finish / 250,000
+- **Last job ids:** 14246622 (scaling, pending, est. start 2026-11-15 01:44), 14246745 (basis b_nlo1.00),
+  14246746 (basis a0), 14246747 (basis b_nlo1.40), all running since 17:19; smoke 14246742 passed.
+  Cancelled by me: 14246623, 14246624, 14246626 (see below)
+- **Cluster clone commit:** 005ec28
 - **NEEDS HUMAN:** nothing right now
+- **Scheduled:** a one-off check of the scaling job at 02:30 PST on 2026-11-15 (scheduled task "Carved Light: collect
+  scaling job results")
 
 ## Known limitations
 - Scalar light only (one colour, no polarisation).
@@ -24,6 +28,28 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-14 17:20 — the sweeps were running one solve at a time; fixed
+
+### Done
+- Found from the completion counts (13 pixels in 19 minutes per job): the four `srun --exact -n 8` steps in
+  `jobs/wave3d_basis.sbatch` were not running side by side. Without `--mem` on each step, the first step takes all
+  of the job's memory and the others wait. Added `--mem=5G` per step.
+- `jobs/wave3d_smoke.sbatch` now measures this: four 2-rank solves side by side took 24.1 s against 93.1 s for the
+  sum of the four (job 14246742, `docs/cluster/smoke_14246742.log`, line `SIDE_BY_SIDE_CONCURRENT`).
+- Cancelled my jobs 14246623, 14246624, 14246626 and resubmitted (14246746, 14246747, 14246745). The sweep is
+  resumable, so the 13 to 16 pixels already finished per device were kept.
+- Started the adversarial multi-agent review owed under rule 13 (workflow run wf_607fd971-d3b; reviewers are
+  read-only and do not touch the cluster).
+
+### Metrics
+- One r = 6 solve on 8 ranks takes about 84 s alone and about 100 s with three others on the same node (the
+  `wall_s` fields of `basis/*/pix*.json` on the cluster; to be pulled).
+
+### Failed approaches and why
+- Concurrent `srun` steps without a per-step `--mem`: they run one after another. The first smoke job printed
+  "srun: Step created" late for the second step, which was the sign; I misread it as success. The smoke job now
+  checks elapsed time against the sum, so this cannot pass silently again.
 
 ## 2026-11-14 (evening) — first cluster runs
 
