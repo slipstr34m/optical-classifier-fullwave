@@ -385,11 +385,13 @@ What it shows is the full simulation, not a model made for the web:
   the mouse (`artifacts/page/check.txt`, `artifacts/page/drawn.txt`).
 
 To build it, fetch the second sweep's fields (418 MB, not in the repository) with
-`scripts/pull_artifacts.sh path basisvol/c32_water_r6_s90`, then:
+`scripts/pull_artifacts.sh path basisvol/c32_water_r6_s90`, or make them again with
+`jobs/wave3d_basis.sbatch c32_water 6 90 1` (71 minutes on 32 cores, 2,500 service units), then:
 
 ```bash
-$PY page/build.py runs/design/c32_water artifacts/scores/c32_water_r6.json artifacts/review/c32_water_r6_s90 \
-    --same-as artifacts/basis/c32_water_r6_s90
+export PYTHONPATH=$PWD/src
+uv run --no-project --with numpy --with torch python page/build.py runs/design/c32_water \
+    artifacts/scores/c32_water_r6.json artifacts/review/c32_water_r6_s90 --same-as artifacts/basis/c32_water_r6_s90
 python3 -m http.server -d page/dist 8000          # open http://localhost:8000
 uv run --no-project --with playwright python page/check.py http://localhost:8000/index.html /tmp/page-check
 ```
