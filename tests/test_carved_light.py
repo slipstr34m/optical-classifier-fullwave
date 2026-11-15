@@ -1,5 +1,10 @@
-"""Project tests: the one-way model's basic properties, and the full-wave solver against exact answers."""
-import filecmp
+"""Project tests: the cheap one-way models, the scorer, and the full-wave solver against exact answers.
+
+Each solver test compares real (non-zero) data.  They are skipped when solver/wave3d has not been built
+(make -C solver) or there is no mpirun.
+"""
+import dataclasses
+import json
 import os
 import shutil
 import subprocess
@@ -8,32 +13,77 @@ import numpy as np
 import pytest
 
 from carved_light import oneway as ow
+from carved_light import verify
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WAVE3D = os.path.join(ROOT, "solver", "wave3d")
 needs_solver = pytest.mark.skipif(not (os.path.exists(WAVE3D) and shutil.which("mpirun")), reason="build solver/wave3d first (make -C solver)")
+SMALL_POCKETS = ow.Geometry(n=40, s=6, gap_in=4, gap_out=8, pixn=6, pixsize=2, det=4, rows=())
 
+
+def solve(tmp_path, tag, g, solid, ranks=4, r=4, amp=None, extra=()):
+    """Run the solver on a block and return the field on every coarse plane."""
+    dev, pre = str(tmp_path / (tag + ".dev")), str(tmp_path / tag)
+    ow.write_device(dev, g, solid)
+    cmd = ["mpirun", "--oversubscribe", "-np", str(ranks), WAVE3D, "--dev", dev, "--out", pre, "--r", str(r), "--nlow", str(g.n_lo), *extra]
+    if amp is not None:
+        amp.astype(np.float32).tofile(pre + ".amp")
+        cmd += ["--amp", pre + ".amp"]
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+    return ow.read_field(pre + ".field"), pre
+
+
+def pocket_block(g, seed=0, air=0.12):
+    rng = np.random.default_rng(seed)
+    return (rng.random((g.s, g.n, g.n)) > air).astype(np.uint8)
+
+
+def some_input(g, seed=1):
+    rng = np.random.default_rng(seed)
+    return ow.embed(g, (rng.random((1, g.pixn * g.pixn)) > 0.5).astype(float))[0]
+
+
+def overlap(a, b):
+    return float(abs(np.vdot(a, b)) / np.linalg.norm(a) / np.linalg.norm(b))
+
+
+# ---------------------------------------------------------------- the cheap models
 
 def test_models_agree_for_light_going_straight_ahead():
     g = ow.Geometry(n=32, s=4, gap_in=2, gap_out=2, pixn=14, pixsize=1, det=4, rows=ow.SMALL.rows)
     amp = np.ones((1, g.n, g.n))
     solid = np.ones((g.s, g.n, g.n), dtype=np.uint8)
-    a = ow.forward(g, amp, solid, background=1.0)[0][12:20, 12:20]
-    b = ow.forward(g, amp, solid, background=ow.N_POLY)[0][12:20, 12:20]
+    a = ow.forward(g, amp, solid, ow.THIN_MASK_AIR)[0][12:20, 12:20]
+    b = ow.forward(g, amp, solid, ow.POLYMER)[0][12:20, 12:20]
     assert np.allclose(a, b, atol=2e-2)            # equal up to ripples from the absorbing edges
 
 
-def test_empty_block_conserves_power_away_from_edges():
-    g = ow.Geometry(n=64, s=4, gap_in=2, gap_out=2, pixn=14, pixsize=2, det=8, rows=ow.SMALL.rows)
+def test_the_fine_model_reduces_to_the_coarse_one_for_a_smooth_uniform_case():
+    g = dataclasses.replace(ow.SMALL, s=4, gap_in=2, gap_out=2)
     y, x = np.mgrid[0:g.n, 0:g.n]
-    amp = np.exp(-((x - 32.0) ** 2 + (y - 32.0) ** 2) / (2 * 4.0 ** 2))[None]
-    out = ow.forward(g, amp, np.zeros((g.s, g.n, g.n), dtype=np.uint8))
-    assert abs((np.abs(out) ** 2).sum() / (amp ** 2).sum() - 1) < 1e-3
+    amp = np.exp(-((x - 32.0) ** 2 + (y - 30.0) ** 2) / (2 * 4.0 ** 2))[None]
+    solid = np.ones((g.s, g.n, g.n), dtype=np.uint8)
+    coarse = ow.forward(g, amp, solid, ow.POLYMER)[0]
+    fine = ow.forward(g, amp, solid, ow.POLYMER_FINE)[0]
+    assert np.linalg.norm(fine - coarse) / np.linalg.norm(coarse) < 0.02
+
+
+def test_empty_gaps_match_open_space_once_the_side_walls_absorb():
+    """Regression for the wrap-around artefact: with no block, the one-way model must agree with exact propagation
+    in open space on the detector cells; the first implementation let light re-enter from the opposite side."""
+    g = dataclasses.replace(ow.SMALL, n_lo=1.0)
+    amp = some_input(dataclasses.replace(g, pixn=14))
+    solid = np.zeros((g.s, g.n, g.n), dtype=np.uint8)
+    exact, _ = verify.exact_planes(g, amp, [0] * g.s, pad=8)
+    det = ow.det_masks(g).sum(0) > 0
+    err = lambda m: float(np.linalg.norm(ow.forward(g, amp[None], solid, m)[0][det] - exact[-1][det]) / np.linalg.norm(exact[-1][det]))
+    fixed, first = err(ow.Model(1.0, True)), err(ow.Model(1.0, False))
+    assert fixed < 0.05 and first > 2 * fixed
 
 
 def test_device_file_round_trip(tmp_path):
     g = ow.SMALL
-    solid = (np.random.default_rng(0).random((g.s, g.n, g.n)) > 0.5).astype(np.uint8)
+    solid = pocket_block(g)
     p = tmp_path / "d.bin"
     ow.write_device(str(p), g, solid)
     raw = p.read_bytes()
@@ -41,18 +91,102 @@ def test_device_file_round_trip(tmp_path):
     assert np.array_equal(np.unpackbits(np.frombuffer(raw[16:], dtype=np.uint8))[:solid.size].reshape(solid.shape), solid)
 
 
+def test_trained_model_is_the_evaluated_model():
+    torch = pytest.importorskip("torch")
+    from carved_light.design import constants, detector_powers
+    g = dataclasses.replace(ow.SMALL, s=6, n_lo=1.3)
+    solid = pocket_block(g, air=0.3)
+    amp = np.stack([some_input(g, 1), some_input(g, 2)])
+    for model in (ow.Model(1.0, False), ow.POLYMER, ow.Model(1.5, True, 3, 2)):
+        ref = ow.powers(g, ow.forward(g, amp, solid, model))
+        got = detector_powers(g, model, constants(g, model), torch.tensor(amp.astype(np.float32)), torch.tensor(solid.astype(np.float32)),
+                              save_memory=model.up > 1).numpy()
+        assert np.abs(got / ref - 1).max() < 1e-3, model.name
+
+
+def test_scoring_from_single_pixel_fields_equals_scoring_each_image():
+    pytest.importorskip("torch")
+    from carved_light.design import pixel_basis, score_from_basis
+    g = dataclasses.replace(ow.SMALL, s=4, gap_in=2, gap_out=6)
+    solid = pocket_block(g, air=0.3)
+    rng = np.random.default_rng(3)
+    x, y = rng.random((40, g.pixn * g.pixn)), rng.integers(0, 10, 40)
+    res = score_from_basis(g, pixel_basis(g, solid, ow.POLYMER), x, y)
+    direct = ow.powers(g, ow.forward(g, ow.embed(g, x), solid, ow.POLYMER))
+    assert np.allclose(res["powers"], direct, rtol=1e-9)
+    assert np.array_equal(res["pred"], direct.argmax(1))
+    assert abs(res["accuracy"] - float((direct.argmax(1) == y).mean())) < 1e-12
+
+
+def test_committed_result_files_are_strict_json():
+    for sub in ("honesty", "scores", "verify", "convergence"):
+        folder = os.path.join(ROOT, "artifacts", sub)
+        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            if name.endswith(".json"):
+                json.loads(open(os.path.join(folder, name)).read(), parse_constant=lambda c: pytest.fail("%s holds %s" % (name, c)))
+
+
+# ---------------------------------------------------------------- the full-wave solver
+
 @needs_solver
-def test_solver_matches_exact_answers_and_is_identical_across_rank_counts(tmp_path, monkeypatch):
-    from carved_light import verify
+def test_solver_matches_exact_answers_in_front_of_inside_and_behind_a_slab(tmp_path, monkeypatch):
+    """The plane inside and the plane in front are the regression for the half-cell offset of the block in z
+    (they were 50% and 14% off at r = 4 before it was fixed; the detector plane alone cannot see it)."""
     monkeypatch.setattr(verify, "ROOT", str(tmp_path))
     os.makedirs(tmp_path / "solver")
     os.symlink(WAVE3D, tmp_path / "solver" / "wave3d")
-    res = verify.run("empty", r=4, ranks=4)
-    assert res["error_detector_plane"] < 0.05
-    one = tmp_path / "runs" / "verify" / "empty.r4.field"
-    shutil.copy(one, tmp_path / "four_ranks.field")
-    verify.run("empty", r=4, ranks=1)
-    assert filecmp.cmp(one, tmp_path / "four_ranks.field", shallow=False)      # bit-identical for 1 and 4 ranks
-    slab = verify.run("slab", r=4, ranks=4)
+    empty = verify.run("empty", r=4, ranks=4, pad=8)
+    assert empty["error_detector_plane"] < 0.05 and empty["error_plane_0_vs_launched_field"] < 0.02
+    slab = verify.run("slab5", r=4, ranks=4, pad=8)
     assert slab["error_detector_plane"] < 0.08
-    assert slab["oneway_model_error_same_case"] > 2 * slab["error_detector_plane"]
+    # at r = 4 the reflection of a polymer/air face is 17% too strong (2nd-order interface error), which shows in front
+    assert slab["error_plane_in_front"] < 0.12 and slab["error_plane_inside"] < 0.12
+    assert slab["oneway_model_A_air_error_detector_plane"] > 2 * slab["error_detector_plane"]
+    low = verify.run("slab_low", r=4, ranks=4, pad=8)          # the second material goes through --nlow
+    assert low["error_detector_plane"] < 0.08 and low["error_plane_inside"] < 0.12
+
+
+@needs_solver
+def test_solver_output_is_identical_for_every_way_of_cutting_an_odd_sized_block(tmp_path):
+    """9 coarse cells at r = 4 is 36 fine cells: split in x it gives widths (18, 12, 9) that are not multiples of the
+    vector width, which is where a build with -ffast-math produced different last bits."""
+    g = ow.Geometry(n=9, s=3, gap_in=2, gap_out=3, pixn=14, pixsize=2, det=2, rows=())
+    solid = pocket_block(g, air=0.4)
+    amp = np.random.default_rng(1).random((g.n, g.n))
+    one, _ = solve(tmp_path, "np1", g, solid, ranks=1, amp=amp)
+    assert np.count_nonzero(one) > 0.9 * one.size
+    for ranks, dims in ((8, "0,0,0"), (4, "1,1,4"), (3, "1,1,3"), (4, "2,2,1"), (6, "0,0,0")):
+        _, pre = solve(tmp_path, "np%d_%s" % (ranks, dims.replace(",", "")), g, solid, ranks=ranks, amp=amp, extra=("--dims", dims))
+        assert open(pre + ".field", "rb").read() == open(str(tmp_path / "np1.field"), "rb").read(), (ranks, dims)
+
+
+@needs_solver
+def test_solver_is_linear_and_pixel_input_equals_the_same_image_from_a_file(tmp_path):
+    g = SMALL_POCKETS
+    solid = pocket_block(g)
+    px = ["--pixn", str(g.pixn), "--pixsize", str(g.pixsize), "--volume", "0"]
+    a, _ = solve(tmp_path, "p7", g, solid, extra=("--pixel", "7", *px))
+    b, _ = solve(tmp_path, "p22", g, solid, extra=("--pixel", "22", *px))
+    eye = np.eye(g.pixn * g.pixn)
+    same, _ = solve(tmp_path, "a7", g, solid, amp=ow.embed(g, eye[7:8])[0], extra=("--volume", "0"))
+    both, _ = solve(tmp_path, "a7_22", g, solid, amp=ow.embed(g, eye[7:8] + 0.5 * eye[22:23])[0], extra=("--volume", "0"))
+    assert np.abs(a).max() > 0
+    assert np.array_equal(a, same)
+    assert np.linalg.norm(both - (a + 0.5 * b)) / np.linalg.norm(both) < 1e-4
+
+
+@needs_solver
+def test_solver_and_fine_one_way_model_agree_on_a_block_with_air_pockets_only_in_the_right_orientation(tmp_path):
+    """Guards the conventions the two codes share (axis order, layer order, where a sample sits) and the fix for the
+    cheap model's lateral sampling: with 3 x 3 samples per cell it must track the solver on an air-pocket block."""
+    g = SMALL_POCKETS
+    solid = pocket_block(g)
+    amp = some_input(g)
+    full, _ = solve(tmp_path, "pockets", g, solid, amp=amp, extra=("--volume", "0"))
+    c = slice(10, g.n - 10)
+    score = lambda s, m=ow.Model(1.5, True, 3, 2): overlap(ow.forward(g, amp[None], s, m)[0][c, c], full[-1][c, c])
+    right = score(solid)
+    assert right > 0.93
+    assert right > score(solid, ow.POLYMER) + 0.02               # resolving the cell edges matters
+    for wrong in (solid.transpose(0, 2, 1), solid[:, :, ::-1], solid[::-1]):
+        assert score(np.ascontiguousarray(wrong)) < right - 0.1

@@ -4,33 +4,55 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=32
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=24G
+#SBATCH --mem=13G
 #SBATCH --time=02:30:00
 #SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
-# One full-wave solve per input pixel (196) for a device: by linearity these give the exact full-wave score
-# on all 10,000 test digits (python -m carved_light.basis score, on the laptop).  Four solves run side by
-# side, 8 ranks each.  Resumable: finished pixels are skipped, so a second submission continues.
-# Cost: 32 CPU + 6 (24 GB) = 38 SU/min -> at most 5,700 SU.
-#   scripts/remote.sh 'scripts/sbatch_guard.sh jobs/wave3d_basis.sbatch <device name> <n_low> [r]'
+# One full-wave solve per input pixel (196) for a device: by linearity these give the full-wave score on all
+# 10,000 test digits (python -m carved_light.basis score, on the laptop).  Four solves run side by side, 8 ranks
+# each.  The materials come from devices/<name>.json, never from the command line.
+# Resumable: finished pixels are skipped, and only missing ones are scheduled.  One job per output directory
+# (a lock refuses a second one).  The job fails if a solve fails, if pixels are missing at the end, or if the
+# first four solves did not run at the same time.
+# Memory: one 8-rank r = 6 solve peaks at 254 MB per rank (sacct MaxRSS of job 14246745), 2 GB per solve.
+# Cost: 32 CPU + 3.25 (13 GB) = 35.25 SU/min -> at most 5,290 SU; about 2,900 SU for r = 6 with 90 settling periods.
+#   scripts/remote.sh 'scripts/sbatch_guard.sh jobs/wave3d_basis.sbatch <device name> [r=6] [settling periods=90]'
 set -euo pipefail
-NAME=${1:?device name (devices/<name>.bin)}; NLOW=${2:?index of the 0-cells}; R=${3:-6}
+NAME=${1:?device name (devices/<name>.bin and devices/<name>.json)}; R=${2:-6}; SETTLE=${3:-90}
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
 . scripts/_kit_env.sh
 module purge; module load usc
-BUILD=$KIT_CLUSTER_SCRATCH/build/$(git rev-parse --short HEAD); mkdir -p "$BUILD"
-mpicc -O3 -march=native -ffast-math -fno-finite-math-only -std=c11 -o "$BUILD/wave3d" solver/wave3d.c -lm
-OUT=$KIT_CLUSTER_ARTIFACTS/basis/${NAME}_r$R; mkdir -p "$OUT"
+NLOW=$(sed -n 's/.*"n_lo": *\([0-9.]*\).*/\1/p' "devices/$NAME.json")
+[ -n "$NLOW" ] || { echo "devices/$NAME.json does not give n_lo"; exit 1; }
+BUILD=$KIT_CLUSTER_SCRATCH/build/$SLURM_JOB_ID
+scripts/build_wave3d.sh "$BUILD"
+OUT=$KIT_CLUSTER_ARTIFACTS/basis/${NAME}_r${R}_s$SETTLE; mkdir -p "$OUT"
+if ! mkdir "$OUT/.lock" 2> /dev/null; then echo "job $(cat "$OUT/.lock/job" 2> /dev/null) holds $OUT/.lock; remove the lock if that job is gone"; exit 1; fi
+echo "$SLURM_JOB_ID" > "$OUT/.lock/job"
+trap 'rm -rf "$OUT/.lock"' EXIT
+trap 'exit 143' TERM
+echo "device $NAME, second material n = $NLOW, r = $R, $SETTLE settling periods, output $OUT"
 one() {
-  local p=$1 pre; pre=$OUT/$(printf 'pix%03d' "$p")
-  [ -f "$pre.json" ] && return 0
-  # --mem on each step is required: without it the first step takes all of the job's memory and the other
-  # three wait their turn (jobs 14246623/24/26 ran one solve at a time for that reason)
-  srun --exact -n 8 --mem=5G "$BUILD/wave3d" --dev "devices/$NAME.bin" --pixel "$p" --pixn 14 --pixsize 2 --r "$R" --volume 0 \
-       --nlow "$NLOW" --out "$pre.part" > /dev/null
-  mv "$pre.part.field" "$pre.field"; mv "$pre.part.json" "$pre.json"
+  local pre tmp; pre=$OUT/$(printf 'pix%03d' "$1"); tmp=$pre.part$SLURM_JOB_ID
+  srun --exact -n 8 --mem=2800M "$BUILD/wave3d" --dev "devices/$NAME.bin" --pixel "$1" --pixn 14 --pixsize 2 --r "$R" \
+       --settle "$SETTLE" --volume 0 --nlow "$NLOW" --out "$tmp" > /dev/null
+  mv "$tmp.field" "$pre.field"; mv "$tmp.json" "$pre.json"
 }
-for start in $(seq 0 4 195); do
-  for p in $start $((start + 1)) $((start + 2)) $((start + 3)); do one "$p" & done
-  wait
+MISSING=()
+for p in $(seq 0 195); do [ -f "$OUT/$(printf 'pix%03d' "$p").json" ] || MISSING+=("$p"); done
+echo "${#MISSING[@]} pixels to solve"
+FAIL=0; FIRST=1
+for ((i = 0; i < ${#MISSING[@]}; i += 4)); do
+  T0=$(date +%s.%N); PIDS=(); GROUP=("${MISSING[@]:i:4}")
+  for p in "${GROUP[@]}"; do one "$p" & PIDS+=($!); done
+  for pid in "${PIDS[@]}"; do wait "$pid" || FAIL=1; done
+  if [ "$FIRST" = 1 ] && [ "${#GROUP[@]}" = 4 ] && [ "$FAIL" = 0 ]; then
+    FIRST=0
+    SUM=$(for p in "${GROUP[@]}"; do grep -o '"wall_s": [0-9.]*' "$OUT/$(printf 'pix%03d' "$p").json"; done | awk '{s += $2} END {print s}')
+    if ! awk -v t0="$T0" -v t1="$(date +%s.%N)" -v sum="$SUM" 'BEGIN { el = t1 - t0; printf "first group: elapsed %.0f s, sum of its four solves %.0f s\n", el, sum; exit !(el < 0.5 * sum) }'; then
+      echo "the four solves did not run at the same time: stopping"; exit 1
+    fi
+  fi
 done
-echo "BASIS_DONE $(ls "$OUT"/pix*.json | wc -l) of 196"
+N=$(ls "$OUT" | grep -c '^pix[0-9][0-9][0-9]\.json$' || true)
+echo "BASIS_DONE $N of 196 (failed groups: $FAIL)"
+[ "$N" = 196 ] && [ "$FAIL" = 0 ]

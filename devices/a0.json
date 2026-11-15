@@ -1,0 +1,13 @@
+{
+ "name": "a0",
+ "n_lo": 1.0,
+ "n_hi": 1.5,
+ "N": 64,
+ "S": 32,
+ "gap_in": 8,
+ "gap_out": 24,
+ "pixn": 14,
+ "pixsize": 2,
+ "design_model": "bg1.00_wrap_up1_sub1",
+ "device_hash": "b5eec0cd9a878022"
+}

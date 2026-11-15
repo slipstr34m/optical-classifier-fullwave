@@ -12,13 +12,12 @@ import os
 import numpy as np
 
 from carved_light import oneway as ow
-from carved_light.basis import geometry
-from carved_light.design import load
+from carved_light.design import load, read_design
 
 rows = []
 for name, direct in (("a0", "artifacts/honesty/a0_modelA_air_r6.jsonl"), ("b_nlo1.40", "artifacts/honesty/b_nlo1.40_r6.jsonl"),
                      ("b_nlo1.00", "artifacts/honesty/b_nlo1.00_r6.jsonl")):
-    g, _ = geometry(os.path.join("runs", "design", name))
+    g, _ = read_design(os.path.join("runs", "design", name))
     npix = g.pixn * g.pixn
     basis = np.stack([ow.read_field("artifacts/basis/%s_r6/pix%03d.field" % (name, p))[-1] for p in range(npix)]).reshape(npix, -1)
     masks = ow.det_masks(g).reshape(10, -1)

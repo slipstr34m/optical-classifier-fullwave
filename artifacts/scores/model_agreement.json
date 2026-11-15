@@ -1,0 +1,461 @@
+[
+ {
+  "device": "b_nlo1.00",
+  "n_lo": 1.0,
+  "model": "A: air between thin masks, first implementation",
+  "model_key": "bg1.00_wrap_up1_sub1",
+  "full_wave_accuracy": 0.686,
+  "predicted_accuracy": 0.1391,
+  "same_answer_as_full_wave": 0.1736,
+  "full_wave_light_on_detectors": 0.08139620050668886,
+  "predicted_light_on_detectors": 0.07494901114446964,
+  "field_overlap_mean_first_2000_digits": 0.18070331870936218,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.00",
+  "n_lo": 1.0,
+  "model": "A: air between thin masks",
+  "model_key": "bg1.00_up1_sub1",
+  "full_wave_accuracy": 0.686,
+  "predicted_accuracy": 0.1335,
+  "same_answer_as_full_wave": 0.1566,
+  "full_wave_light_on_detectors": 0.08139620050668886,
+  "predicted_light_on_detectors": 0.06148131423395423,
+  "field_overlap_mean_first_2000_digits": 0.23378503867391612,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.00",
+  "n_lo": 1.0,
+  "model": "B: polymer, first implementation",
+  "model_key": "bg1.50_wrap_up1_sub1",
+  "full_wave_accuracy": 0.686,
+  "predicted_accuracy": 0.8803,
+  "same_answer_as_full_wave": 0.7142,
+  "full_wave_light_on_detectors": 0.08139620050668886,
+  "predicted_light_on_detectors": 0.1814396272025411,
+  "field_overlap_mean_first_2000_digits": 0.5151595331617695,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.00",
+  "n_lo": 1.0,
+  "model": "B: polymer",
+  "model_key": "bg1.50_up1_sub1",
+  "full_wave_accuracy": 0.686,
+  "predicted_accuracy": 0.8759,
+  "same_answer_as_full_wave": 0.7243,
+  "full_wave_light_on_detectors": 0.08139620050668886,
+  "predicted_light_on_detectors": 0.14898923485499613,
+  "field_overlap_mean_first_2000_digits": 0.6672650159199628,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.00",
+  "n_lo": 1.0,
+  "model": "B with 4 sub-steps per layer",
+  "model_key": "bg1.50_up1_sub4",
+  "full_wave_accuracy": 0.686,
+  "predicted_accuracy": 0.8754,
+  "same_answer_as_full_wave": 0.7201,
+  "full_wave_light_on_detectors": 0.08139620050668886,
+  "predicted_light_on_detectors": 0.149941616133433,
+  "field_overlap_mean_first_2000_digits": 0.7089766877315344,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.00",
+  "n_lo": 1.0,
+  "model": "B with 3 x 3 samples per cell",
+  "model_key": "bg1.50_up3_sub1",
+  "full_wave_accuracy": 0.686,
+  "predicted_accuracy": 0.7323,
+  "same_answer_as_full_wave": 0.8799,
+  "full_wave_light_on_detectors": 0.08139620050668886,
+  "predicted_light_on_detectors": 0.05119597940328259,
+  "field_overlap_mean_first_2000_digits": 0.8933845852022886,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.00",
+  "n_lo": 1.0,
+  "model": "C: polymer, 3 x 3 samples per cell, 2 sub-steps",
+  "model_key": "bg1.50_up3_sub2",
+  "full_wave_accuracy": 0.686,
+  "predicted_accuracy": 0.7584,
+  "same_answer_as_full_wave": 0.8712,
+  "full_wave_light_on_detectors": 0.08139620050668886,
+  "predicted_light_on_detectors": 0.07606634414172393,
+  "field_overlap_mean_first_2000_digits": 0.9180171208411307,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.00",
+  "n_lo": 1.0,
+  "model": "C: polymer, 3 x 3 samples per cell, 4 sub-steps",
+  "model_key": "bg1.50_up3_sub4",
+  "full_wave_accuracy": 0.686,
+  "predicted_accuracy": 0.7712,
+  "same_answer_as_full_wave": 0.8571,
+  "full_wave_light_on_detectors": 0.08139620050668886,
+  "predicted_light_on_detectors": 0.08971444501719003,
+  "field_overlap_mean_first_2000_digits": 0.9161234579898785,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.00",
+  "n_lo": 1.0,
+  "model": "C: polymer, 3 x 3 samples per cell, 8 sub-steps",
+  "model_key": "bg1.50_up3_sub8",
+  "full_wave_accuracy": 0.686,
+  "predicted_accuracy": 0.7771,
+  "same_answer_as_full_wave": 0.8478,
+  "full_wave_light_on_detectors": 0.08139620050668886,
+  "predicted_light_on_detectors": 0.09712050436552408,
+  "field_overlap_mean_first_2000_digits": 0.9126560666956804,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.40",
+  "n_lo": 1.4,
+  "model": "A: air between thin masks, first implementation",
+  "model_key": "bg1.00_wrap_up1_sub1",
+  "full_wave_accuracy": 0.8996,
+  "predicted_accuracy": 0.4168,
+  "same_answer_as_full_wave": 0.4342,
+  "full_wave_light_on_detectors": 0.20185162563299086,
+  "predicted_light_on_detectors": 0.17020343507945868,
+  "field_overlap_mean_first_2000_digits": 0.39668792674335057,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.40",
+  "n_lo": 1.4,
+  "model": "A: air between thin masks",
+  "model_key": "bg1.00_up1_sub1",
+  "full_wave_accuracy": 0.8996,
+  "predicted_accuracy": 0.4116,
+  "same_answer_as_full_wave": 0.4293,
+  "full_wave_light_on_detectors": 0.20185162563299086,
+  "predicted_light_on_detectors": 0.16174727466042035,
+  "field_overlap_mean_first_2000_digits": 0.45717247264545585,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.40",
+  "n_lo": 1.4,
+  "model": "B: polymer, first implementation",
+  "model_key": "bg1.50_wrap_up1_sub1",
+  "full_wave_accuracy": 0.8996,
+  "predicted_accuracy": 0.9118,
+  "same_answer_as_full_wave": 0.9705,
+  "full_wave_light_on_detectors": 0.20185162563299086,
+  "predicted_light_on_detectors": 0.23364506037155233,
+  "field_overlap_mean_first_2000_digits": 0.8389984404415856,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.40",
+  "n_lo": 1.4,
+  "model": "B: polymer",
+  "model_key": "bg1.50_up1_sub1",
+  "full_wave_accuracy": 0.8996,
+  "predicted_accuracy": 0.9091,
+  "same_answer_as_full_wave": 0.9682,
+  "full_wave_light_on_detectors": 0.20185162563299086,
+  "predicted_light_on_detectors": 0.21468954389358072,
+  "field_overlap_mean_first_2000_digits": 0.9725449532632562,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.40",
+  "n_lo": 1.4,
+  "model": "B with 4 sub-steps per layer",
+  "model_key": "bg1.50_up1_sub4",
+  "full_wave_accuracy": 0.8996,
+  "predicted_accuracy": 0.9084,
+  "same_answer_as_full_wave": 0.9683,
+  "full_wave_light_on_detectors": 0.20185162563299086,
+  "predicted_light_on_detectors": 0.21723832165486756,
+  "field_overlap_mean_first_2000_digits": 0.9725359611683833,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.40",
+  "n_lo": 1.4,
+  "model": "B with 3 x 3 samples per cell",
+  "model_key": "bg1.50_up3_sub1",
+  "full_wave_accuracy": 0.8996,
+  "predicted_accuracy": 0.895,
+  "same_answer_as_full_wave": 0.9706,
+  "full_wave_light_on_detectors": 0.20185162563299086,
+  "predicted_light_on_detectors": 0.19091148901664987,
+  "field_overlap_mean_first_2000_digits": 0.9874108252750616,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.40",
+  "n_lo": 1.4,
+  "model": "C: polymer, 3 x 3 samples per cell, 2 sub-steps",
+  "model_key": "bg1.50_up3_sub2",
+  "full_wave_accuracy": 0.8996,
+  "predicted_accuracy": 0.8954,
+  "same_answer_as_full_wave": 0.9684,
+  "full_wave_light_on_detectors": 0.20185162563299086,
+  "predicted_light_on_detectors": 0.20241879796854143,
+  "field_overlap_mean_first_2000_digits": 0.9870822831546966,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.40",
+  "n_lo": 1.4,
+  "model": "C: polymer, 3 x 3 samples per cell, 4 sub-steps",
+  "model_key": "bg1.50_up3_sub4",
+  "full_wave_accuracy": 0.8996,
+  "predicted_accuracy": 0.8955,
+  "same_answer_as_full_wave": 0.9676,
+  "full_wave_light_on_detectors": 0.20185162563299086,
+  "predicted_light_on_detectors": 0.20777607570452677,
+  "field_overlap_mean_first_2000_digits": 0.9861795567518138,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "b_nlo1.40",
+  "n_lo": 1.4,
+  "model": "C: polymer, 3 x 3 samples per cell, 8 sub-steps",
+  "model_key": "bg1.50_up3_sub8",
+  "full_wave_accuracy": 0.8996,
+  "predicted_accuracy": 0.8955,
+  "same_answer_as_full_wave": 0.9675,
+  "full_wave_light_on_detectors": 0.20185162563299086,
+  "predicted_light_on_detectors": 0.21039413899879286,
+  "field_overlap_mean_first_2000_digits": 0.9855544767554499,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "a0",
+  "n_lo": 1.0,
+  "model": "A: air between thin masks, first implementation",
+  "model_key": "bg1.00_wrap_up1_sub1",
+  "full_wave_accuracy": 0.217,
+  "predicted_accuracy": 0.9022,
+  "same_answer_as_full_wave": 0.2239,
+  "full_wave_light_on_detectors": 0.06995262741052868,
+  "predicted_light_on_detectors": 0.10447901024630801,
+  "field_overlap_mean_first_2000_digits": 0.17174352144870977,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "a0",
+  "n_lo": 1.0,
+  "model": "A: air between thin masks",
+  "model_key": "bg1.00_up1_sub1",
+  "full_wave_accuracy": 0.217,
+  "predicted_accuracy": 0.8984,
+  "same_answer_as_full_wave": 0.2257,
+  "full_wave_light_on_detectors": 0.06995262741052868,
+  "predicted_light_on_detectors": 0.09308937223591486,
+  "field_overlap_mean_first_2000_digits": 0.21512666766633398,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "a0",
+  "n_lo": 1.0,
+  "model": "B: polymer, first implementation",
+  "model_key": "bg1.50_wrap_up1_sub1",
+  "full_wave_accuracy": 0.217,
+  "predicted_accuracy": 0.1561,
+  "same_answer_as_full_wave": 0.3912,
+  "full_wave_light_on_detectors": 0.06995262741052868,
+  "predicted_light_on_detectors": 0.14627235488855564,
+  "field_overlap_mean_first_2000_digits": 0.4826804934535594,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "a0",
+  "n_lo": 1.0,
+  "model": "B: polymer",
+  "model_key": "bg1.50_up1_sub1",
+  "full_wave_accuracy": 0.217,
+  "predicted_accuracy": 0.1654,
+  "same_answer_as_full_wave": 0.4263,
+  "full_wave_light_on_detectors": 0.06995262741052868,
+  "predicted_light_on_detectors": 0.11360869715841218,
+  "field_overlap_mean_first_2000_digits": 0.6382442381520921,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "a0",
+  "n_lo": 1.0,
+  "model": "B with 4 sub-steps per layer",
+  "model_key": "bg1.50_up1_sub4",
+  "full_wave_accuracy": 0.217,
+  "predicted_accuracy": 0.1647,
+  "same_answer_as_full_wave": 0.492,
+  "full_wave_light_on_detectors": 0.06995262741052868,
+  "predicted_light_on_detectors": 0.11672538275336897,
+  "field_overlap_mean_first_2000_digits": 0.6757358315984283,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "a0",
+  "n_lo": 1.0,
+  "model": "B with 3 x 3 samples per cell",
+  "model_key": "bg1.50_up3_sub1",
+  "full_wave_accuracy": 0.217,
+  "predicted_accuracy": 0.2358,
+  "same_answer_as_full_wave": 0.5743,
+  "full_wave_light_on_detectors": 0.06995262741052868,
+  "predicted_light_on_detectors": 0.04224314632761879,
+  "field_overlap_mean_first_2000_digits": 0.8812664497887402,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "a0",
+  "n_lo": 1.0,
+  "model": "C: polymer, 3 x 3 samples per cell, 2 sub-steps",
+  "model_key": "bg1.50_up3_sub2",
+  "full_wave_accuracy": 0.217,
+  "predicted_accuracy": 0.2133,
+  "same_answer_as_full_wave": 0.7346,
+  "full_wave_light_on_detectors": 0.06995262741052868,
+  "predicted_light_on_detectors": 0.06364819644912127,
+  "field_overlap_mean_first_2000_digits": 0.9059373452531686,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "a0",
+  "n_lo": 1.0,
+  "model": "C: polymer, 3 x 3 samples per cell, 4 sub-steps",
+  "model_key": "bg1.50_up3_sub4",
+  "full_wave_accuracy": 0.217,
+  "predicted_accuracy": 0.2031,
+  "same_answer_as_full_wave": 0.745,
+  "full_wave_light_on_detectors": 0.06995262741052868,
+  "predicted_light_on_detectors": 0.07606937229068514,
+  "field_overlap_mean_first_2000_digits": 0.9030473695415199,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ },
+ {
+  "device": "a0",
+  "n_lo": 1.0,
+  "model": "C: polymer, 3 x 3 samples per cell, 8 sub-steps",
+  "model_key": "bg1.50_up3_sub8",
+  "full_wave_accuracy": 0.217,
+  "predicted_accuracy": 0.2006,
+  "same_answer_as_full_wave": 0.7377,
+  "full_wave_light_on_detectors": 0.06995262741052868,
+  "predicted_light_on_detectors": 0.0829855610378499,
+  "field_overlap_mean_first_2000_digits": 0.8987609578452368,
+  "full_wave": {
+   "solver_version": 1,
+   "r": 6,
+   "settle_periods": 90
+  }
+ }
+]

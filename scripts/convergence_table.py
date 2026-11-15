@@ -15,6 +15,7 @@ for name, pre in runs.items():
     f = ow.read_field(pre + ".field")[-1]
     p = ow.powers(g, f[None])[0]
     rows.append({"run": name, "overlap_with_reference": round(float(abs(np.vdot(f, ref)) / np.linalg.norm(f) / np.linalg.norm(ref)), 4),
+                 "relative_field_difference": round(float(np.linalg.norm(f - ref) / np.linalg.norm(ref)), 4),
                  "largest_change_in_detector_share": round(float(np.abs(p / p.sum() - ow.powers(g, ref[None])[0] / ow.powers(g, ref[None])[0].sum()).max()), 4),
                  "wall_s_8_ranks_laptop": json.load(open(pre + ".json"))["wall_s"]})
 json.dump(rows, open("artifacts/convergence/a0_digit0.json", "w"), indent=1)

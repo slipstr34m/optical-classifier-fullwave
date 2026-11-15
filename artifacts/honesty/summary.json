@@ -5,7 +5,7 @@
   "full_wave_correct": 0,
   "oneway_correct": 2,
   "oneway_accuracy_10000_digits": 0.9022,
-  "mean_field_overlap": NaN,
+  "mean_field_overlap": 0.162,
   "light_on_detectors_full": 0.076,
   "light_on_detectors_oneway": 0.129
  },

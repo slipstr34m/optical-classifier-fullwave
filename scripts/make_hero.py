@@ -2,8 +2,6 @@
 
 Run: python scripts/make_hero.py <design dir> <wave3d .field with --volume 1> <digit index> <out.png>
 """
-import dataclasses
-import json
 import os
 import sys
 
@@ -13,16 +11,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from carved_light import oneway as ow
-from carved_light.design import load
+from carved_light.design import load, read_design
 
 design, fieldfile, digit, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
-meta = json.load(open(os.path.join(design, "design.json")))
-g = dataclasses.replace(ow.SMALL, n_lo=meta["n_lo"])
+g, model = read_design(design)
 solid = np.load(os.path.join(design, "solid.npy"))
 x, y = load(g, "test")
 amp = ow.embed(g, x[digit:digit + 1])
 full = ow.read_field(fieldfile)
-_, planes = ow.forward(g, amp, solid, planes=True, background=meta["background"])
+_, planes = ow.forward(g, amp, solid, model, planes=True)
 one = planes[:, 0]
 masks = ow.det_masks(g)
 
