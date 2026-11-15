@@ -38,3 +38,6 @@ runs/
 solver/wave3d
 uv.lock
 !devices/*.bin
+
+# --- raw solver fields pulled from the cluster (scores derived from them are committed) ---
+artifacts/basis/

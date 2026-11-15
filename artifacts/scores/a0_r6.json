@@ -1,0 +1,19 @@
+{
+ "design": "a0",
+ "r": 6,
+ "digits": 10000,
+ "n_lo": 1.0,
+ "background": 1.0,
+ "accuracy_full": 0.217,
+ "light_on_detectors_full": 0.06995262741052868,
+ "accuracy_oneway": 0.9022,
+ "light_on_detectors_oneway": 0.10447901024630801,
+ "models_agree": 0.2239,
+ "accuracy_full_95ci": [
+  0.2089,
+  0.2251
+ ],
+ "pixel_field_overlap_mean": 0.14726552197843254,
+ "core_seconds": 157856.92,
+ "worst_window_change": 0.03839
+}

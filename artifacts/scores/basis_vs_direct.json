@@ -1,0 +1,142 @@
+[
+ {
+  "design": "a0",
+  "digit": 0,
+  "label": 7,
+  "pred_direct": 9,
+  "pred_from_basis": 9,
+  "largest_share_difference": 4e-05,
+  "light_on_detectors_direct": 0.0759,
+  "light_on_detectors_from_basis": 0.0759
+ },
+ {
+  "design": "a0",
+  "digit": 1,
+  "label": 2,
+  "pred_direct": 4,
+  "pred_from_basis": 4,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.0759,
+  "light_on_detectors_from_basis": 0.0759
+ },
+ {
+  "design": "b_nlo1.40",
+  "digit": 0,
+  "label": 7,
+  "pred_direct": 7,
+  "pred_from_basis": 7,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.2294,
+  "light_on_detectors_from_basis": 0.2294
+ },
+ {
+  "design": "b_nlo1.40",
+  "digit": 1,
+  "label": 2,
+  "pred_direct": 2,
+  "pred_from_basis": 2,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.1806,
+  "light_on_detectors_from_basis": 0.1806
+ },
+ {
+  "design": "b_nlo1.40",
+  "digit": 2,
+  "label": 1,
+  "pred_direct": 1,
+  "pred_from_basis": 1,
+  "largest_share_difference": 4e-05,
+  "light_on_detectors_direct": 0.1751,
+  "light_on_detectors_from_basis": 0.1751
+ },
+ {
+  "design": "b_nlo1.40",
+  "digit": 3,
+  "label": 0,
+  "pred_direct": 0,
+  "pred_from_basis": 0,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.244,
+  "light_on_detectors_from_basis": 0.244
+ },
+ {
+  "design": "b_nlo1.40",
+  "digit": 4,
+  "label": 4,
+  "pred_direct": 4,
+  "pred_from_basis": 4,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.1778,
+  "light_on_detectors_from_basis": 0.1778
+ },
+ {
+  "design": "b_nlo1.40",
+  "digit": 5,
+  "label": 1,
+  "pred_direct": 1,
+  "pred_from_basis": 1,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.1965,
+  "light_on_detectors_from_basis": 0.1965
+ },
+ {
+  "design": "b_nlo1.00",
+  "digit": 0,
+  "label": 7,
+  "pred_direct": 7,
+  "pred_from_basis": 7,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.0854,
+  "light_on_detectors_from_basis": 0.0854
+ },
+ {
+  "design": "b_nlo1.00",
+  "digit": 1,
+  "label": 2,
+  "pred_direct": 2,
+  "pred_from_basis": 2,
+  "largest_share_difference": 3e-05,
+  "light_on_detectors_direct": 0.1079,
+  "light_on_detectors_from_basis": 0.1079
+ },
+ {
+  "design": "b_nlo1.00",
+  "digit": 2,
+  "label": 1,
+  "pred_direct": 1,
+  "pred_from_basis": 1,
+  "largest_share_difference": 3e-05,
+  "light_on_detectors_direct": 0.0703,
+  "light_on_detectors_from_basis": 0.0703
+ },
+ {
+  "design": "b_nlo1.00",
+  "digit": 3,
+  "label": 0,
+  "pred_direct": 0,
+  "pred_from_basis": 0,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.0929,
+  "light_on_detectors_from_basis": 0.0929
+ },
+ {
+  "design": "b_nlo1.00",
+  "digit": 4,
+  "label": 4,
+  "pred_direct": 4,
+  "pred_from_basis": 4,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.0727,
+  "light_on_detectors_from_basis": 0.0727
+ },
+ {
+  "design": "b_nlo1.00",
+  "digit": 5,
+  "label": 1,
+  "pred_direct": 1,
+  "pred_from_basis": 1,
+  "largest_share_difference": 5e-05,
+  "light_on_detectors_direct": 0.0723,
+  "light_on_detectors_from_basis": 0.0723
+ }
+]
