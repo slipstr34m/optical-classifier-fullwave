@@ -1,12 +1,12 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-cpu-env
+#SBATCH --job-name=optical-classifier-fullwave-cpu-env
 #SBATCH --partition=main
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
 #SBATCH --time=00:45:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # Builds (or updates) the project's CPU conda env from environment.yml at $KIT_CLUSTER_CPU_ENV.
 # Env building is real work: never on a login node. Package caches go to scratch.
 # Cost: 4 CPU + 4 (16 GB) = 8 SU/min -> at most 360 SU.

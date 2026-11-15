@@ -1,12 +1,12 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-serve-env
+#SBATCH --job-name=optical-classifier-fullwave-serve-env
 #SBATCH --partition=main
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
 #SBATCH --time=01:30:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # Builds THIS project's vLLM serving env at $KIT_CLUSTER_SERVE_ENV (python 3.12 + vllm + torch wheels,
 # which bundle their own CUDA runtime: no cuda module needed; the node driver must be new enough).
 # Known-good on 2026-10-25: vllm 0.32.0, torch 2.13.0+cu130, driver 580 (Discovery A40/A100); that

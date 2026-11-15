@@ -1,19 +1,19 @@
 [parallel P8] All jobs rebuild one shared binary with -march=native
 severity: minor -> verified minor (CONFIRMED) tested=False
 
-WHERE: /Users/shresthrana/csci596/carved-light/jobs/wave3d_smoke.sbatch lines 17-18, jobs/wave3d_scaling.sbatch lines 20-21, jobs/wave3d_basis.sbatch lines 20-21
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/jobs/wave3d_smoke.sbatch lines 17-18, jobs/wave3d_scaling.sbatch lines 20-21, jobs/wave3d_basis.sbatch lines 20-21
 
 CLAIM: Every job compiles to $KIT_CLUSTER_SCRATCH/build/<commit>/wave3d when it starts. Jobs at the same commit therefore overwrite the binary that running jobs launch from, with code tuned for whatever node the newest job landed on. Reasoning only, not tested.
 
 CONSEQUENCE: A basis job launches a new srun every 1.5 minutes: it can pick up a half-written file, or a binary built on another CPU type. The debug partition has 24-core nodes that are probably AVX-512 Xeons; a smoke job built there would make every later solve on an EPYC node die with an illegal instruction, silently (P7). For the scaling study, a job starting mid-series could change the binary between points.
 
-EVIDENCE: Script text; node types in /Users/shresthrana/csci596/carved-light/docs/cluster/facts_2026-11-14.txt (main: epyc-7513, epyc-7542, xeon-4116; debug: two idle 24-core nodes).
+EVIDENCE: Script text; node types in /Users/shresthrana/csci596/optical-classifier-fullwave/docs/cluster/facts_2026-11-14.txt (main: epyc-7513, epyc-7542, xeon-4116; debug: two idle 24-core nodes).
 
 SUGGESTED FIX: Build only if absent, into a temporary name, then mv (atomic); put the CPU model in the path, or use one portable target such as -march=x86-64-v3 for all jobs; print the binary's md5 in each log.
 
 --- VERIFIER ---
 REASONING: The script text plainly shows the hazard: all three job scripts compile unconditionally to $KIT_CLUSTER_SCRATCH/build/<commit>/wave3d with -march=native, and the basis job starts that file again about every 100 s. The failure scenarios are reasoning only, as the reviewer says; I could not test them (no cluster access, different linker here). They did not occur in the one risky case on record: the three sweeps started together at 17:19 and each finished all its pixels. Related and not in the finding: a job builds whatever commit the cluster clone is at when the job starts, so the pending scaling job will measure the solver as it is at about 01:44, not as it was when submitted. Minor is right.
 
-EVIDENCE: /Users/shresthrana/csci596/carved-light/jobs/wave3d_smoke.sbatch lines 17-18, /Users/shresthrana/csci596/carved-light/jobs/wave3d_scaling.sbatch lines 20-21, /Users/shresthrana/csci596/carved-light/jobs/wave3d_basis.sbatch lines 20-21 and 28. /Users/shresthrana/csci596/carved-light/docs/cluster/facts_2026-11-14.txt: main has epyc-7513, epyc-7542 and xeon-4116 nodes; debug has two idle 24-core nodes (d05-41, d05-42) next to main's 24-core xeon-4116 range; both smoke jobs ran on an EPYC 7313. /Users/shresthrana/csci596/carved-light/artifacts/basis: 196 files per device.
+EVIDENCE: /Users/shresthrana/csci596/optical-classifier-fullwave/jobs/wave3d_smoke.sbatch lines 17-18, /Users/shresthrana/csci596/optical-classifier-fullwave/jobs/wave3d_scaling.sbatch lines 20-21, /Users/shresthrana/csci596/optical-classifier-fullwave/jobs/wave3d_basis.sbatch lines 20-21 and 28. /Users/shresthrana/csci596/optical-classifier-fullwave/docs/cluster/facts_2026-11-14.txt: main has epyc-7513, epyc-7542 and xeon-4116 nodes; debug has two idle 24-core nodes (d05-41, d05-42) next to main's 24-core xeon-4116 range; both smoke jobs ran on an EPYC 7313. /Users/shresthrana/csci596/optical-classifier-fullwave/artifacts/basis: 196 files per device.
 
 FIX: Build only when the binary is absent, into a temporary name, then `mv`. Key the path by commit and CPU model, or use `-march=x86-64-v3` everywhere. Print the binary's md5 and the commit in each log.

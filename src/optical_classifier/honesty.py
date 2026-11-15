@@ -1,9 +1,9 @@
 """Spot check: run individual test digits of a designed block through the full-wave solver.
 
 A handful of digits is a smoke test, not a score (six digits cannot tell 69% from 100%); the score comes from
-carved_light.basis.  This is for looking at single cases and for cross-checking the pixel basis.
+optical_classifier.basis.  This is for looking at single cases and for cross-checking the pixel basis.
 
-Run: python -m carved_light.honesty <design dir> <r> <first digit> <count> [ranks] [settle periods]
+Run: python -m optical_classifier.honesty <design dir> <r> <first digit> <count> [ranks] [settle periods]
 Rewrites <design dir>/honesty_r<r>.jsonl (one JSON line per digit, a digit is never listed twice) and keeps
 the detector-plane fields in <design dir>/fullwave_r<r>/.
 """

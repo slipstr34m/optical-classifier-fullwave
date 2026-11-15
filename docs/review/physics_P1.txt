@@ -1,7 +1,7 @@
 [physics P1] Default settling stops the run while 6-8% of the field is still arriving, and window_change does not measure it
 severity: major -> verified minor (CONFIRMED) tested=True
 
-WHERE: solver/wave3d.c:171 (SETTLE = ceil(2*path)+10 = 90 periods for the real geometry), :293-302, :335-339 and :353 (two-window diagnostic). No --settle is passed in src/carved_light/honesty.py:31-32, src/carved_light/basis.py:38-40, jobs/wave3d_basis.sbatch:28-29. Statements: CHANGELOG.md 'Known limitations' ("Default settling leaves a 2-3% change ..."), README.md:69-71.
+WHERE: solver/wave3d.c:171 (SETTLE = ceil(2*path)+10 = 90 periods for the real geometry), :293-302, :335-339 and :353 (two-window diagnostic). No --settle is passed in src/optical_classifier/honesty.py:31-32, src/optical_classifier/basis.py:38-40, jobs/wave3d_basis.sbatch:28-29. Statements: CHANGELOG.md 'Known limitations' ("Default settling leaves a 2-3% change ..."), README.md:69-71.
 
 CLAIM: For the real geometry the output is the Fourier window over periods 94-98. On blocks with air pockets the detector-plane field is then still 6-8% (relative L2) away from its settled value; it approaches it with an e-folding time of about 30 periods, so about 200 periods are needed for 0.3%. The reported window_change (change between two consecutive 4-period windows) is not the remaining error: on the pocketed devices it is about 2.7 times smaller than the true distance, and on a uniform block it reads 3.2% when the output is already settled to 0.5% (the first echo between the two block faces, 3.5% of the field, arrives during the first of the two windows).
 
@@ -43,7 +43,7 @@ EVIDENCE: 1. Project's stored fields, a0 digit 0 (/private/tmp/claude-501/-Users
 
 Not reproduced: the reviewer's Monte Carlo and their 0.53% figure against an 'exact steady state of the scheme'.
 
-FIX: 1. Pass --settle 200 where quoted numbers are produced (src/carved_light/honesty.py:31-32, src/carved_light/basis.py:38-40, jobs/wave3d_basis.sbatch:28-29), or change the default at solver/wave3d.c:171 to SETTLE = (int)ceil(5.0 * path), which is 200 periods for the real geometry. Cost: 2.12 times the steps. Remaining error at r=4: 0.33% on a0, 0.15% on b_nlo1.00.
+FIX: 1. Pass --settle 200 where quoted numbers are produced (src/optical_classifier/honesty.py:31-32, src/optical_classifier/basis.py:38-40, jobs/wave3d_basis.sbatch:28-29), or change the default at solver/wave3d.c:171 to SETTLE = (int)ceil(5.0 * path), which is 200 periods for the real geometry. Cost: 2.12 times the steps. Remaining error at r=4: 0.33% on a0, 0.15% on b_nlo1.00.
 2. Reword CHANGELOG.md 'Known limitations': default settling leaves a 6-8% field error on air-pocket devices (about 1% for n_low = 1.4); window_change is the change between two consecutive 4-period windows, not the remaining error.
 3. Replace the diagnostic with one that bounds the error, for example the change between the output window and a window one block round trip (48 periods) earlier, or stop only when several successive window changes are below a tolerance.
 4. The existing default-settled basis sweeps need no rerun for the accuracy numbers: quote the measured effect (about 2% of predictions change, net under 0.1 point) next to them. Rerun only if settled fields themselves are needed.

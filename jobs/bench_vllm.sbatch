@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-bench-vllm
+#SBATCH --job-name=optical-classifier-fullwave-bench-vllm
 #SBATCH --partition=gpu
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -8,7 +8,7 @@
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=a40|a100|l40s
 #SBATCH --time=00:20:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # GPU-throughput points of the scaling study: one vLLM replica per GPU of this allocation
 # (scripts/serve_vllm_multi.sh), then kit.bench_vllm sends N calls round-robin (kit.vllm_client) to the
 # first g replicas, for g = 1..G, with 32 concurrent calls per replica: the whole series on the same GPUs,

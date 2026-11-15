@@ -12,8 +12,8 @@ import subprocess
 import numpy as np
 import pytest
 
-from carved_light import oneway as ow
-from carved_light import verify
+from optical_classifier import oneway as ow
+from optical_classifier import verify
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WAVE3D = os.path.join(ROOT, "solver", "wave3d")
@@ -93,7 +93,7 @@ def test_device_file_round_trip(tmp_path):
 
 def test_trained_model_is_the_evaluated_model():
     torch = pytest.importorskip("torch")
-    from carved_light.design import constants, detector_powers
+    from optical_classifier.design import constants, detector_powers
     g = dataclasses.replace(ow.SMALL, s=6, n_lo=1.3)
     solid = pocket_block(g, air=0.3)
     amp = np.stack([some_input(g, 1), some_input(g, 2)])
@@ -106,7 +106,7 @@ def test_trained_model_is_the_evaluated_model():
 
 def test_scoring_from_single_pixel_fields_equals_scoring_each_image():
     pytest.importorskip("torch")
-    from carved_light.design import pixel_basis, score_from_basis
+    from optical_classifier.design import pixel_basis, score_from_basis
     g = dataclasses.replace(ow.SMALL, s=4, gap_in=2, gap_out=6)
     solid = pocket_block(g, air=0.3)
     rng = np.random.default_rng(3)
@@ -236,7 +236,7 @@ def test_backward_run_gives_the_same_gradient_as_changing_one_cell_at_a_time(tmp
 def test_the_block_that_is_kept_is_the_one_that_did_best_on_digits_kept_out_of_training(tmp_path, capsys):
     import re
 
-    from carved_light import design
+    from optical_classifier import design
     first, nxt = str(tmp_path / "first"), str(tmp_path / "next")
     design.main([first, "--steps", "3", "--batch", "8"])
     with pytest.raises(SystemExit):

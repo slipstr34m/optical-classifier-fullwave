@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 
-from carved_light import oneway as ow
+from optical_classifier import oneway as ow
 
 g = ow.SMALL
 runs = {"r=6, default settling": "runs/design/a0/fullwave_r6/digit00000", "r=6, settle 200 periods": "runs/conv/a0_d0_r6_s200",

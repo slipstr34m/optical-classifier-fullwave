@@ -13,8 +13,8 @@ import time
 
 import numpy as np
 
-from carved_light import oneway as ow
-from carved_light.design import load, pixel_basis, read_design, score_from_basis
+from optical_classifier import oneway as ow
+from optical_classifier.design import load, pixel_basis, read_design, score_from_basis
 
 VARIANTS = [("A: air between thin masks, first implementation", ow.Model(1.0, False, 1, 1)),
             ("A: air between thin masks", ow.Model(1.0, True, 1, 1)),

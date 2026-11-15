@@ -1,7 +1,7 @@
 [analysis P8] The verification input is mostly paraxial and compared in the centre only; for the single-pixel inputs of the basis sweep the solver is 4.6-6.7% from open space at r=6, with a part next to the side walls that does not shrink with r
 severity: minor -> verified minor (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/src/carved_light/verify.py lines 24-30 (test_input) and 81 (c = slice(12, 52)); README.md lines 59-67
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/src/optical_classifier/verify.py lines 24-30 (test_input) and 81 (c = slice(12, 52)); README.md lines 59-67
 
 CLAIM: Only 2.4% of the test input's energy is outside the comparison region at the detector plane, and the region leaves out 3 of 8 columns of detectors 3 and 6 (columns 9-11 and 52-54). A one-wavelength pixel sends 46% of its energy outside that region and lights the absorbing side walls, which change the field within about 8 cells of them.
 

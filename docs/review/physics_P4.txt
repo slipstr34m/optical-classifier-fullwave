@@ -1,7 +1,7 @@
 [physics P4] Plane 0 of the .field output is not the launched field (7% off at r=6)
 severity: minor -> verified minor (CONFIRMED) tested=True
 
-WHERE: solver/wave3d.c:263 with m = 0 together with :320-325 (the sample is taken on the node that carries the source); src/carved_light/verify.py:85 (planes 0 and 1 are left out of the reported error).
+WHERE: solver/wave3d.c:263 with m = 0 together with :320-325 (the sample is taken on the node that carries the source); src/optical_classifier/verify.py:85 (planes 0 and 1 are left out of the reported error).
 
 CLAIM: The 5-point stencil has a second, strongly decaying root; the sheet source excites it and it lives on the source node (factor 0.07 per node away). Its predicted size relative to the launched wave is 7.6% at r=6 and 11.3% at r=4, a quarter cycle out of phase.
 
@@ -16,7 +16,7 @@ REASONING: The stored empty-space fields show it and a 1-D solution of the diffe
 
 Two refinements:
 - The exact size is 2 sin(t) / sqrt((16 - 2 cos t)^2 - 4) with t = k0 h, which is 9.8% / 7.1% / 5.5% at r = 4 / 6 / 8. That matches the measurement better than the reviewer's small-angle estimate (11.3% / 7.6%).
-- Because the extra part is in quadrature, the magnitude of plane 0 is off by only 1.2% at r=6. scripts/make_hero.py plots intensity, so the README picture is not visibly affected, and src/carved_light/verify.py:85 already leaves planes 0 and 1 out.
+- Because the extra part is in quadrature, the magnitude of plane 0 is off by only 1.2% at r=6. scripts/make_hero.py plots intensity, so the README picture is not visibly affected, and src/optical_classifier/verify.py:85 already leaves planes 0 and 1 out.
 
 Nothing at the detector plane is touched. Minor is right; it becomes mandatory only together with the P3 fix.
 

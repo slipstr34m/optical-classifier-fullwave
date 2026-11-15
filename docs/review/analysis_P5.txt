@@ -1,7 +1,7 @@
 [analysis P5] In the solver the block sits half a fine cell closer to the source than the coarse planes assume (z is node-centred, x and y are cell-centred)
 severity: minor -> verified minor (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/solver/wave3d.c lines 195-204 (block = nodes z0..z1-1 with z0 = KS + GIN*R) against line 263 (sample planes on nodes KS + m*R) and lines 238, 266-269 (cell-centred in x, y)
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/solver/wave3d.c lines 195-204 (block = nodes z0..z1-1 with z0 = KS + GIN*R) against line 263 (sample planes on nodes KS + m*R) and lines 238, 266-269 (cell-centred in x, y)
 
 CLAIM: A node carries the material of the half cell on either side, so the block occupies [gap_in*PITCH - h/2, (gap_in+S)*PITCH - h/2]. The one-way model and the .field plane indices assume [gap_in*PITCH, (gap_in+S)*PITCH]. The offset is lambda/24 at r=6 and shrinks only linearly with r.
 

@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-from carved_light import oneway as ow
+from optical_classifier import oneway as ow
 
 names = sys.argv[1:] or sorted(d for d in os.listdir("runs/design") if os.path.exists(os.path.join("runs/design", d, "solid.npy")))
 g = ow.SMALL

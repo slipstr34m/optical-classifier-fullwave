@@ -17,8 +17,8 @@ import sys
 
 import numpy as np
 
-from carved_light import oneway as ow
-from carved_light.design import load, read_design
+from optical_classifier import oneway as ow
+from optical_classifier.design import load, read_design
 
 r = int(sys.argv[1]) if len(sys.argv) > 1 else 6
 digit = int(sys.argv[2]) if len(sys.argv) > 2 else 0

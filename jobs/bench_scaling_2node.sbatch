@@ -1,12 +1,12 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-bench2n
+#SBATCH --job-name=optical-classifier-fullwave-bench2n
 #SBATCH --partition=main
 #SBATCH --nodes=2
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=64
 #SBATCH --mem=64G
 #SBATCH --time=00:10:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # Two-node point of the strong-scaling study (jobs/bench_scaling.sbatch is the one-node sweep). The same
 # TASK on N items, twice in ONE allocation: on one of its nodes (the same-hardware reference, nodes=1),
 # then split over both (srun, one task per node with all its CPUs; node k = SLURM_PROCID takes items

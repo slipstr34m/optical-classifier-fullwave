@@ -1,12 +1,12 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-fetch
+#SBATCH --job-name=optical-classifier-fullwave-fetch
 #SBATCH --partition=main
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
 #SBATCH --time=01:00:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # Download ungated model repos ANONYMOUSLY into $KIT_CLUSTER_HF_HOME (the cluster holds no token, ever).
 # Download only — no conda/pip work. Pins the fetched commit (refs/main -> sha) so offline jobs load by
 # repo id too, and prints revision + licence + size per repo for the CHANGELOG. Partial downloads

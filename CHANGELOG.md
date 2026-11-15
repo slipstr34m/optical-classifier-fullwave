@@ -1,4 +1,4 @@
-# CHANGELOG — carved-light
+# CHANGELOG — optical-classifier-fullwave
 
 ## Status
 - **Phase:** 1 (solver v2 with a verified backward run) done; 2 (exact scores) done for nine blocks; 3 (a design
@@ -22,10 +22,10 @@
   used) in their own words. Decided by the human on 2026-11-15: the README carries no statement about AI use (it
   is reserved for the slides); the human will make the repository public themselves.
 - **Private previews (only the owner of the Claude account can open them):** page
-  https://claude.ai/artifact/VptWwUxzekJmT9xcX7N3Ne (republish `page/dist/carved-light.html` with `det.txt`,
+  https://claude.ai/artifact/VptWwUxzekJmT9xcX7N3Ne (republish `page/dist/optical-classifier-fullwave.html` with `det.txt`,
   `vol.txt`, `block.txt` beside it); slides https://claude.ai/artifact/4mvuJ7BAt7RK6dAC5yM8V3
-- **Study material for the owner (outside the repository):** `../explainer/carved-light-explainer-brief.md` (a
-  brief for an animated explainer) and `../explainer/carved-light-fact-sheet.md` (256 teaching units, checked
+- **Study material for the owner (outside the repository):** `../explainer/explainer-brief.md` (a
+  brief for an animated explainer) and `../explainer/fact-sheet.md` (256 teaching units, checked
   against the files)
 - **Scheduled:** nothing
 
@@ -46,6 +46,23 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-15 13:10 — project renamed
+
+### Done
+- At the human's request the project has one plain name everywhere: "Full-Wave Verification of an Inverse-Designed
+  Optical Classifier"; repository and cluster folders `optical-classifier-fullwave`; Python package
+  `optical_classifier`; job names `optical-classifier-fullwave-*`. The earlier name was replaced in every tracked
+  file, including older changelog entries, review files and the cluster log extracts in `docs/cluster/`.
+- Consequence to know about: the cluster's own accounting still lists the 22 jobs run before the rename under
+  their original names, so the job names in `docs/cluster/sacct_*.txt` no longer match `sacct` letter for letter
+  (job ids, times and charges are untouched). The budget guard counts jobs by name prefix, so the service units
+  used before the rename are carried in `config/budget.yaml` as `sus_used_under_earlier_job_names: 31727` and
+  added to the used total (`scripts/sbatch_guard.sh`).
+- Git history is not rewritten: earlier commits and commit messages keep the earlier name.
+
+### Metrics
+- Tests: 219 passed, 8 skipped. Service units: unchanged, 31,604.
 
 ## 2026-11-15 12:30 — which digits fail, where the pockets are, the water block's light budget; corrections from a line-by-line reading
 
@@ -118,7 +135,7 @@
 - Final build of the page from that sweep: detector readings from the 196 detector-plane fields (16 bits, 48 x 48
   cells), the glowing cloud from 23 of the 65 planes (8 bits, every second cell). `page/dist/` holds the page for
   any web server (`index.html` + three `.bin` files, 7.3 MB) and for hosts without binary files
-  (`carved-light.html` + three base64 `.txt` files). Private preview updated.
+  (`optical-classifier-fullwave.html` + three base64 `.txt` files). Private preview updated.
 - `page/check.py` now also presses "Try a test digit" and "Replay carving" and loads the page once with reduced
   motion; `page/shots.py` takes the screenshots for the README and the slides.
 - `scripts/field_from_pixels.py`: one test digit's field on every plane, put together from the sweep by linearity.
@@ -320,7 +337,7 @@
   - default settling is the direct path plus three round trips of the block plus 10 periods (194 for the real
     geometry, was 90), three measurement windows and an estimate of what is still to come (physics P1);
   - run facts now include the solver version, the commit, and hashes of the device and the input.
-- Cheap model (`src/carved_light/oneway.py`, `design.py`): absorbing side walls in the air gaps too (the first
+- Cheap model (`src/optical_classifier/oneway.py`, `design.py`): absorbing side walls in the air gaps too (the first
   implementation let that light wrap around, science S1 / analysis P1), optional fine lateral sampling and
   sub-steps, one `Model` object shared by training (PyTorch) and evaluation (numpy), tested equal.
 - `verify.py`: exact transfer-matrix reference on every plane for any laterally uniform stack; cases empty, slab,
@@ -329,7 +346,7 @@
   interval as sampling only, reports close calls, writes straight to `artifacts/scores/` (analysis P9, P4).
 - Jobs: per-job builds, real-data checks that fail the job, binding, repeats, more scaling series, failure
   handling and a lock in the sweep job, materials read from `devices/<name>.json` (parallel P1, P5, P7-P11).
-- Tests: 11 project tests, one per confirmed finding where a test is possible (`tests/test_carved_light.py`).
+- Tests: 11 project tests, one per confirmed finding where a test is possible (`tests/test_optical_classifier.py`).
 
 ### Metrics
 - Smoke job 14255170 (`docs/cluster/smoke_14255170.log`, Xeon Silver 4116 node, gcc 13.3): same bytes for 1, 2, 4
@@ -408,8 +425,8 @@
 ## 2026-11-14 — solver, verification, first honesty tests (laptop only)
 
 ### Done
-- `solver/wave3d.c`: MPI full-wave solver; `src/carved_light/{oneway,design,verify,honesty,basis}.py`;
-  `tests/test_carved_light.py`; cluster jobs `jobs/wave3d_scaling.sbatch`, `jobs/wave3d_basis.sbatch`.
+- `solver/wave3d.c`: MPI full-wave solver; `src/optical_classifier/{oneway,design,verify,honesty,basis}.py`;
+  `tests/test_optical_classifier.py`; cluster jobs `jobs/wave3d_scaling.sbatch`, `jobs/wave3d_basis.sbatch`.
 - CLAUDE.md filled in; README report drafted; top image `docs/figures/hero.png` (`scripts/make_hero.py`).
 
 ### Metrics

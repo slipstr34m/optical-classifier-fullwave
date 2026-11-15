@@ -1,7 +1,7 @@
 [science S9] Statistics: what the current numbers justify, and small defects
 severity: minor -> verified minor (CONFIRMED) tested=False
 
-WHERE: README.md:78-89; src/carved_light/basis.py:67; src/carved_light/design.py:43,71
+WHERE: README.md:78-89; src/optical_classifier/basis.py:67; src/optical_classifier/design.py:43,71
 
 CLAIM: 0 of 2 allows a true accuracy up to 84% (two-sided 95%), 6 of 6 only shows more than 54%; A vs B on these digits is Fisher p=0.036 with the two A digits a subset of the six. One seed per design, and the one-way scores are not monotonic in contrast (84.5, 91.2, 92.0, 88.0), so seed noise is comparable to the contrast effect. basis.py uses a Wald interval and the word 'exact'.
 
@@ -18,7 +18,7 @@ EVIDENCE: Arithmetic:
 - 0 of 2: upper bound 1 - 0.025^(1/2) = 0.842
 - 6 of 6: lower bound 0.025^(1/6) = 0.541
 - Fisher exact for 0/2 against 6/6: 1/C(8,2) = 0.036
-- src/carved_light/basis.py line 67 is a Wald interval; committed CI 0.6769-0.6951 against Wilson 0.6768-0.6950
+- src/optical_classifier/basis.py line 67 is a Wald interval; committed CI 0.6769-0.6951 against Wilson 0.6768-0.6950
 
 Seeds (/private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v14_seed.py; train logs under /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/runs/seed/):
 - model B, air: seed 1 gives 0.8882 against seed 0 at 0.8803

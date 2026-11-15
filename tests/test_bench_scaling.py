@@ -196,7 +196,7 @@ def fake_cluster(tmp_path: Path) -> tuple[Path, dict]:
     for d in ("scripts", "jobs", "src", "config"):
         shutil.copytree(ROOT / d, proj / d, ignore=shutil.ignore_patterns("__pycache__"))
     env_text = next(p for p in (ROOT / "kit.env.example", ROOT / "kit.env") if p.exists()).read_text()   # a project has kit.env
-    for k, v in {"carved-light": "demo", "shresthr": "tester", "anakano_429": "acct", "slipstr34m": "me"}.items():
+    for k, v in {"optical-classifier-fullwave": "demo", "shresthr": "tester", "anakano_429": "acct", "slipstr34m": "me"}.items():
         env_text = env_text.replace(k, v)
     paths = {"KIT_CLUSTER_PROJECT_ROOT": tmp_path / "project", "KIT_CLUSTER_PATH": "/cluster/clone",
              "KIT_CLUSTER_ARTIFACTS": tmp_path / "artifacts", "KIT_CLUSTER_SCRATCH_ROOT": tmp_path / "scratch",

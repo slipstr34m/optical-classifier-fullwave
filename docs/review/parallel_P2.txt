@@ -1,7 +1,7 @@
 [parallel P2] With the project's build flags the result depends on how x is split
 severity: major -> verified major (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/solver/Makefile line 3 and the mpicc lines in jobs/wave3d_smoke.sbatch (18), jobs/wave3d_scaling.sbatch (21), jobs/wave3d_basis.sbatch (21): -ffast-math. Claim made in /Users/shresthrana/csci596/carved-light/solver/wave3d.c lines 11-13 and /Users/shresthrana/csci596/carved-light/README.md lines 52-53
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/solver/Makefile line 3 and the mpicc lines in jobs/wave3d_smoke.sbatch (18), jobs/wave3d_scaling.sbatch (21), jobs/wave3d_basis.sbatch (21): -ffast-math. Claim made in /Users/shresthrana/csci596/optical-classifier-fullwave/solver/wave3d.c lines 11-13 and /Users/shresthrana/csci596/optical-classifier-fullwave/README.md lines 52-53
 
 CLAIM: -ffast-math lets the compiler round differently in the vectorised part of the inner (x) loop and in its leftover cells. Which cells are leftovers depends on the subdomain width, so splitting x changes the numbers. The MPI logic is not at fault: without -ffast-math every decomposition I tried is byte-identical. The existing tests never see this because 1 vs 4 ranks splits only y and z, and 1 vs 8 on the 64-wide device gives widths 256 and 128.
 

@@ -1,4 +1,4 @@
-# Carved Light
+# Full-Wave Verification of an Inverse-Designed Optical Classifier
 
 **A block of clear plastic that reads handwriting with light, and a parallel full-wave simulation that checks
 whether it really would.**
@@ -137,7 +137,7 @@ transfer-matrix calculation per plane wave, reflections included, and the input 
 | solid 16-wavelength block, real geometry, patterned input | 10.30% | 2.17% | 0.75% | 2.44% | 61.0% | 5.1% |
 | solid 16-wavelength block, one input pixel | 28.26% | 6.67% | 3.67% | 5.52% | 117.6% | 7.4% |
 
-Source: `artifacts/verify/*.verify.json` (`python -m carved_light.verify <case> <r>`); the table is printed by
+Source: `artifacts/verify/*.verify.json` (`python -m optical_classifier.verify <case> <r>`); the table is printed by
 `scripts/report_tables.py verify`. Reading it:
 
 - The error falls with resolution as the method predicts until about 0.4%, where the comparison itself stops: the
@@ -262,7 +262,7 @@ or right.
 | b_nlo1.40 | n = 1.40 | model B: polymer, first implementation | 91.2% | **90.0%** | 89.0% to 91.3% | 97.0% | 23.4% → 20.2% |
 | c32_water | water, n = 1.33 | model C: polymer, 3 × 3 samples per cell | 91.7% | **91.5%** | 90.5% to 92.7% | 97.1% | 17.4% → 17.4% |
 
-Source: `artifacts/scores/<block>_r6.json` (`python -m carved_light.basis score`), from cluster jobs 14246745,
+Source: `artifacts/scores/<block>_r6.json` (`python -m optical_classifier.basis score`), from cluster jobs 14246745,
 14246746 and 14246747 (first version of the solver), and 14256700 (c32_air), 14256840 (b2_air), 14258694
 (c32_water), 14259430 (c32_air_ft1), 14261471 (c32_air_s1) and 14261195 (c34_air) with the second version; all at
 r = 6 with 90 settling periods. For
@@ -462,9 +462,9 @@ detector readings need only the first sweep.
 make -C solver                                    # needs an MPI compiler (mpicc)
 export PYTHONPATH=$PWD/src
 PY="uv run --no-project --with numpy --with torch --with scipy --with matplotlib python"
-$PY -m carved_light.verify slab5 6 4              # one exact-answer check: case, resolution, processes
-$PY -m carved_light.design runs/design/demo --nlo 1.0 --up 3 --sub 2 --soft-up 3 --soft-sub 2 --device mps
-$PY -m carved_light.honesty runs/design/demo 6 0 2 4     # two digits through the full solver (about a minute each)
+$PY -m optical_classifier.verify slab5 6 4              # one exact-answer check: case, resolution, processes
+$PY -m optical_classifier.design runs/design/demo --nlo 1.0 --up 3 --sub 2 --soft-up 3 --soft-sub 2 --device mps
+$PY -m optical_classifier.honesty runs/design/demo 6 0 2 4     # two digits through the full solver (about a minute each)
 $PY scripts/report_tables.py                      # the tables above, from the committed result files
 uv run --no-project --with pytest --with numpy --with pyyaml --with torch pytest tests -q
 ```

@@ -1,7 +1,7 @@
 [analysis P4] Convergence of the full-wave answer is shown for one digit of design a0 only, as an overlap that hides a 9-11% field difference; on the headline air device one of the six digits changes answer between r=4 and r=6
 severity: major -> verified major (CONFIRMED) tested=True
 
-WHERE: README.md lines 69-71 and 28-30; CHANGELOG.md lines 22-23; /Users/shresthrana/csci596/carved-light/artifacts/convergence/a0_digit0.json; /Users/shresthrana/csci596/carved-light/scripts/convergence_table.py; /Users/shresthrana/csci596/carved-light/src/carved_light/basis.py lines 66-67 (confidence interval)
+WHERE: README.md lines 69-71 and 28-30; CHANGELOG.md lines 22-23; /Users/shresthrana/csci596/optical-classifier-fullwave/artifacts/convergence/a0_digit0.json; /Users/shresthrana/csci596/optical-classifier-fullwave/scripts/convergence_table.py; /Users/shresthrana/csci596/optical-classifier-fullwave/src/optical_classifier/basis.py lines 66-67 (confidence interval)
 
 CLAIM: (1) The only resolution/settling check is digit 0 on a0, the device whose full-wave output is scrambled (winner share 0.160, runner-up 0.151). (2) 'Field overlap 0.996' corresponds to a relative L2 difference of 11.2%; the verification table uses L2 and quotes 0.65%/1.2% at r=6. (3) No model-B device has a convergence check. (4) accuracy_full_95ci is a sampling interval only.
 

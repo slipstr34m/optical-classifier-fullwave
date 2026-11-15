@@ -1,12 +1,12 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-bench
+#SBATCH --job-name=optical-classifier-fullwave-bench
 #SBATCH --partition=main
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=64
 #SBATCH --mem=64G
 #SBATCH --time=00:20:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # Strong-scaling sweep for the CSCI 596 "concepts applied" section: the same task at WORKERS = 64..1 in
 # ONE allocation (same node for every point). Stats land in $KIT_CLUSTER_ARTIFACTS/scaling/ for
 # scripts/pull_artifacts.sh all, then scripts/scaling_study.py makes the CSV + plot.

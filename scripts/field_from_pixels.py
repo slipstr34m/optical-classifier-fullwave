@@ -11,8 +11,8 @@ import sys
 
 import numpy as np
 
-from carved_light import oneway as ow
-from carved_light.design import load, read_design
+from optical_classifier import oneway as ow
+from optical_classifier.design import load, read_design
 
 design, work, digit, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 g, _ = read_design(design)

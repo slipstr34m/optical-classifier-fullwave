@@ -12,7 +12,7 @@ bit for bit.
 
 Writes <out>/det.bin (detector-plane field of every pixel, int16), vol.bin (field on a coarse set of points in
 the whole scene, int8), block.bin (the block at every recorded design step, one bit per cell) and index.html,
-a complete document that fetches those three files: copy the four to any web server.  Also carved-light.html
+a complete document that fetches those three files: copy the four to any web server.  Also optical-classifier-fullwave.html
 with det.txt, vol.txt and block.txt, the same page and the same bytes as base64 text, for a host that takes a
 page without its <head> and serves no binary files; and build.json (what went in).
 """
@@ -26,9 +26,9 @@ import re
 
 import numpy as np
 
-from carved_light import oneway as ow
-from carved_light.basis import check_solves
-from carved_light.design import ROOT, load, read_design, score_from_basis
+from optical_classifier import oneway as ow
+from optical_classifier.basis import check_solves
+from optical_classifier.design import ROOT, load, read_design, score_from_basis
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W0, WN = 8, 48                 # detector-plane window: cells W0 .. W0+WN-1 (every detector lies inside)
@@ -163,7 +163,7 @@ def main() -> None:
         if left:
             raise SystemExit("blanks left in the page: %s" % left)
         pages[ext] = html
-    open(os.path.join(a.out, "carved-light.html"), "w").write(pages[".txt"])
+    open(os.path.join(a.out, "optical-classifier-fullwave.html"), "w").write(pages[".txt"])
     head, body = pages[".bin"].split("</style>", 1)
     open(os.path.join(a.out, "index.html"), "w").write(
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'

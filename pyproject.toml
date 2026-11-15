@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "carved-light"
+name = "optical-classifier-fullwave"
 version = "0.0.1"
-description = "carved-light — built on carc-workflow-kit (laptop-driven work on USC CARC Discovery)"
+description = "optical-classifier-fullwave — built on carc-workflow-kit (laptop-driven work on USC CARC Discovery)"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"

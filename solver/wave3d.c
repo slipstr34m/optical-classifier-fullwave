@@ -12,9 +12,9 @@
  * Parallelism: 3-D domain decomposition with MPI (Cartesian topology, halo of two cells, six face exchanges
  * per step).  The arithmetic of a cell depends only on its global position, so the output is bit-identical for
  * any decomposition PROVIDED the compiler is not allowed to re-associate or fuse operations: build with
- * -ffp-contract=off and without -ffast-math (see Makefile; tests/test_carved_light.py checks it).
+ * -ffp-contract=off and without -ffast-math (see Makefile; tests/test_optical_classifier.py checks it).
  *
- * Geometry (shared with the cheap one-way model in src/carved_light/oneway.py): a coarse grid of N x N cells
+ * Geometry (shared with the cheap one-way model in src/optical_classifier/oneway.py): a coarse grid of N x N cells
  * of half a wavelength; planes  input | gap_in | S block layers | gap_out | detector, all in coarse cells.
  * Each coarse cell is r x r x r fine cells.  Coarse sample i sits at the centre of coarse cell i in x and y.
  * In z, coarse plane m lies on the FACE between fine nodes KS + m r - 1 and KS + m r, so block layer s fills
@@ -85,7 +85,7 @@ static double t_pack = 0, t_mpi = 0, t_wait = 0, t_update = 0, t_accum = 0;
 static void die(const char *m) { fprintf(stderr, "wave3d: %s\n", m); MPI_Abort(MPI_COMM_WORLD, 1); }
 
 /* The FNV-1a recipe.  Callers start it from this code's own value, not the standard offset basis, so standard
-   FNV-1a tools give a different number for the same bytes (src/carved_light/basis.py uses the same start). */
+   FNV-1a tools give a different number for the same bytes (src/optical_classifier/basis.py uses the same start). */
 static uint64_t fnv1a(const void *data, size_t n, uint64_t h) {
     const unsigned char *b = data;
     for (size_t i = 0; i < n; i++) { h ^= b[i]; h *= 1099511628211ULL; }

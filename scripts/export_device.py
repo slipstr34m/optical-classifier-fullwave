@@ -7,8 +7,8 @@ import os
 import shutil
 import sys
 
-from carved_light.basis import device_hash
-from carved_light.design import read_design
+from optical_classifier.basis import device_hash
+from optical_classifier.design import read_design
 
 design, name = sys.argv[1], sys.argv[2]
 g, model = read_design(design)

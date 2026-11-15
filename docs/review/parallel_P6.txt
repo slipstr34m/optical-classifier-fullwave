@@ -1,7 +1,7 @@
 [parallel P6] Kernel: half the cells pay for a sponge they are not in; x faces are expensive to pack; the cluster build looks unvectorised
 severity: major -> verified minor (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/solver/wave3d.c lines 306-319 (update loop, division on line 316) and lines 73 and 81 (x-face pack and unpack)
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/solver/wave3d.c lines 306-319 (update loop, division on line 316) and lines 73 and 81 (x-face pack and unpack)
 
 CLAIM: (a) 47.6% of cells have zero damping yet do the (1 - a) multiply, the division and the table lookup; the other 52.4% of all cells are absorbing layer. (b) Packing x faces reads two values per row: 5.2 + 3.9 ns per value against 0.8 + 0.7 for y faces and 0.25 + 0.34 for z faces. (c) Suspicion, not tested: on the cluster the loop is probably not vectorised. It runs at 3.42e8 cell updates/s per core there; on the laptop the same loop does 6.95e8 with vectorisation switched off and 1.47e9 with it on.
 

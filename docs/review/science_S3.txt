@@ -1,7 +1,7 @@
 [science S3] The slab '26%' is model A's wrong reference index, not the cost of ignoring reflections
 severity: major -> verified major (CONFIRMED) tested=True
 
-WHERE: src/carved_light/verify.py:88 (ow.forward called with the default background=1.0); README.md:24-25 and the table row at :64
+WHERE: src/optical_classifier/verify.py:88 (ow.forward called with the default background=1.0); README.md:24-25 and the table row at :64
 
 CLAIM: The abstract says the solver matches a slab 'with internal reflections' to 0.4% 'where the one-way model is off by 26%'. That 26% is computed with model A on a slab of solid polymer. Model B on the same slab is off by 7.2%, and by 3.2% once its window/wrap-around is removed; 3.2% is the part due to reflections.
 
@@ -16,7 +16,7 @@ REASONING: Every number reproduced. The 26% in the abstract and the verification
 
 EVIDENCE: Script: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v3_slab.py; log: /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/runs/v3_slab_numpy.log.
 
-Code: src/carved_light/verify.py line 88 calls ow.forward(G, amp[None], solid) with the default background=1.0.
+Code: src/optical_classifier/verify.py line 88 calls ow.forward(G, amp[None], solid) with the default background=1.0.
 
 Slab s=6 (the repo's case):
 - model A 0.26090, identical to artifacts/verify/slab.r*.verify.json

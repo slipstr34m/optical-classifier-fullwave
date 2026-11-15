@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-scaling
+#SBATCH --job-name=optical-classifier-fullwave-scaling
 #SBATCH --partition=main
 #SBATCH --nodes=1
 #SBATCH --ntasks=64
@@ -7,7 +7,7 @@
 #SBATCH --mem=48G
 #SBATCH --constraint=epyc-7513
 #SBATCH --time=01:00:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # Scaling study of solver/wave3d on one 64-core node.  Every point pins one rank per core, runs for about 20 s or
 # more and is repeated (all repeats are kept); a failed point is reported and the series continues.
 #   correct   the same case on 1, 8, 27 and 64 ranks must give the same bytes (real, non-zero data)

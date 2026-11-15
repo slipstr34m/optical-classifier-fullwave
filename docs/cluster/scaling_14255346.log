@@ -1,4 +1,4 @@
-built /scratch1/shresthr/carved-light/build/14255346/wave3d rev=40b3b0a md5=5c9ea80f4234cfca34e7378dd0314350 cc=gcc (GCC) 13.3.0 flags: -O3 -march=native -ffp-contract=off 
+built /scratch1/shresthr/optical-classifier-fullwave/build/14255346/wave3d rev=40b3b0a md5=5c9ea80f4234cfca34e7378dd0314350 cc=gcc (GCC) 13.3.0 flags: -O3 -march=native -ffp-contract=off 
 CPU(s):              64
 Thread(s) per core:  1
 Socket(s):           2
@@ -81,4 +81,4 @@ strong_r8_np16 rep 1: wave3d: 24.9 s, 5.01e+09 cell updates per second; of rank 
 strong_r8_np8 rep 1: wave3d: 28.5 s, 2.53e+09 cell updates per second; of rank time: update 86.4%, copy to/from buffers 4.0%, MPI calls 9.4%, barrier wait 0.0%; change bet
 === alone: 64 independent 1-rank runs at once, r = 4 ===
 alone: 64 runs, mean 3.56e+08 cell updates per second per core, 2.28e+10 for the node
-SCALING_DONE 116 result files in /project2/anakano_429/shresthr/artifacts/carved-light/scaling/14255346
+SCALING_DONE 116 result files in /project2/anakano_429/shresthr/artifacts/optical-classifier-fullwave/scaling/14255346

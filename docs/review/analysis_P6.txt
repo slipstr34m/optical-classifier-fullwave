@@ -1,7 +1,7 @@
 [analysis P6] The 0.14 overlap for model A is not in any committed artifact, is one digit rather than the mean, and summary.json holds NaN
 severity: minor -> verified minor (CONFIRMED) tested=True
 
-WHERE: README.md lines 80 and 87; CHANGELOG.md line 93; /Users/shresthrana/csci596/carved-light/artifacts/honesty/summary.json (a0 entry); /Users/shresthrana/csci596/carved-light/artifacts/honesty/a0_modelA_air_r6.jsonl; /Users/shresthrana/csci596/carved-light/scripts/honesty_table.py line 16; /Users/shresthrana/csci596/carved-light/src/carved_light/honesty.py lines 43-44
+WHERE: README.md lines 80 and 87; CHANGELOG.md line 93; /Users/shresthrana/csci596/optical-classifier-fullwave/artifacts/honesty/summary.json (a0 entry); /Users/shresthrana/csci596/optical-classifier-fullwave/artifacts/honesty/a0_modelA_air_r6.jsonl; /Users/shresthrana/csci596/optical-classifier-fullwave/scripts/honesty_table.py line 16; /Users/shresthrana/csci596/optical-classifier-fullwave/src/optical_classifier/honesty.py lines 43-44
 
 CLAIM: The a0 records were written by an earlier honesty.py and carry 'field_error' (|one - full| / |one|), not 'overlap'; honesty_table.py then writes NaN, which is not valid JSON. README cites artifacts/convergence/a0_digit0.json for the 0.14, but that file holds no one-way comparison. Separately, honesty.py appends to the .jsonl, so a rerun of the same digits doubles 'digits_tested'.
 

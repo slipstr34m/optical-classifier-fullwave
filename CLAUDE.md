@@ -1,11 +1,11 @@
-# CLAUDE.md — carved-light
+# CLAUDE.md — optical-classifier-fullwave
 
 You are a long-running agent working on this project across many sessions. This file is your plan and
 your rules. CHANGELOG.md is your memory. Every session starts with: read CLAUDE.md, read CHANGELOG.md,
 pick up the next unfinished task. `docs/PLAYBOOK.md` is the operating manual and `docs/LESSONS.md`
 explains every rule below that came from a failure — read both in session 1.
 
-Human: Shresth Rana. GitHub: `slipstr34m/carved-light`. Cluster user: `shresthr`,
+Human: Shresth Rana. GitHub: `slipstr34m/optical-classifier-fullwave`. Cluster user: `shresthr`,
 account `anakano_429`. Cluster paths live in `kit.env`; the one exception is each job's
 `#SBATCH --output` line, which spells the scratch log directory out because SLURM cannot expand
 variables there (a test keeps the two in agreement).
@@ -13,7 +13,7 @@ variables there (a test keeps the two in agreement).
 ---
 
 ## 1. Mission
-**Carved Light** — the final project for USC CSCI 596 (Prof. Aiichiro Nakano, Fall 2026). A solid block of
+**Full-Wave Verification of an Inverse-Designed Optical Classifier** — the final project for USC CSCI 596 (Prof. Aiichiro Nakano, Fall 2026). A solid block of
 clear polymer with tiny air pockets carved into it can classify an image using nothing but light: the
 image is a stencil in a laser beam, the pockets bend the light, and the brightest of ten detectors is the
 answer. Such blocks are designed with a cheap one-way model of light that ignores reflections. The
@@ -92,7 +92,7 @@ a key into any file in the repo, any log, or CHANGELOG.md.
 `scripts/sbatch_guard.sh` wraps every submission: it sums SUs already used (sacct), adds the remaining
 reservation of every queued and running job, projects the new job at its full time limit (every task of
 an array; a whole node for `--exclusive`), and refuses when the cap or a limit would be exceeded — and
-refuses when it cannot read the accounting. Every job is named `carved-light-...`: the ledger counts only
+refuses when it cannot read the accounting. Every job is named `optical-classifier-fullwave-...`: the ledger counts only
 those, and the guard refuses other names. Never call `sbatch` directly. Prove the guard refuses an
 over-budget request in session 1.
 
@@ -102,7 +102,7 @@ CLAUDE.md  CHANGELOG.md  README.md  kit.env  environment.yml  pyproject.toml
 config/      budget.yaml, solver/ (wave3d.c, Makefile), data/ (not committed), runs/ (not committed; curated results go to artifacts/)
 src/kit/     reusable helpers (vLLM client, HF cache resolver, scaling benchmarks, chained-run
              checkpoints, gate approval, dry-run-first publishing)
-src/carved_light/ the project's own code
+src/optical_classifier/ the project's own code
 jobs/        SLURM scripts (all submitted through scripts/sbatch_guard.sh)
 scripts/     remote.sh, pull_artifacts.sh, watch_job.sh, sbatch_guard.sh, cluster_setup.sh,
              job_env.sh, serve_vllm*.sh, session_report.py, scaling_study.py
@@ -118,7 +118,7 @@ S block layers | gap_out | detectors (all counted in coarse cells). A device fil
 gap_out followed by S*N*N bits (1 = polymer n=1.5, 0 = the second material: air unless `devices/<name>.json` says otherwise). `solver/wave3d` refines each coarse cell into
 r^3 fine cells, drives a sheet source that launches exactly the input field, runs to steady state and
 writes the complex amplitude on every coarse plane (`.field`) plus run facts (`.json`). The one-way model
-(`src/carved_light/oneway.py`) and the solver share geometry, sampling points and sign conventions, so
+(`src/optical_classifier/oneway.py`) and the solver share geometry, sampling points and sign conventions, so
 their fields are compared directly. Score = accuracy on the 10,000 MNIST test digits, where the answer is
 the detector with the most light. Inputs are 14 x 14 (2 x 2 mean-pooled MNIST), each pixel 2 coarse cells.
 
@@ -127,7 +127,7 @@ the detector with the most light. Inputs are 14 x 14 (2 x 2 mean-pooled MNIST), 
 verified and recorded; `cluster_setup.sh init`; CPU env built; guard proven to refuse an over-budget
 submission; `jobs/smoke_cpu.sbatch` passes (the test suite on a compute node). For GPU work: serving env
 built, weights fetched, one GPU smoke job served a model and got an answer.
-**Phase 1 — Solver.** Oracle: `python -m carved_light.verify empty|slab` errors fall with resolution
+**Phase 1 — Solver.** Oracle: `python -m optical_classifier.verify empty|slab` errors fall with resolution
 (4th order) and are below 1% at r=8; results identical for 1 and 8 ranks.
 **Phase 2 — Honesty test.** Oracle: a table of one-way vs full-wave accuracy for a one-way design, with
 the resolution and settling checks that show the full-wave number is converged.

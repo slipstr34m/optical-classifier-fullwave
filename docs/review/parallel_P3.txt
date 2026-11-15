@@ -1,7 +1,7 @@
 [parallel P3] The MPI_SUM gather turns -0.0 into +0.0 on more than one rank
 severity: minor -> verified minor (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/solver/wave3d.c lines 332-341 (loc/glob and MPI_Reduce with MPI_SUM)
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/solver/wave3d.c lines 332-341 (loc/glob and MPI_Reduce with MPI_SUM)
 
 CLAIM: Each sample is owned by one rank and the others contribute +0.0. A sample that underflowed to -0.0 stays -0.0 with one rank (MPI_Reduce copies) but becomes +0.0 with several ((-0.0) + (+0.0) = +0.0). The files then differ in bytes although no value differs.
 

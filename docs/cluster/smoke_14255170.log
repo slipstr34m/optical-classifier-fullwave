@@ -2,16 +2,16 @@ CPU(s):              24
 Thread(s) per core:  1
 Socket(s):           2
 Model name:          Intel(R) Xeon(R) Silver 4116 CPU @ 2.10GHz
-built /scratch1/shresthr/carved-light/build/14255170/wave3d rev=5062cdc md5=d8d19864ee85381b489e874ad143082c cc=gcc (GCC) 13.3.0 flags: -O3 -march=native -ffp-contract=off -fopt-info-vec-optimized
+built /scratch1/shresthr/optical-classifier-fullwave/build/14255170/wave3d rev=5062cdc md5=d8d19864ee85381b489e874ad143082c cc=gcc (GCC) 13.3.0 flags: -O3 -march=native -ffp-contract=off -fopt-info-vec-optimized
 vectorised loops reported by the compiler in the update kernel (row_free / row_damped):
-/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 32 byte vectors
-/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 16 byte vectors
-/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 32 byte vectors
-/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 16 byte vectors
-/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:143:24: optimized: loop vectorized using 32 byte vectors
-/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:143:24: optimized: loop vectorized using 16 byte vectors
-/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 32 byte vectors
-/project2/anakano_429/shresthr/carved-light/solver/wave3d.c:148:24: optimized: loop vectorized using 16 byte vectors
+/project2/anakano_429/shresthr/optical-classifier-fullwave/solver/wave3d.c:148:24: optimized: loop vectorized using 32 byte vectors
+/project2/anakano_429/shresthr/optical-classifier-fullwave/solver/wave3d.c:148:24: optimized: loop vectorized using 16 byte vectors
+/project2/anakano_429/shresthr/optical-classifier-fullwave/solver/wave3d.c:148:24: optimized: loop vectorized using 32 byte vectors
+/project2/anakano_429/shresthr/optical-classifier-fullwave/solver/wave3d.c:148:24: optimized: loop vectorized using 16 byte vectors
+/project2/anakano_429/shresthr/optical-classifier-fullwave/solver/wave3d.c:143:24: optimized: loop vectorized using 32 byte vectors
+/project2/anakano_429/shresthr/optical-classifier-fullwave/solver/wave3d.c:143:24: optimized: loop vectorized using 16 byte vectors
+/project2/anakano_429/shresthr/optical-classifier-fullwave/solver/wave3d.c:148:24: optimized: loop vectorized using 32 byte vectors
+/project2/anakano_429/shresthr/optical-classifier-fullwave/solver/wave3d.c:148:24: optimized: loop vectorized using 16 byte vectors
 === 1. odd-sized block (36 x 36 x 89 cells), every plane written ===
 wave3d: 0.2 s, 4.1e+08 cell updates per second; of rank time: update 93.2%, copy to/from buffers 0.2%, MPI calls 0.1%, barrier wait 0.0%; change between the last windows 1.67e-06 then 1.02e-06
   same bytes, non-zero: odd_np2_0,0,0.field

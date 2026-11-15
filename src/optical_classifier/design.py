@@ -1,6 +1,6 @@
 """Design a block with a cheap one-way model (gradient descent in PyTorch), starting from solid polymer.
 
-  python -m carved_light.design <out dir> [--steps 1400] [--seed 0] [--nlo 1.0] [--background 1.5]
+  python -m optical_classifier.design <out dir> [--steps 1400] [--seed 0] [--nlo 1.0] [--background 1.5]
                                 [--up 1 --sub 1] [--soft-up 1 --soft-sub 1] [--batch 64] [--hard-batch 0]
                                 [--legacy-gaps] [--device cpu|mps]
                                 [--init <design dir> [--correct <dir of full-wave pixel fields of that design>] [--lr 0.05]]

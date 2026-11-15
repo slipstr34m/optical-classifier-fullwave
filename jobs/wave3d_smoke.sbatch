@@ -1,12 +1,12 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-wave3d-smoke
+#SBATCH --job-name=optical-classifier-fullwave-wave3d-smoke
 #SBATCH --partition=debug
 #SBATCH --nodes=1
 #SBATCH --ntasks=8
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=8G
 #SBATCH --time=00:12:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # Does solver/wave3d build and run correctly on the cluster?  Every check compares real (non-zero) data and the
 # job exits 1 if any check fails:
 #   1. byte-identical output for 1, 4 and 8 ranks and several ways of splitting an odd-sized block

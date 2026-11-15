@@ -5,8 +5,8 @@ of its pixels, weighted by the pixel values.  196 solves (14 x 14 pixels) theref
 for every digit, with no sampling error.  (The solves themselves still carry the solver's own error: finite
 resolution and finite settling time.  score() reports how many digits are close calls.)
 
-  python -m carved_light.basis run   <design dir> <r> [ranks] [first pixel] [count] [settle]   (laptop, resumable)
-  python -m carved_light.basis score <design dir> <r> [dir with pixNNN.field files] [output json]
+  python -m optical_classifier.basis run   <design dir> <r> [ranks] [first pixel] [count] [settle]   (laptop, resumable)
+  python -m optical_classifier.basis score <design dir> <r> [dir with pixNNN.field files] [output json]
 """
 from __future__ import annotations
 

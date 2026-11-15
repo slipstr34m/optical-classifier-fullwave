@@ -2,7 +2,7 @@
 
 For every scored block: accuracy per digit class, how often each detector is the answer, and the confusion matrix
 of the full simulation (row = the true digit, column = the answer).  The per-digit answers are the files
-runs/design/<name>/pred_full_r6.npy (written by `python -m carved_light.basis score`) and pred_oneway.npy (written
+runs/design/<name>/pred_full_r6.npy (written by `python -m optical_classifier.basis score`) and pred_oneway.npy (written
 by the design run); the script stops if they do not reproduce the accuracies in artifacts/scores/<name>_r6.json.
 
 Run: python scripts/per_class.py [design names ...]    (writes artifacts/scores/per_class.json)
@@ -13,7 +13,7 @@ import sys
 
 import numpy as np
 
-from carved_light.design import ROOT
+from optical_classifier.design import ROOT
 
 names = sys.argv[1:] or sorted(f[:-8] for f in os.listdir("artifacts/scores") if f.endswith("_r6.json"))
 y = np.fromfile(os.path.join(ROOT, "data", "test_y.u8"), dtype=np.uint8).astype(int)

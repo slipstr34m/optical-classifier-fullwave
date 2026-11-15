@@ -16,8 +16,8 @@ import sys
 import numpy as np
 import torch
 
-from carved_light import oneway as ow
-from carved_light.design import constants, detector_powers, load, read_design
+from optical_classifier import oneway as ow
+from optical_classifier.design import constants, detector_powers, load, read_design
 
 name = sys.argv[1]
 r = int(sys.argv[2]) if len(sys.argv) > 2 else 6

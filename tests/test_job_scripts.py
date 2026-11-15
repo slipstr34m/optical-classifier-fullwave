@@ -78,7 +78,7 @@ def test_job_log_dirs_agree_with_kit_env():
 def test_every_job_is_named_for_the_ledger():
     # the guard refuses jobs whose name lacks budget.yaml's job_name_prefix ("<project>-")
     for job in JOBS:
-        assert re.search(r"^#SBATCH --job-name=carved-light-\S+|^#SBATCH --job-name=" + re.escape(_kit_env_values()["KIT_PROJECT"]) + r"-\S+",
+        assert re.search(r"^#SBATCH --job-name=optical-classifier-fullwave-\S+|^#SBATCH --job-name=" + re.escape(_kit_env_values()["KIT_PROJECT"]) + r"-\S+",
                          job.read_text(), re.M), job.name
 
 

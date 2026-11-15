@@ -14,7 +14,7 @@ import sys
 
 import numpy as np
 
-from carved_light import oneway as ow
+from optical_classifier import oneway as ow
 
 r = int(sys.argv[1]) if len(sys.argv) > 1 else 4
 ranks = int(sys.argv[2]) if len(sys.argv) > 2 else 4

@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-scaling2
+#SBATCH --job-name=optical-classifier-fullwave-scaling2
 #SBATCH --partition=main
 #SBATCH --nodes=2
 #SBATCH --ntasks-per-node=64
@@ -7,7 +7,7 @@
 #SBATCH --mem=48G
 #SBATCH --constraint=epyc-7513
 #SBATCH --time=00:25:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # The two-node points of the scaling study (submit after jobs/wave3d_scaling.sbatch has run cleanly):
 #   correct   128 ranks across two nodes give the same bytes as 1 rank
 #   strong    r = 6 on 128 ranks, and on 64 ranks spread 32 + 32 over the two nodes (meant as the same rank count

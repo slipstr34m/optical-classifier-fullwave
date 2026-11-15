@@ -2,7 +2,7 @@
 
 For every digit that was also run directly through the solver (artifacts/honesty/*.jsonl), rebuild its detector
 shares from the single-pixel fields and compare.  Agreement shows the solver is linear in the input and that the
-scoring in carved_light.basis combines the fields correctly.
+scoring in optical_classifier.basis combines the fields correctly.
 
 Run: python scripts/check_basis_against_direct.py   (writes artifacts/scores/basis_vs_direct.json)
 """
@@ -11,8 +11,8 @@ import os
 
 import numpy as np
 
-from carved_light import oneway as ow
-from carved_light.design import load, read_design
+from optical_classifier import oneway as ow
+from optical_classifier.design import load, read_design
 
 rows = []
 for name, direct in (("a0", "artifacts/honesty/a0_modelA_air_r6.jsonl"), ("b_nlo1.40", "artifacts/honesty/b_nlo1.40_r6.jsonl"),

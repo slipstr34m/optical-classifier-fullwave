@@ -1,7 +1,7 @@
 [analysis P2] The cluster 'bit-identical for 1, 4 and 8 ranks and across launchers' check compared files that are all zeros
 severity: major -> verified major (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/jobs/wave3d_smoke.sbatch line 21 (ARGS: --settle 4 --volume 0) and lines 37-39 (cmp); /Users/shresthrana/csci596/carved-light/docs/cluster/smoke_14246618.log and smoke_14246742.log (md5 lines); CHANGELOG.md lines 60-62
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/jobs/wave3d_smoke.sbatch line 21 (ARGS: --settle 4 --volume 0) and lines 37-39 (cmp); /Users/shresthrana/csci596/optical-classifier-fullwave/docs/cluster/smoke_14246618.log and smoke_14246742.log (md5 lines); CHANGELOG.md lines 60-62
 
 CLAIM: With --settle 4 the run lasts 12 periods, but the wave needs about 40 periods to reach the detector plane, and --volume 0 writes only that plane. Every file compared in both smoke jobs is the header plus 32,768 zero bytes. The only non-zero files in the second log (side A-D) all use the same rank count (2), so they show repeatability, not independence of the decomposition.
 

@@ -1,12 +1,12 @@
 # sacct -u shresthr -S 2026-11-14 -X -n -P -o JobID,JobName,State,ElapsedRaw,AllocTRES   (taken 2026-11-14 18:42:29)
-14246613|carved-light-wave3d-smoke|FAILED|2|billing=10,cpu=8,mem=8G,node=1
-14246614|carved-light-wave3d-smoke|FAILED|5|billing=10,cpu=8,mem=8G,node=1
-14246618|carved-light-wave3d-smoke|COMPLETED|34|billing=10,cpu=8,mem=8G,node=1
-14246622|carved-light-scaling|PENDING|0|
-14246623|carved-light-basis|CANCELLED by 609944|1362|billing=38,cpu=32,mem=24G,node=1
-14246624|carved-light-basis|CANCELLED by 609944|1362|billing=38,cpu=32,mem=24G,node=1
-14246626|carved-light-basis|CANCELLED by 609944|1330|billing=38,cpu=32,mem=24G,node=1
-14246742|carved-light-wave3d-smoke|COMPLETED|49|billing=10,cpu=8,mem=8G,node=1
-14246745|carved-light-basis|COMPLETED|4627|billing=38,cpu=32,mem=24G,node=1
-14246746|carved-light-basis|COMPLETED|4766|billing=38,cpu=32,mem=24G,node=1
-14246747|carved-light-basis|COMPLETED|4679|billing=38,cpu=32,mem=24G,node=1
+14246613|optical-classifier-fullwave-wave3d-smoke|FAILED|2|billing=10,cpu=8,mem=8G,node=1
+14246614|optical-classifier-fullwave-wave3d-smoke|FAILED|5|billing=10,cpu=8,mem=8G,node=1
+14246618|optical-classifier-fullwave-wave3d-smoke|COMPLETED|34|billing=10,cpu=8,mem=8G,node=1
+14246622|optical-classifier-fullwave-scaling|PENDING|0|
+14246623|optical-classifier-fullwave-basis|CANCELLED by 609944|1362|billing=38,cpu=32,mem=24G,node=1
+14246624|optical-classifier-fullwave-basis|CANCELLED by 609944|1362|billing=38,cpu=32,mem=24G,node=1
+14246626|optical-classifier-fullwave-basis|CANCELLED by 609944|1330|billing=38,cpu=32,mem=24G,node=1
+14246742|optical-classifier-fullwave-wave3d-smoke|COMPLETED|49|billing=10,cpu=8,mem=8G,node=1
+14246745|optical-classifier-fullwave-basis|COMPLETED|4627|billing=38,cpu=32,mem=24G,node=1
+14246746|optical-classifier-fullwave-basis|COMPLETED|4766|billing=38,cpu=32,mem=24G,node=1
+14246747|optical-classifier-fullwave-basis|COMPLETED|4679|billing=38,cpu=32,mem=24G,node=1

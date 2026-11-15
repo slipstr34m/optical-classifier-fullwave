@@ -1,7 +1,7 @@
 [science S2] '6 of 6' hides a large accuracy drop: the headline polymer/air device reads about 65% of digits in the full simulation, not 88%
 severity: major -> verified major (CONFIRMED) tested=True
 
-WHERE: README.md:28-30, 78-84, 88; src/carved_light/honesty.py:27 (always the first test digits)
+WHERE: README.md:28-30, 78-84, 88; src/optical_classifier/honesty.py:27 (always the first test digits)
 
 CLAIM: The six digits tested (test digits 0-5) are all digits that every cheap model gets right. A stratified sample of 34 other test digits through the unmodified solver shows the B/air block misreads many digits its one-way model reads correctly.
 
@@ -14,9 +14,9 @@ SUGGESTED FIX: Replace the 'digits read correctly' column by the 10,000-digit fu
 --- VERIFIER ---
 REASONING: This is now settled by the project's own exact result, committed while the review ran (commit 9bc1fae, 18:42): the polymer/air device reads 68.6% of the 10,000 digits in the full simulation against 88.0% in its one-way model. I recomputed it from the 196 pixel fields. The reviewer's estimate (65%, interval 46-77%, 'expect 65-70%') was right, and their per-stratum counts match the exact stratum accuracies. Their field files are genuine: my re-runs of two of them are bit-identical. My own simple random sample pointed the same way but drew low (14 of 30). That is sampling luck, not resolution: the r=6 superposition gives the same 14 of 30. The drop is specific to high contrast; the 1.40 device loses only 1.2 points. The 1.45 statement ('82%, inconclusive') I did not test; no exact sweep exists for it. Major rather than critical because the README labels six digits a smoke test, but the abstract's third bullet and the table must change.
 
-EVIDENCE: From /Users/shresthrana/csci596/carved-light/artifacts/scores/b_nlo1.00_r6.json: accuracy_full 0.686, accuracy_oneway 0.8803.
+EVIDENCE: From /Users/shresthrana/csci596/optical-classifier-fullwave/artifacts/scores/b_nlo1.00_r6.json: accuracy_full 0.686, accuracy_oneway 0.8803.
 
-Recomputed from /Users/shresthrana/csci596/carved-light/artifacts/basis/b_nlo1.00_r6/ with /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v19_exact.py:
+Recomputed from /Users/shresthrana/csci596/optical-classifier-fullwave/artifacts/basis/b_nlo1.00_r6/ with /private/tmp/claude-501/-Users-shresthrana-csci596/fad441a9-fb1c-59cf-8b56-8172fff24cc8/scratchpad/review/verify-science/py/v19_exact.py:
 - accuracy 68.60%, Wilson 95% 67.7-69.5%
 - McNemar discordant pairs: one-way right / full wrong 2191, the reverse 248
 - exact accuracy in the reviewer's four strata: 0.871 / 0.090 / 0.791 / 0.050, against their 10/12, 1/12, 4/5, 0/5

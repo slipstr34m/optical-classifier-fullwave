@@ -1,7 +1,7 @@
 [science S1] Most of the cheap-model vs full-simulation mismatch is two artefacts of the cheap model's implementation (periodic wrap-around in the air gaps, one sample per voxel), not ignored reflections
 severity: critical -> verified critical (CONFIRMED) tested=True
 
-WHERE: src/carved_light/oneway.py:85-88 and 94-97 (gap loops have no absorber, so the FFT wraps light around the box), :82-91 (one lateral sample per half-wavelength voxel); same model in src/carved_light/design.py:61,65. Affects README.md:8-10 (caption), 19-21 (However), 28-30, 78-84 (overlap and light columns)
+WHERE: src/optical_classifier/oneway.py:85-88 and 94-97 (gap loops have no absorber, so the FFT wraps light around the box), :82-91 (one lateral sample per half-wavelength voxel); same model in src/optical_classifier/design.py:61,65. Affects README.md:8-10 (caption), 19-21 (However), 28-30, 78-84 (overlap and light columns)
 
 CLAIM: The README reads the falling field overlap (0.92, 0.83, 0.74, 0.52) and 'about half the light is lost' as the price of a one-way model that ignores reflections. A one-way model with NO reflections reproduces the stored r=6 full-wave fields far better once two implementation choices are fixed: (a) the one-way model lets light that leaves the 32-wavelength box in the two air gaps re-enter from the opposite side, while the solver absorbs it; (b) it uses one sample per voxel, so sharp cubes are not represented.
 
@@ -35,7 +35,7 @@ New, against the exact r=6 pixel fields (all 196 pixels, 10,000 digits), repo ->
 
 New, own solver runs on a 48x48x12-cell crop of the air design (r=6 against r=8 full-wave overlap 0.9997). Overlap with r=8: model A 0.480, repo B 0.812, gap window 0.864, refined 0.970 (0.959 against r=4). Same crop at n_lo 1.30: 0.956 -> 0.987 -> 0.994.
 
-FIX: 1. In src/carved_light/oneway.py forward(), multiply by the window after every step of both gap loops. In src/carved_light/design.py run(), step through the gaps the same way (or zero-pad) instead of the single hin/hout transfer.
+FIX: 1. In src/optical_classifier/oneway.py forward(), multiply by the window after every step of both gap loops. In src/optical_classifier/design.py run(), step through the gaps the same way (or zero-pad) instead of the single hin/hout transfer.
 2. Add lateral oversampling (3 samples per voxel via np.repeat of the index map, band-limited input) with at least 4 z sub-steps. Use it for design and for the table's one-way columns.
 3. Reword README lines 8-10, 16-21 and 28-30 and the CHANGELOG line 'not a step-size error': the measured failures of the cheap model are reference index, boundary and lateral sampling. State that 14% of decisions at air contrast remain unexplained.
 4. Regression test: one-way against wave3d overlap on a small pocketed air device of at least 0.93 at r=4.

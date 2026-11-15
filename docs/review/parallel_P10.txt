@@ -1,7 +1,7 @@
 [parallel P10] Memory reservation: basis job pays for 24 GB and uses about 5; the same limits break a larger device
 severity: minor -> verified minor (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/jobs/wave3d_basis.sbatch lines 7 and 28
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/jobs/wave3d_basis.sbatch lines 7 and 28
 
 CLAIM: One r=6 solve on 8 ranks allocates 0.64 GB (fields, mask, buffers) plus MPI overhead, so four at once need roughly 4-5 GB. The job reserves 24 GB (6 of its 38 SU per minute) and 5 GB per step. In the other direction, a 128-wide device at r=8 needs 5.8-10.4 GB per solve (same or doubled depth), above the 5 GB step limit.
 
@@ -14,6 +14,6 @@ SUGGESTED FIX: For r=6: --mem=12G for the job and --mem=2500M per step. Derive b
 --- VERIFIER ---
 REASONING: The memory model and the arithmetic are right: my own model from the allocation sizes gives the same numbers, and the laptop's peak memory matches it. The billing premise is confirmed by the accounting record added during the review (billing=38 for 32 CPUs and 24 GB). What the steps really used on the cluster is not known here. MPI overhead per rank on Linux can be larger than on the laptop, so cut the step limit only after reading the real figure, because a step killed for memory is silent (P7). The 128-wide case is hypothetical: every device in the repository is 64 wide. Minor.
 
-EVIDENCE: Model: a0 r=6 on 8 ranks 0.644 GB of solver arrays; a0 r=16 on 64 ranks 11.8 GB; 128-wide at r=8 5.8 GB (same depth) and 10.4 GB (doubled depth). Measured peak resident memory, a0 r=4: 210 MB on 1 rank (model 189 MB); 66-71 MB per rank on 4 ranks (model 51 MB). /Users/shresthrana/csci596/carved-light/docs/cluster/sacct_2026-11-14_1842.txt: basis jobs 'billing=38,cpu=32,mem=24G', 4,627-4,766 s, so about 2,930-3,020 SU each, of which 6/38 is memory; 12 GB would save 7.9%. Work: a0 at r=8 is 6.42e11 updates per solve against 2.03e11 at r=6, so a sweep takes about 215-260 minutes against the 150-minute limit; a 128-wide, doubled-depth r=8 solve is 8.5e12 updates, 42 times an a0 r=6 solve. No integer overflow found at these sizes (sizes are size_t or long where products get large).
+EVIDENCE: Model: a0 r=6 on 8 ranks 0.644 GB of solver arrays; a0 r=16 on 64 ranks 11.8 GB; 128-wide at r=8 5.8 GB (same depth) and 10.4 GB (doubled depth). Measured peak resident memory, a0 r=4: 210 MB on 1 rank (model 189 MB); 66-71 MB per rank on 4 ranks (model 51 MB). /Users/shresthrana/csci596/optical-classifier-fullwave/docs/cluster/sacct_2026-11-14_1842.txt: basis jobs 'billing=38,cpu=32,mem=24G', 4,627-4,766 s, so about 2,930-3,020 SU each, of which 6/38 is memory; 12 GB would save 7.9%. Work: a0 at r=8 is 6.42e11 updates per solve against 2.03e11 at r=6, so a sweep takes about 215-260 minutes against the 150-minute limit; a 128-wide, doubled-depth r=8 solve is 8.5e12 updates, 42 times an a0 r=6 solve. No integer overflow found at these sizes (sizes are size_t or long where products get large).
 
 FIX: Read MaxRSS of the finished steps (`sacct -j <job> -o JobID,MaxRSS`), then set the job and step memory to about twice that; the model suggests 12 GB and 2.5-3 GB per step for r=6. Derive both from device size and r for other cases, and raise --time for r=8.

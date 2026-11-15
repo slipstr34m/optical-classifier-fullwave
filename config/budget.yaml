@@ -10,4 +10,6 @@ max_job_hours: 47.5            # gpu/main partitions allow 48 h; leave room to c
 warn_at_fraction: 0.7
 project_start_date: "2026-11-14"   # sacct counts this project's jobs from this date
 account: "anakano_429"
-job_name_prefix: "carved-light-"        # "this project's jobs" = jobs named like this; the guard refuses other names
+sus_used_under_earlier_job_names: 31727   # jobs run before the project was renamed (2026-11-15) carry another prefix in the
+                                          # cluster's accounting; their total by the guard's formula is added to the used figure
+job_name_prefix: "optical-classifier-fullwave-"        # "this project's jobs" = jobs named like this; the guard refuses other names

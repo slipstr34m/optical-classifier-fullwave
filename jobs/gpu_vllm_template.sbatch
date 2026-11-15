@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-gpu
+#SBATCH --job-name=optical-classifier-fullwave-gpu
 #SBATCH --partition=gpu
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -8,7 +8,7 @@
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=a40|a100|l40s
 #SBATCH --time=00:20:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # Template: serve a model with vLLM on this node, run a python module of the project against it, stop.
 #   MODEL     org/name of a pre-fetched, ungated repo          (default below)
 #   TP        tensor-parallel degree; with TP=2 also pass --gres=gpu:2 --mem=96G -c 16

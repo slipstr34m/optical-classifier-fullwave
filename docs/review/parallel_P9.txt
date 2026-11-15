@@ -1,7 +1,7 @@
 [parallel P9] Several smoke-test checks cannot fail
 severity: minor -> verified minor (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/jobs/wave3d_smoke.sbatch lines 32, 35-39, 41; /Users/shresthrana/csci596/carved-light/CHANGELOG.md line 35; /Users/shresthrana/csci596/carved-light/docs/cluster/smoke_14246618.log line 22
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/jobs/wave3d_smoke.sbatch lines 32, 35-39, 41; /Users/shresthrana/csci596/optical-classifier-fullwave/CHANGELOG.md line 35; /Users/shresthrana/csci596/optical-classifier-fullwave/docs/cluster/smoke_14246618.log line 22
 
 CLAIM: `wait || echo FAILED` never prints (wait returns 0). The concurrency verdict uses elapsed < 0.6 x sum, which also passes when only two of the four solves run at a time (ratio about 0.53). A cmp mismatch or a missing file only omits a line; the job still prints SMOKE_DONE and exits 0. The CHANGELOG says two solves side by side worked in job 14246618, but the log shows the second step waiting ('srun: Step created for StepId=14246618.3'), as the newer script comment admits.
 

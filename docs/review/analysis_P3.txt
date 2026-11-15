@@ -1,7 +1,7 @@
 [analysis P3] The '26%' one-way error on the slab is model A's diffraction error on a slab chosen at a transmission resonance; the project's preferred model B is off by 7% (3-5% with physical gap boundaries)
 severity: major -> verified major (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/src/carved_light/verify.py line 88 (ow.forward called with the default background 1.0 = model A) and line 21 (s=6); README.md lines 24-25 and 64; CHANGELOG.md line 85; /Users/shresthrana/csci596/carved-light/tests/test_carved_light.py line 58
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/src/optical_classifier/verify.py line 88 (ow.forward called with the default background 1.0 = model A) and line 21 (s=6); README.md lines 24-25 and 64; CHANGELOG.md line 85; /Users/shresthrana/csci596/optical-classifier-fullwave/tests/test_optical_classifier.py line 58
 
 CLAIM: The slab is 3 wavelengths of n=1.5, an optical thickness of exactly 9 half-waves, so reflections cancel in transmission at normal incidence (|t| = 1.0000). The 26% is therefore not the cost of ignoring reflections: it is model A propagating in air inside polymer. Model B, which also ignores reflections, is far closer on the same case.
 

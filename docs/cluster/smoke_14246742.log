@@ -33,12 +33,12 @@ same: pmix8
 same: sideB
 same: sideC
 same: sideD
-94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246742/mpirun1.field
-94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246742/mpirun8.field
-94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246742/pmix8.field
-07530e74998cfd22fcdfabae2f4eb319  /scratch1/shresthr/carved-light/smoke/14246742/sideA.field
-07530e74998cfd22fcdfabae2f4eb319  /scratch1/shresthr/carved-light/smoke/14246742/sideB.field
-07530e74998cfd22fcdfabae2f4eb319  /scratch1/shresthr/carved-light/smoke/14246742/sideC.field
-07530e74998cfd22fcdfabae2f4eb319  /scratch1/shresthr/carved-light/smoke/14246742/sideD.field
-94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246742/srun8.field
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/optical-classifier-fullwave/smoke/14246742/mpirun1.field
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/optical-classifier-fullwave/smoke/14246742/mpirun8.field
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/optical-classifier-fullwave/smoke/14246742/pmix8.field
+07530e74998cfd22fcdfabae2f4eb319  /scratch1/shresthr/optical-classifier-fullwave/smoke/14246742/sideA.field
+07530e74998cfd22fcdfabae2f4eb319  /scratch1/shresthr/optical-classifier-fullwave/smoke/14246742/sideB.field
+07530e74998cfd22fcdfabae2f4eb319  /scratch1/shresthr/optical-classifier-fullwave/smoke/14246742/sideC.field
+07530e74998cfd22fcdfabae2f4eb319  /scratch1/shresthr/optical-classifier-fullwave/smoke/14246742/sideD.field
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/optical-classifier-fullwave/smoke/14246742/srun8.field
 SMOKE_DONE

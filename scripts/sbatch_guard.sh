@@ -58,6 +58,7 @@ WARN_FRAC=$(yaml_get warn_at_fraction)
 START=$(yaml_get project_start_date)
 ACCOUNT=$(yaml_get account)
 PREFIX=$(yaml_get job_name_prefix)   # optional; empty = count every job of $USER on the account
+PRIOR_SUS=$(yaml_get sus_used_under_earlier_job_names); PRIOR_SUS=${PRIOR_SUS:-0}   # optional; added to the used total
 for v in MAX_SUS MAX_JOBS MAX_GPU_NODES MAX_HOURS WARN_FRAC START ACCOUNT; do
   [ -n "${!v}" ] || { echo "sbatch_guard: $v missing from $BUDGET" >&2; exit 2; }
 done
@@ -314,6 +315,7 @@ PROJECTED=$("$PY" -c "print(round($RATE_PER_NODE * $NODES * $HOURS * 60 * $TASKS
 
 # ---------- 4. the checks ----------
 USED=$(used_sus)
+USED=$("$PY" -c "print(float('$USED') + float('$PRIOR_SUS'))") || die "cannot add sus_used_under_earlier_job_names"
 RESERVED=$(reserved_sus)
 AFTER=$("$PY" -c "print(round($USED + $RESERVED + $PROJECTED, 1))")
 echo "sbatch_guard: used=${USED} SU; reserved_by_active=${RESERVED} SU (${ACTIVE} jobs); projected_max=${PROJECTED} SU (${NODES} node x ${RATE_PER_NODE} SU/min x ${HOURS} h x ${TASKS} task(s); part=${PART} cpus/node=${CPUS_PER_NODE} mem/node=${MEM_GB}G gpus/node=${GPUS_PER_NODE} ${GPU_TYPE}$([ "$EXCLUSIVE" -gt 0 ] && echo ' exclusive')); after=${AFTER} / cap=${MAX_SUS}; active_jobs=${ACTIVE}/${MAX_JOBS}"

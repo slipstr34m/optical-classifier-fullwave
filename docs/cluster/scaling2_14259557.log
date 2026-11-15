@@ -1,4 +1,4 @@
-built /scratch1/shresthr/carved-light/build/14259557/wave3d rev=913af41 md5=944226b2549986d8bf3fed94ed2ae040 cc=gcc (GCC) 13.3.0 flags: -O3 -march=native -ffp-contract=off 
+built /scratch1/shresthr/optical-classifier-fullwave/build/14259557/wave3d rev=913af41 md5=944226b2549986d8bf3fed94ed2ae040 cc=gcc (GCC) 13.3.0 flags: -O3 -march=native -ffp-contract=off 
 nodes: b04-08,b09-16
 Model name:          AMD EPYC 7513 32-Core Processor
 === correct ===
@@ -27,4 +27,4 @@ strong2_r8_np128 rep 1: wave3d: 32.1 s, 2.67e+10 cell updates per second; of ran
 weak2_r20_np125 rep 1: wave3d: 48.6 s, 3.16e+10 cell updates per second; of rank time: update 59.3%, copy to/from buffers 5.2%, MPI calls 35.4%, barrier wait 0.0%; change be
 weak2_r20_np125 rep 2: wave3d: 49.1 s, 3.13e+10 cell updates per second; of rank time: update 58.3%, copy to/from buffers 5.2%, MPI calls 36.5%, barrier wait 0.0%; change be
 weak2_r20_np125 rep 3: wave3d: 49.2 s, 3.12e+10 cell updates per second; of rank time: update 58.5%, copy to/from buffers 5.1%, MPI calls 36.3%, barrier wait 0.0%; change be
-SCALING2_DONE 20 result files in /project2/anakano_429/shresthr/artifacts/carved-light/scaling/14259557
+SCALING2_DONE 20 result files in /project2/anakano_429/shresthr/artifacts/optical-classifier-fullwave/scaling/14259557

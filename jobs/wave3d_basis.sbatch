@@ -1,14 +1,14 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-basis
+#SBATCH --job-name=optical-classifier-fullwave-basis
 #SBATCH --partition=main
 #SBATCH --nodes=1
 #SBATCH --ntasks=32
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=13G
 #SBATCH --time=02:30:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # One full-wave solve per input pixel (196) for a device: by linearity these give the full-wave score on all
-# 10,000 test digits (python -m carved_light.basis score, on the laptop).  Four solves run side by side, 8 ranks
+# 10,000 test digits (python -m optical_classifier.basis score, on the laptop).  Four solves run side by side, 8 ranks
 # each.  The materials come from devices/<name>.json, never from the command line.
 # Resumable: finished pixels are skipped, and only missing ones are scheduled.  One job per output directory
 # (a lock refuses a second one).  The job fails if a solve fails, if pixels are missing at the end, or if the

@@ -1,7 +1,7 @@
 [analysis P7] verify.py's 'exact' free-space reference is not converged in its padding: the empty-space error at r=8 is 0.20%, not 0.26%
 severity: minor -> verified minor (CONFIRMED) tested=True
 
-WHERE: /Users/shresthrana/csci596/carved-light/src/carved_light/verify.py line 33 (PAD = 8); README.md lines 24 and 63; CHANGELOG.md line 84; /Users/shresthrana/csci596/carved-light/artifacts/verify/empty.r6.verify.json and empty.r8.verify.json
+WHERE: /Users/shresthrana/csci596/optical-classifier-fullwave/src/optical_classifier/verify.py line 33 (PAD = 8); README.md lines 24 and 63; CHANGELOG.md line 84; /Users/shresthrana/csci596/optical-classifier-fullwave/artifacts/verify/empty.r6.verify.json and empty.r8.verify.json
 
 CLAIM: The reference is periodic on an 8x wider grid. The hard-edged test input has enough near-grazing content that the PAD=8 reference differs from a PAD=64 one by 0.18% in the comparison region, the same size as the solver error being measured at r=8.
 

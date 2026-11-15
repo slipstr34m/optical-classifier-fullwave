@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=carved-light-chain
+#SBATCH --job-name=optical-classifier-fullwave-chain
 #SBATCH --partition=gpu
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -8,7 +8,7 @@
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=a40|a100|l40s
 #SBATCH --time=04:00:00
-#SBATCH --output=/scratch1/%u/carved-light/logs/%x-%j.out
+#SBATCH --output=/scratch1/%u/optical-classifier-fullwave/logs/%x-%j.out
 # Template: a long GPU run as a chain of jobs ("links"). Each link serves the model, runs the project's
 # controller against it, then resubmits itself through the guard with --dependency=afterany:<this job>
 # and this link's own time limit, unless the run is DONE or STOPped.
