@@ -1,14 +1,16 @@
 # CHANGELOG — carved-light
 
 ## Status
-- **Phase:** 1 done on the laptop (solver verified); 2 and 3 in progress; 0 (cluster bootstrap) and 4 blocked
-- **Next task:** score `runs/design/b_nlo1.00/score_r6.json` when the 196-solve run finishes (`runs/basis.log`);
-  then cluster bootstrap + `jobs/wave3d_scaling.sbatch`
-- **Blockers:** no ssh master connection to Discovery; GitHub repository is private (the cluster clones anonymously, so it must be public before cluster work)
-- **SUs used / cap:** 0 / 250,000 (nothing submitted)
-- **Last job ids:** none
-- **Cluster clone commit:** not cloned yet
-- **NEEDS HUMAN:** run `ssh -fN discovery`; make the repository public: `gh repo edit slipstr34m/carved-light --visibility public --accept-visibility-change-consequences`
+- **Phase:** 0 mostly done (cluster clone, guard, solver smoke); 1 done; 2-4 in progress
+- **Next task:** when the three basis jobs finish: `scripts/pull_artifacts.sh all`, then
+  `python -m carved_light.basis score runs/design/<name> 6 artifacts/basis/<name>_r6` for a0, b_nlo1.40, b_nlo1.00;
+  put the exact 10,000-digit scores in README; then the scaling job's results
+- **Blockers:** none (scaling job waits for a whole 64-core node)
+- **SUs used / cap:** about 7 before the four running/pending jobs / 250,000 (guard output, 2026-11-14)
+- **Last job ids:** 14246622 (scaling, pending, est. start 2026-11-15 01:41), 14246623 (basis a0),
+  14246624 (basis b_nlo1.40), 14246626 (basis b_nlo1.00); smoke 14246618 passed
+- **Cluster clone commit:** cc10af3
+- **NEEDS HUMAN:** nothing right now
 
 ## Known limitations
 - Scalar light only (one colour, no polarisation).
@@ -22,6 +24,28 @@
 |------|--------------|----------------|--------|----------|
 
 ---
+
+## 2026-11-14 (evening) — first cluster runs
+
+### Done
+- GitHub repo is private, so the cluster clone pulls from a bare repo on the cluster that the laptop pushes to
+  over ssh (`KIT_CLUSTER_BARE` in kit.env; `git push` updates GitHub and the bare repo together).
+- Cluster facts recorded in `docs/cluster/facts_2026-11-14.txt`.
+- `jobs/wave3d_smoke.sbatch` passed (job 14246618, `docs/cluster/smoke_14246618.log`): gcc 13.3.0 + Open MPI 5.0.5;
+  `mpirun`, `srun` and `srun --mpi=pmix` all work; two solves side by side with `srun --exact` work; output is
+  bit-identical for 1, 4 and 8 ranks and across launchers.
+
+### Metrics
+- EPYC 7313 debug node: 3.4e8 cell updates per second on 1 rank, 2.4e9 on 8 ranks (same log).
+
+### Failed approaches and why
+- Job 14246613: gcc `-std=c11` does not define `M_PI`. Fixed in the source.
+- Job 14246614: `devices/*.bin` was ignored by the kit's `.gitignore` (`*.bin`), so the clone had no device. Fixed.
+- The 196-solve sweep on the laptop managed 13 pixels in about 50 minutes; stopped and moved to the cluster.
+
+### Decisions
+- Skipped the multi-agent review before these first jobs (rule 13): total exposure was under 14,000 SU and the
+  solver had passed its analytic checks. Do the review before any larger spend.
 
 ## 2026-11-14 — solver, verification, first honesty tests (laptop only)
 

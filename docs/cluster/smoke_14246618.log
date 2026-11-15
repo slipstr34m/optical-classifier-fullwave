@@ -1,0 +1,36 @@
+CPU(s):              32
+Thread(s) per core:  1
+Socket(s):           2
+Model name:          AMD EPYC 7313 16-Core Processor
+gcc (GCC) 13.3.0
+mpirun (Open MPI) 5.0.5
+=== mpirun 8 ===
+wave3d: grid 256 x 256 x 313 = 2.05e+07 cells, 8 ranks (2 x 2 x 2), r 4, 20 steps per period, dt/h 0.3992, 240 steps
+wave3d: 2.0 s, 2.48e+09 cell updates per second, halo exchange 11.6% of time, change between last two windows 0.00e+00
+=== srun 8 ===
+wave3d: grid 256 x 256 x 313 = 2.05e+07 cells, 8 ranks (2 x 2 x 2), r 4, 20 steps per period, dt/h 0.3992, 240 steps
+wave3d: 2.0 s, 2.42e+09 cell updates per second, halo exchange 13.9% of time, change between last two windows 0.00e+00
+=== srun pmix 8 ===
+wave3d: grid 256 x 256 x 313 = 2.05e+07 cells, 8 ranks (2 x 2 x 2), r 4, 20 steps per period, dt/h 0.3992, 240 steps
+wave3d: 2.0 s, 2.41e+09 cell updates per second, halo exchange 13.6% of time, change between last two windows 0.00e+00
+=== mpirun 1 ===
+wave3d: grid 256 x 256 x 313 = 2.05e+07 cells, 1 ranks (1 x 1 x 1), r 4, 20 steps per period, dt/h 0.3992, 240 steps
+wave3d: 14.4 s, 3.42e+08 cell updates per second, halo exchange 0.0% of time, change between last two windows 0.00e+00
+=== two solves side by side, 4 ranks each (srun --exact) ===
+wave3d: grid 256 x 256 x 313 = 2.05e+07 cells, 4 ranks (1 x 2 x 2), r 4, 20 steps per period, dt/h 0.3992, 240 steps
+wave3d: 3.8 s, 1.29e+09 cell updates per second, halo exchange 8.5% of time, change between last two windows 0.00e+00
+srun: Step created for StepId=14246618.3
+wave3d: grid 256 x 256 x 313 = 2.05e+07 cells, 4 ranks (1 x 2 x 2), r 4, 20 steps per period, dt/h 0.3992, 240 steps
+wave3d: 3.8 s, 1.29e+09 cell updates per second, halo exchange 7.9% of time, change between last two windows 0.00e+00
+BIT_IDENTICAL_1_VS_8
+same: srun8
+same: pmix8
+same: sideA
+same: sideB
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246618/mpirun1.field
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246618/mpirun8.field
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246618/pmix8.field
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246618/sideA.field
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246618/sideB.field
+94abd19707ca77c7556949b73c8fd9c6  /scratch1/shresthr/carved-light/smoke/14246618/srun8.field
+SMOKE_DONE

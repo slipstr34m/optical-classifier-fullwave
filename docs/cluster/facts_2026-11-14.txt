@@ -1,0 +1,129 @@
+### partitions
+PARTITION AVAIL  TIMELIMIT   NODES(A/I/O/T) NODELIST
+debug        up    1:00:00          2/2/0/4 b11-09,d05-[41-42],e23-02
+main*        up 2-00:00:00      205/0/0/205 a01-[02-05,07-09,11-14,16-19],a02-[02-05,07-09,11-14,16-19],a03-[02-05,07-09,11-14,16-19],a04-[02-05,07-09,16-19],b01-[02-04,07-08],b04-[01-08,15-21],b05-[01-08,15-21],b09-[01-08,15-21],b10-[01-05,17-21],b22-[01-32],d05-[26-40],d06-[15-28],d11-[19-42,44-47]
+gpu          up 2-00:00:00      116/0/2/118 a01-[01,06,15,20],a02-[01,06,15,20],a03-[01,06,15,20],a04-[01,06,15,20],b01-[01,06,15,20],b02-[01,06,15,20],b04-[09-14],b05-[09-14],b09-[09-13],b10-[09-11],b11-[13-14],b17-[14-16],b18-[16-18],c04-02,d11-[02-04],d13-[02-11],d14-[05-18],d23-[10,13-16],e21-[01-16],e22-[01-16],e23-01
+oneweek      up 7-00:00:00        41/4/0/45 d05-[06-15],d11-[09-18],d18-[11-35]
+largemem     up 7-00:00:00          5/0/0/5 a01-10,a02-10,a03-10,a04-10,b17-13
+htcondor     up 2-00:00:00          0/1/0/1 e10-12
+
+### gpu partition limits + SU billing weights
+   MaxNodes=UNLIMITED MaxTime=2-00:00:00 MinNodes=0 LLN=NO MaxCPUsPerNode=UNLIMITED MaxCPUsPerSocket=UNLIMITED
+   TRES=cpu=4184,mem=27173000M,node=118,billing=12250,gres/gpu=244,gres/gpu:a100=40,gres/gpu:a40=52,gres/gpu:l40s=22,gres/gpu:p100=76,gres/gpu:v100=54
+   TRESBillingWeights=CPU=1.0,Mem=0.25G,GRES/gpu:l40s=8.0,GRES/gpu:a100=8.0,GRES/gpu:a40=8.0,GRES/gpu:v100=4.0,GRES/gpu:p100=4.0
+
+### GPU node types (count, gres, cpus, mem MB, features = --constraint names)
+      4 gpu:a100:2 64 256000 epyc-7513,a100,a100-40gb,hdr100
+      8 gpu:a100:2 64 256000 epyc-7513,a100,a100-40gb,hdr200
+      8 gpu:a100:2 64 256000 epyc-7513,a100,a100-80gb,hdr200
+      8 gpu:a40:2 32 256000 epyc-7282,a40,hdr100
+      4 gpu:a40:2 32 256000 epyc-7282,a40,hdr200
+     14 gpu:a40:2 32 256000 epyc-7313,a40,hdr200
+      6 gpu:l40s:3 64 768000 epyc-9534,l40s,ndr200
+      1 gpu:l40s:4 64 768000 epyc-9354,l40s,ndr200
+     38 gpu:p100:2 20 128000 xeon-2640v4,p100,fdr56
+     27 gpu:v100:2 32 191000 xeon-6130,v100,fdr56
+
+### CPU node types on main (count, cpus, mem MB, features: a scaling series stays on one class)
+     90 64 256000 epyc-7513,hdr200
+     32 64 256000 epyc-7542,hdr200
+     29 24 192000 xeon-4116,fdr56
+     28 24 94000 xeon-4116,fdr56
+     26 64 256000 epyc-7513,hdr100
+
+### debug partition nodes
+NODELIST GRES STATE CPUS(A/I/O/T) REASON
+b11-09 gpu:a40:2 mix- 8/24/0/32 none
+d05-41 (null) idle 0/24/0/24 none
+d05-42 (null) idle 0/24/0/24 none
+e23-02 gpu:p100:2 mix 16/4/0/20 none
+
+### per-user QOS limits (running TRES / running jobs / queued jobs)
+normal|cpu=2000,gres/gpu=36|100|5000
+debug|cpu=48,gres/gpu=40|5|5
+largemem|cpu=64,mem=1500G|3|10
+hpcroot|cpu=20000,gres/gpu=360,mem=500T|1000|50000
+oneweek|cpu=208|50|50
+aerolab||100|5000
+albash||100|5000
+anemoi||100|5000
+arcf||100|5000
+banweiss||100|5000
+bouteiller||100|5000
+branicio||100|5000
+
+### storage
+--------------------------------------------------------------------------------
+Directory                  Size                    Files                        
+                                  Used       Limit           Used          Limit
+-------------------------- ----------- ----------- -------------- --------------
+/home1/shresthr               1.32 GiB     100 GiB         23,300      1,910,000
+/scratch1/shresthr             130 KiB   9.766 TiB              4     20,000,000
+/scratch2/shresthr              0 Byte   10.00 TiB              0     20,000,000
+/project2/anakano_429        89.00 GiB    1.00 TiB        290,834      6,000,000
+--------------------------------------------------------------------------------
+Note: /home1 and /project2 quota values are cached and update every few hours
+
+### allocation SUs (myaccount drifts by tens of SU between calls: NOT a ledger; scripts/session_report.py is)
+-----------------------------------------------------------------
+Cluster accounts                                                 
+-----------------------------------------------------------------
+User       Account         Cluster    Default         QOS        
+---------- --------------- ---------- --------------- -----------
+shresthr   anakano_429     discovery  anakano_429     normal      
+
+-----------------------------------------------------------------
+Cluster account service units (SUs)                              
+-----------------------------------------------------------------
+Account           Limit           Usage           Remaining      
+----------------- --------------- --------------- ---------------
+anakano_429       30000000        1128189         28871811       
+
+-----------------------------------------------------------------
+Allowed cluster partitions                                       
+-----------------------------------------------------------------
+Partition      Allowed accounts                                  
+-------------- --------------------------------------------------
+debug          ALL
+main           ALL
+gpu            ALL
+oneweek        ALL
+largemem       ALL
+htcondor       ALL
+
+### fair share (sshare RawUsage is half-life decayed: not a ledger either)
+Account                    User    RawUsage  FairShare 
+-------------------- ---------- ----------- ---------- 
+root                            23832491193            
+ abento_1399                        1250126            
+ aealmada_561                         37708            
+
+### what orders the queue: priority weights, then our pending jobs (age vs fair share) and their estimated starts
+          JOBID PARTITION   PRIORITY       SITE        AGE  FAIRSHARE    JOBSIZE  PARTITION        QOS
+        Weights                               1       7000       4000        100       3000       4000
+          JOBID PARTITION     USER   PRIORITY       SITE        AGE  FAIRSHARE    JOBSIZE  PARTITION        QOS
+             JOBID PARTITION     NAME     USER ST          START_TIME  NODES SCHEDNODES           NODELIST(REASON)
+
+### modules
+-- conda
+        conda/23.10.0
+        conda/24.3.0
+        conda/25.11.0
+-- cuda
+        cuda/12.4.1
+        cuda/12.6.3
+        cuda/12.9.1
+        cuda/13.0.3
+-- ffmpeg
+        ffmpeg/6.0
+        ffmpeg/7.0
+        ffmpeg/7.1.1
+        ffmpeg/9.0.2
+-- git
+        git/2.42.0
+        git/2.45.4
+        git/2.51.0
+        git/2.55.0
+
+### proxy env on the login node
+none
