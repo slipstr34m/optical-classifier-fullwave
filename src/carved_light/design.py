@@ -3,14 +3,22 @@
   python -m carved_light.design <out dir> [--steps 1400] [--seed 0] [--nlo 1.0] [--background 1.5]
                                 [--up 1 --sub 1] [--soft-up 1 --soft-sub 1] [--batch 64] [--hard-batch 64]
                                 [--legacy-gaps] [--device cpu|mps]
+                                [--init <design dir> [--correct <dir of full-wave pixel fields of that design>] [--lr 0.02]]
 
 The first 70% of the steps let a cell be partly polymer (soft), with the sharpness ramped up; the last 30% train
 the exact two-material block (hard).  --soft-up/--soft-sub choose the one-way model used in the soft phase and
 --up/--sub the model used in the hard phase and for the final score, so most of the training can run on the
 coarse model and only the end on the fine one.
 
-Writes <out>/device.bin (for solver/wave3d), solid.npy, design.json, snaps.npy + snaps.json (training replay),
-pred_oneway.npy and train.log, whose last line is the model's own score for the finished block.
+With --init the run continues from a finished block instead of solid polymer, and trains the two-material block
+directly (no soft phase).  With --correct as well, the cheap model is corrected by the full-wave solver: the
+solver's field for every input pixel of the starting block is known (a 196-solve sweep), and the cheap model is
+only trusted for how the field CHANGES when the block changes,
+    field(block) = cheap(block) + [full-wave(start) - cheap(start)].
+At the starting block this is the full-wave answer for every digit; a new sweep after some steps re-anchors it.
+
+Writes <out>/device.bin (for solver/wave3d), solid.npy, theta.npy, design.json, snaps.npy + snaps.json (training
+replay), pred_oneway.npy and train.log, whose last line is the model's own score for the finished block.
 """
 from __future__ import annotations
 
@@ -48,9 +56,18 @@ def constants(g: ow.Geometry, model: ow.Model, device: str = "cpu") -> dict:
     return {k: torch.tensor(v, device=device) for k, v in c.items()}
 
 
-def detector_powers(g: ow.Geometry, model: ow.Model, c: dict, amp: torch.Tensor, rho: torch.Tensor, save_memory: bool = False) -> torch.Tensor:
+def detector_powers(g: ow.Geometry, model: ow.Model, c: dict, amp: torch.Tensor, rho: torch.Tensor, save_memory: bool = False,
+                    offset: torch.Tensor | None = None) -> torch.Tensor:
+    """Detector powers (k, 10) for amplitudes (k, n, n); offset (k, n, n) is added to the detector-plane field first."""
+    e = detector_field(g, model, c, amp, rho, save_memory)
+    if offset is not None:
+        e = e + offset
+    return torch.einsum("nij,cij->nc", e.real ** 2 + e.imag ** 2, c["d"])
+
+
+def detector_field(g: ow.Geometry, model: ow.Model, c: dict, amp: torch.Tensor, rho: torch.Tensor, save_memory: bool = False) -> torch.Tensor:
     """The same model as oneway.forward, differentiable in rho (s, n, n) = the polymer fraction of every cell.
-    Returns detector powers (k, 10) for amplitudes (k, n, n)."""
+    Returns the detector-plane field (k, n, n) for amplitudes (k, n, n)."""
     up, sub, n = model.up, model.sub, g.n
     e = amp.to(torch.complex64)
     if up > 1:                                                    # band-limited interpolation onto the fine grid
@@ -82,8 +99,7 @@ def detector_powers(g: ow.Geometry, model: ow.Model, c: dict, amp: torch.Tensor,
         e = torch.fft.ifft2(torch.fft.fft2(e) * c["hair"])
         if model.gap_window:
             e = e * c["w"]
-    e = e[:, up // 2::up, up // 2::up]
-    return torch.einsum("nij,cij->nc", e.real ** 2 + e.imag ** 2, c["d"])
+    return e[:, up // 2::up, up // 2::up]
 
 
 def pixel_basis(g: ow.Geometry, solid: np.ndarray, model: ow.Model, chunk: int = 28) -> np.ndarray:
@@ -103,6 +119,26 @@ def score_from_basis(g: ow.Geometry, basis: np.ndarray, x: np.ndarray, y: np.nda
             "margin": top2[:, 1] - top2[:, 0]}
 
 
+def theta_from_solid(solid: np.ndarray, kern: torch.Tensor, margin: float = 0.15, steps: int = 400) -> torch.Tensor:
+    """Latent values whose blurred version has the sign pattern of a finished block, each cell `margin` from the
+    threshold: the starting point for continuing to train that block."""
+    want = torch.tensor(solid.astype(np.float32)) * 2 - 1
+    theta = torch.nn.Parameter(want.clone())
+    opt = torch.optim.Adam([theta], lr=0.05)
+    for _ in range(steps):
+        b = torch.nn.functional.conv3d(theta[None, None], kern, padding=1)[0, 0]
+        loss = torch.relu(margin - want * b).sum()
+        if loss.item() == 0:
+            break
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    b = torch.nn.functional.conv3d(theta[None, None], kern, padding=1)[0, 0]
+    if not bool(((b > 0).float() == torch.tensor(solid.astype(np.float32))).all()):
+        raise SystemExit("could not reproduce the starting block from latent values")
+    return theta.detach()
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -118,6 +154,9 @@ def main(argv=None) -> None:
     ap.add_argument("--hard-batch", type=int, default=0)
     ap.add_argument("--legacy-gaps", action="store_true", help="first implementation: no absorbing side walls in the air gaps")
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--init", default="", help="continue from this finished design (hard phase only)")
+    ap.add_argument("--correct", default="", help="directory with the solver's pixNNN.field files for the --init design")
+    ap.add_argument("--lr", type=float, default=0.05)
     a = ap.parse_args(argv)
     g = dataclasses.replace(ow.SMALL, n_lo=a.nlo)
     hard_model = ow.Model(a.background, not a.legacy_gaps, a.up, a.sub)
@@ -136,22 +175,35 @@ def main(argv=None) -> None:
     torch.set_num_threads(6)
     dev = a.device
     consts = {m: constants(g, m, dev) for m in {soft_model, hard_model}}
-    theta = torch.nn.Parameter(0.5 + 0.02 * torch.randn(g.s, g.n, g.n))      # solid, featureless polymer
-    opt = torch.optim.Adam([theta], lr=0.05, eps=1e-4)                       # large eps: cells that barely matter stay put
     k1 = torch.tensor([0.25, 0.5, 0.25])
     kern = (k1[:, None, None] * k1[None, :, None] * k1[None, None, :])[None, None]
+    delta, solid0 = None, None
+    if a.init:
+        solid0 = np.load(os.path.join(a.init, "solid.npy"))
+        tfile = os.path.join(a.init, "theta.npy")
+        theta = torch.nn.Parameter(torch.tensor(np.load(tfile)) if os.path.exists(tfile) else theta_from_solid(solid0, kern))
+        if a.correct:                                                        # full-wave minus cheap, for every input pixel
+            npix = g.pixn * g.pixn
+            full = np.stack([ow.read_field(os.path.join(a.correct, "pix%03d.field" % q))[-1] for q in range(npix)]).reshape(npix, -1)
+            delta = (full - pixel_basis(g, solid0, hard_model)).astype(np.complex64)
+    else:
+        theta = torch.nn.Parameter(0.5 + 0.02 * torch.randn(g.s, g.n, g.n))  # solid, featureless polymer
+    opt = torch.optim.Adam([theta], lr=a.lr, eps=1e-4)                       # large eps: cells that barely matter stay put
 
     def density(beta, hard):
         b = torch.nn.functional.conv3d(theta[None, None], kern, padding=1)[0, 0]
         soft = torch.sigmoid(beta * b)
         return soft + ((b > 0).float() - soft).detach() if hard else soft
 
-    soft_steps = int(a.steps * 0.7)
+    soft_steps = 0 if a.init else int(a.steps * 0.7)
+    tdelta = torch.tensor(delta, device=dev) if delta is not None else None
     snap_at = sorted({0, 25, 50, 100, *range(200, a.steps, 100)})
     snaps, info, accs = [], [], []
     rng = np.random.default_rng(a.seed)
     t0 = time.time()
     say("geometry %s" % (g,))
+    if a.init:
+        say("continuing from %s%s ; learning rate %g" % (a.init, " ; cheap model corrected by the full-wave fields in " + a.correct if a.correct else "", a.lr))
     say("soft phase: %d steps with model %s, batch %d ; hard phase: %d steps with model %s, batch %d ; seed %d ; torch %s numpy %s" % (
         soft_steps, soft_model.name, a.batch, a.steps - soft_steps, hard_model.name, a.hard_batch or a.batch, a.seed, torch.__version__, np.__version__))
     for i in range(a.steps):
@@ -162,7 +214,10 @@ def main(argv=None) -> None:
         beta = 48.0 if hard else 2.0 * 24 ** (i / soft_steps)
         amp = torch.tensor(ow.embed(g, xtr[idx]).astype(np.float32))
         rho = density(beta, hard)
-        p = detector_powers(g, model, consts[model], amp.to(dev), rho.to(dev), save_memory=model.up > 1).cpu()
+        off = None
+        if tdelta is not None:                                               # the correction for these digits: image @ (full - cheap)
+            off = (torch.tensor(xtr[idx], device=dev).to(torch.complex64) @ tdelta).reshape(batch, g.n, g.n)
+        p = detector_powers(g, model, consts[model], amp.to(dev), rho.to(dev), save_memory=model.up > 1, offset=off).cpu()
         tot = (amp ** 2).sum((1, 2))
         share = p / (p.sum(1, keepdim=True) + 1e-12)
         loss = torch.nn.functional.cross_entropy(20 * share, torch.tensor(ytr[idx])) - 0.2 * torch.log(p.sum(1) / tot + 1e-6).mean()
@@ -181,14 +236,23 @@ def main(argv=None) -> None:
     snaps.append(np.packbits(solid.reshape(-1)))
     info.append([a.steps, round(100 * float(np.mean(accs[-25:])), 1)])
     np.save(os.path.join(a.out, "solid.npy"), solid)
+    np.save(os.path.join(a.out, "theta.npy"), theta.detach().numpy())
     np.save(os.path.join(a.out, "snaps.npy"), np.stack(snaps))
     json.dump(info, open(os.path.join(a.out, "snaps.json"), "w"))
     json.dump({"n_lo": g.n_lo, "n_hi": g.n_hi, "steps": a.steps, "seed": a.seed, "batch": a.batch, "hard_batch": a.hard_batch or a.batch,
-               "model": dataclasses.asdict(hard_model), "soft_model": dataclasses.asdict(soft_model),
+               "model": dataclasses.asdict(hard_model), "soft_model": dataclasses.asdict(soft_model), "init": a.init, "correction": a.correct,
+               "learning_rate": a.lr, "cells_changed_from_init": float((solid != solid0).mean()) if solid0 is not None else None,
                "torch": torch.__version__, "numpy": np.__version__}, open(os.path.join(a.out, "design.json"), "w"), indent=1)
     ow.write_device(os.path.join(a.out, "device.bin"), g, solid)
-    res = score_from_basis(g, pixel_basis(g, solid, hard_model), xte, yte)
+    basis = pixel_basis(g, solid, hard_model)
+    res = score_from_basis(g, basis, xte, yte)
     np.save(os.path.join(a.out, "pred_oneway.npy"), res["pred"].astype(np.uint8))
+    if delta is not None:
+        before = score_from_basis(g, pixel_basis(g, solid0, hard_model) + delta, xte, yte)
+        after = score_from_basis(g, basis + delta, xte, yte)
+        say("CORRECTED model (cheap change on top of the full-wave fields of the starting block): accuracy %.4f at the start (the full-wave score) "
+            "-> %.4f predicted now ; light %.4f -> %.4f ; cells changed %.4f"
+            % (before["accuracy"], after["accuracy"], before["light_on_detectors"], after["light_on_detectors"], float((solid != solid0).mean())))
     say("FINAL one-way model %s, two-material block, 10000 unseen digits: accuracy %.4f ; light reaching a detector %.4f ; polymer fill %.4f ; %.0f s"
         % (hard_model.name, res["accuracy"], res["light_on_detectors"], solid.mean(), time.time() - t0))
 
