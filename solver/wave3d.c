@@ -20,12 +20,16 @@
  * sampled on the coarse grid on every coarse plane m = 0 (source plane) .. M (detector plane), with the
  * convention  u(t) = Re[A exp(-i w t)].  Output <out>.json: run facts and timings.
  */
+#define _DEFAULT_SOURCE /* M_PI under gcc -std=c11 */
 #include <math.h>
 #include <mpi.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 #define H 2 /* halo width */
 #define SPONGE_Z_WAVELENGTHS 3.0
 #define SPONGE_XY_COARSE 8 /* lateral sponge = the 8 coarse cells the one-way model also absorbs in */
