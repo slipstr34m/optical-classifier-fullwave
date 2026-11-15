@@ -120,7 +120,7 @@ transfer-matrix calculation per plane wave, reflections included, and the input 
 | slab of the second material, n = 1.3 | 4.27% | 0.92% | 0.43% | 1.13% | 19.8% | 10.2% |
 | polymer with three air layers inside | 5.58% | 1.53% | 0.75% | 1.24% | 21.0% | 18.5% |
 | solid 16-wavelength block, real geometry, patterned input | 10.30% | 2.17% | 0.75% | 2.44% | 61.0% | 5.1% |
-| solid 16-wavelength block, one input pixel | 28.26% | 6.67% | not run | 5.52% | 117.6% | 7.4% |
+| solid 16-wavelength block, one input pixel | 28.26% | 6.67% | 3.67% | 5.52% | 117.6% | 7.4% |
 
 Source: `artifacts/verify/*.verify.json` (`python -m carved_light.verify <case> <r>`); the table is printed by
 `scripts/report_tables.py verify`. Reading it:
