@@ -27,9 +27,10 @@ for each of 196 inputs.
 
 **We find.**
 
-1. *The referee.* A scalar full-wave solver (C and MPI, 3-D domain decomposition) that is within 1.5% of exact
-   answers for layered test blocks at the working resolution, and whose output is byte-for-byte the same for
-   every way of dividing the block among processes. (The scaling study on the cluster is queued; that section is pending.)
+1. *The referee.* A scalar full-wave solver (C and MPI, 3-D domain decomposition) that is within 1.6% of exact
+   answers for thin layered test blocks at the working resolution (2.2% for a solid block as thick as the
+   device), and whose output is byte-for-byte the same for every way of dividing the block among processes.
+   (The scaling study on the cluster is queued; that section is pending.)
 2. *The verdict.* Scored by the solver on all 10,000 MNIST test digits: a block designed with the
    thin-mask-in-air model of diffractive networks drops from 90.2% to 21.7%. With the model's reference medium
    set to polymer, a low-contrast block (polymer against n = 1.40) keeps 90.0% of its 91.2%, and an air-pocket
@@ -111,7 +112,15 @@ Error of the field on the detector plane against the exact answer (relative L2, 
 r = fine cells per half wavelength. Every test block is uniform sideways, so the exact answer is a
 transfer-matrix calculation per plane wave, reflections included, and the input is not uniform.
 
-VERIFY_TABLE
+| case (exact answer: transfer matrices) | r = 4 | r = 6 | r = 8 | inside the block, r = 6 | cheap model A | cheap model B |
+|---|---|---|---|---|---|---|
+| empty space | 3.10% | 0.66% | 0.36% | 0.71% | 3.0% | 27.3% |
+| polymer slab, 3 wavelengths (reflections cancel in transmission) | 5.43% | 1.20% | 0.49% | 1.93% | 25.6% | 4.8% |
+| polymer slab, 2.5 wavelengths (reflections do not cancel) | 5.18% | 1.43% | 0.76% | 2.75% | 27.2% | 9.2% |
+| slab of the second material, n = 1.3 | 4.27% | 0.92% | 0.43% | 1.13% | 19.8% | 10.2% |
+| polymer with three air layers inside | 5.58% | 1.53% | 0.75% | 1.24% | 21.0% | 18.5% |
+| solid 16-wavelength block, real geometry, patterned input | 10.30% | 2.17% | 0.75% | 2.44% | 61.0% | 5.1% |
+| solid 16-wavelength block, one input pixel | 28.26% | 6.67% | not run | 5.52% | 117.6% | 7.4% |
 
 Source: `artifacts/verify/*.verify.json` (`python -m carved_light.verify <case> <r>`); the table is printed by
 `scripts/report_tables.py verify`. Reading it:
@@ -119,12 +128,12 @@ Source: `artifacts/verify/*.verify.json` (`python -m carved_light.verify <case> 
 - The error falls with resolution as the method predicts until about 0.4%, where the comparison itself stops: the
   solver's box has absorbing walls and the exact answer is for open space (the launched field already differs by
   0.3%).
-- At the working resolution, r = 6, thin blocks are within 1.5%. Error grows with thickness: light at an angle
-  accumulates a direction-dependent phase error, and a single input pixel sends more of its light at steep
-  angles than a whole image does.
-- The cheap models are scored on the same cases. Model A (air between thin masks) is far off whenever there is
-  polymer; model B (polymer) is far off only in empty space and is 5 to 18% off where the missing reflections
-  matter.
+- At the working resolution, r = 6, thin blocks are within 1.6% on the detector plane and within 2.8% inside the
+  block. Error grows with thickness: light at an angle accumulates a direction-dependent phase error, and a
+  single input pixel sends more of its light at steep angles than a whole image does (6.7% at r = 6).
+- The cheap models are scored on the same cases (last two columns; their error does not depend on r). Model A
+  (air between thin masks) is far off whenever there is polymer; model B (polymer) is far off only in empty
+  space, and 5 to 18% off where the reflections it leaves out matter.
 
 On real devices the field is less accurate than on these test blocks: between r = 6 and r = 8 (both settled for
 200 periods) the detector-plane field of block a0 differs by 8.5%, while each detector's share of the light moves
@@ -149,6 +158,11 @@ independent runs) is queued as job 14255346; its section will replace this one.
 ## Results
 
 ### Scores on all 10,000 test digits
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/finding_dark.png">
+  <img src="docs/figures/finding_light.png" alt="For each block, the share of 10,000 unseen digits read correctly: what the cheap design model promised against what the full simulation measured">
+</picture>
 
 The solver is linear in the input, so one solve per input pixel (196) gives the detector fields of every digit,
 with no sampling error. What remains is the solver's own error; "close calls" are digits whose top two detectors
@@ -197,6 +211,26 @@ for a0 and b_nlo1.40. Reading it:
 - None of these models contains reflections. For the low-contrast block every polymer model already agrees with
   the solver on 97% of digits.
 
+### Does the cheap model point the same way as the solver?
+
+The solver can also give the gradient of the design loss with respect to every block cell, by one extra backward
+run in which the detectors radiate back into the block (the adjoint method, exact here because the discrete
+operator is symmetric). Checked against brute force on a small air-pocket block: for the ten cells that matter
+most, the backward-run gradient is within 1.5% of the derivative measured by changing that one cell
+(`artifacts/verify/gradient_check_r4.json`, `scripts/gradient_check.py`).
+
+That makes it possible to ask whether a cheap model would push the design in the right direction. For the
+air-pocket block b_nlo1.00 and two test digits at r = 6 (`artifacts/scores/gradient_agreement_b_nlo1.00.json`):
+
+| cheap model | cosine with the solver's gradient, polymer cells | pocket cells | same sign among the 1,000 cells that matter most |
+|---|---|---|---|
+| B: polymer | 0.52, 0.44 | 0.23, 0.30 | 86%, 83% |
+| C: 3 × 3 samples per cell, 2 sub-steps | 0.79, 0.87 | 0.54, 0.67 | 98%, 99% |
+| C: 3 × 3 samples per cell, 4 sub-steps | 0.80, 0.87 | 0.56, 0.67 | 98%, 99% |
+
+Two digits are a first look, not a measurement, but the picture agrees with the table above: the refined model
+is a usable guide for design, and the solver's own gradient is there for the part it gets wrong.
+
 ### Where the light goes
 
 Pending: `scripts/energy_budget.py` splits the incoming light of each block into reflected, reaching the detector
@@ -238,7 +272,8 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 - The full-simulation score of the block designed with the refined model, and blocks at the liquid contrasts
   designed with it; several seeds.
 - The energy budget; a redrawn top figure with one colour scale.
-- Putting the solver inside the design loop (it needs a backward run that does not exist yet).
+- Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
+  cluster does not exist yet.
 - Polarised light; a connectivity constraint so that pockets can be emptied.
 - The interactive page fed by full-simulation fields.
 
