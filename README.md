@@ -29,7 +29,8 @@ for each of 196 inputs.
 1. *The referee.* A scalar full-wave solver (C and MPI, 3-D domain decomposition) that is within 1.6% of exact
    answers for thin layered test blocks at the working resolution (2.2% for a solid block as thick as the
    device), and whose output is byte-for-byte the same for every way of dividing the block among processes.
-   (The scaling study on the cluster is queued; that section is pending.)
+   On a 64-core node it reaches 83% of the node's measured ceiling, which is set by memory bandwidth, not by
+   the number of cores.
 2. *The verdict.* Scored by the solver on all 10,000 MNIST test digits: a block designed with the
    thin-mask-in-air model of diffractive networks drops from 90.2% to 21.7%. With the model's reference medium
    set to polymer, a low-contrast block (polymer against n = 1.40) keeps 90.0% of its 91.2%, and an air-pocket
@@ -144,18 +145,63 @@ classification-level results are robust at r = 6 and field-level statements are 
 
 ### Parallel behaviour
 
-Measured so far (cluster job 14255170, a 24-core Xeon Silver 4116 node, gcc 13.3 and Open MPI 5.0.5, log in
-`docs/cluster/smoke_14255170.log`):
+Measured on one 64-core node of the CARC Discovery cluster (two AMD EPYC 7513 processors, 8 memory domains of 8
+cores each; gcc 13.3, Open MPI 5.0.5; one process pinned per core, in core order). Job 14255346; every point runs
+for about 20 s, and the 69-million-cell points are medians of three runs that agree within 1.3%.
 
-- the same bytes on 1, 2, 4 and 8 processes and for six ways of cutting an odd-sized block, and on 1 and 8
-  processes for the real device, all compared on non-zero data;
-- the kernel is vectorised: 5.35e8 cell updates per second on one core, against 1.53e8 with vectorisation
-  switched off and 5.53e8 with `-ffast-math` (so strict arithmetic costs 3%);
-- 8 processes: 3.7e9 cell updates per second on the real device at r = 4.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/scaling/strong_14255346_dark.png">
+  <img src="docs/scaling/strong_14255346_light.png" alt="Cell updates per second against the number of processes for three problem sizes, in total and per process, with the node's ceiling marked">
+</picture>
 
-The scaling study (strong scaling on 1 to 64 processes at three problem sizes, weak scaling on 1, 8, 27 and 64,
-block, pencil and slab decompositions, waiting against transfer time, and a memory-bandwidth baseline of 64
-independent runs) is queued as job 14255346; its section will replace this one.
+The 69-million-cell problem (r = 6, the working resolution):
+
+| processes | cell updates per second | speed-up over 1 | share of the node's ceiling |
+|---|---|---|---|
+| 1 | 1.41e9 | 1.0× | (one process alone is not limited by memory) |
+| 2 | 2.35e9 | 1.7× | |
+| 4 | 2.66e9 | 1.9× | |
+| 8 | 2.53e9 | 1.8× | 89% |
+| 16 | 4.91e9 | 3.5× | 86% |
+| 32 | 9.18e9 | 6.5× | 81% |
+| 64 | 18.91e9 | 13.4× | 83% |
+
+- **The limit is memory, not cores.** One process alone updates 1.41 billion cells per second. With this pinning
+  the first 8 processes share one memory domain, and together they deliver no more than 2.7 billion: that
+  domain's memory channels are saturated (each cell update moves about 13 bytes). From there the throughput
+  follows the number of memory domains in use: 4.9, 9.2 and 18.9 billion on 16, 32 and 64 processes.
+- **Against what the node can do, the solver reaches 83%.** The ceiling is measured, not assumed: 64 separate
+  one-process runs at once, exchanging nothing, total 22.8 billion updates per second (3.56e8 per core). One
+  69-million-cell problem on 64 processes reaches 18.9 billion, 83% of it; the 164-million-cell problem 71%.
+  The speed-up over one process, 13.4×, says more about how fast one process is with a memory domain to itself
+  than about the parallel code.
+- **A cache effect.** The smallest problem on 64 processes leaves 320,000 cells per process, which fit in cache:
+  40 billion updates per second, 1.75 times the memory-bound ceiling.
+- **Weak scaling** (20.5 million cells per process, on 8, 27 and 64 processes): 3.14e8, 2.89e8 and 2.69e8 updates
+  per second per process, which is 88%, 81% and 76% of the per-core ceiling.
+- **The shape of the cut matters.** On 64 processes: 4 × 4 × 4 blocks 18.9 billion, 8 × 8 pencils 12.6, 16 × 4
+  pencils 11.1, 64 slabs 7.6. A slab is 7 cells thick against 2 cells of halo on each side.
+- **The answer does not depend on any of this.** The same bytes come out on 1, 8, 27 and 64 processes and for
+  three ways of cutting, compared on non-zero data (`CORRECT` lines of `docs/cluster/scaling_14255346.log`).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/scaling/time_14255346_dark.png">
+  <img src="docs/scaling/time_14255346_light.png" alt="Share of a process's time spent updating cells, in MPI calls and copying halo cells, for 1 to 64 processes">
+</picture>
+
+On 64 processes about half of a process's time is no longer spent updating cells. A run with a barrier before
+each exchange splits the rest: 57% updating, 8% copying halo cells, 20% moving them, 15% waiting for neighbours.
+The waiting comes from imbalance: the update time per process ranged from 7.0 to 14.4 s. Its cause has not been
+tested (sub-domains that lie in the absorbing layers do more arithmetic per cell, and memory domains are not
+equally loaded).
+
+Source: `docs/scaling/scaling_14255346.csv` (every run), `docs/scaling/scaling_14255346.json` (the summary), both
+made by `scripts/figures.py scaling 14255346` from `artifacts/scaling/14255346/`. Earlier smoke job 14255170 on a
+Xeon node: the kernel is vectorised (5.35e8 updates per second on one core, 1.53e8 with vectorisation off, 5.53e8
+with `-ffast-math`, so strict arithmetic costs 3%).
+
+Not measured yet: processes spread one per memory domain (which should scale almost linearly up to 8), and two
+nodes. Both are in `jobs/wave3d_scaling_2node.sbatch`, now queued.
 
 ## Results
 
@@ -293,7 +339,7 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 
 ## Not done yet
 
-- The scaling section (job queued) and the two-node points.
+- Two-node scaling and processes spread across memory domains (job queued).
 - Full-simulation scores of three more blocks now on the cluster (water immersion, and two variants that
   separate the effect of each fix); several seeds per design.
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the

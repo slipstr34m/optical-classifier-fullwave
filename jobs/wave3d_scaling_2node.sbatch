@@ -13,6 +13,8 @@
 #   strong    r = 6 on 128 ranks, and on 64 ranks spread 32 + 32 over the two nodes (the same rank count as the
 #             one-node job with twice the memory channels: separates memory bandwidth from communication)
 #   weak      r = 20 on 125 ranks (2.05e7 cells per rank, the fifth point of the weak series)
+#   spread    2, 4 and 8 ranks placed one per memory (NUMA) domain instead of packed into one: the one-node
+#             job showed that 8 packed ranks saturate a single domain's memory channels
 # It also shows what the network between nodes costs: the MPI share of the time is printed for every point.
 # Cost: 128 CPU + 24 (2 x 48 GB) = 152 SU/min -> at most 3,800 SU.
 #   scripts/remote.sh 'scripts/sbatch_guard.sh jobs/wave3d_scaling_2node.sbatch'
@@ -47,6 +49,8 @@ echo "=== strong, r = 6 ==="
 point 3 "strong2_r6_np128" 128 core $DEV --r 6 --window 1 --settle 384
 point 3 "strong2_r6_np64_spread" 64 ppr:32:node $DEV --r 6 --window 1 --settle 192
 point 1 "barrier2_np128" 128 core $DEV --r 6 --window 1 --settle 384 --barrier 1
+echo "=== spread: 2, 4 and 8 processes on separate memory domains (one node), r = 6 ==="
+for NP in 8 4 2; do point 3 "spread_r6_np$NP" "$NP" numa $DEV --r 6 --window 1 --settle $((3 * NP)); done
 echo "=== strong, r = 8 ==="
 point 1 "strong2_r8_np128" 128 core $DEV --r 8 --window 1 --settle 128
 echo "=== weak, r = 20 on 125 ranks ==="
