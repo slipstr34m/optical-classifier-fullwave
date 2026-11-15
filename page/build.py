@@ -11,9 +11,10 @@ if they hold the detector plane only, the cloud is drawn from the design's own f
 bit for bit.
 
 Writes <out>/det.bin (detector-plane field of every pixel, int16), vol.bin (field on a coarse set of points in
-the whole scene, int8), block.bin (the block at every recorded design step, one bit per cell),
-carved-light.html (the page as published with the three files beside it) and index.html (the same page as a
-complete document, for any web server), and build.json (what went in).
+the whole scene, int8), block.bin (the block at every recorded design step, one bit per cell) and index.html,
+a complete document that fetches those three files: copy the four to any web server.  Also carved-light.html
+with det.txt, vol.txt and block.txt, the same page and the same bytes as base64 text, for a host that takes a
+page without its <head> and serves no binary files; and build.json (what went in).
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ import argparse
 import base64
 import json
 import os
+import re
 
 import numpy as np
 
@@ -110,10 +112,13 @@ def main() -> None:
     volq, vol_scale = quantise(vol, 8)
 
     os.makedirs(a.out, exist_ok=True)
-    det.tofile(os.path.join(a.out, "det.bin"))
-    volq.tofile(os.path.join(a.out, "vol.bin"))
-    snaps.tofile(os.path.join(a.out, "block.bin"))
-    size = sum(os.path.getsize(os.path.join(a.out, f)) for f in ("det.bin", "vol.bin", "block.bin"))
+    size = {".bin": 0, ".txt": 0}
+    for stem, data in (("det", det), ("vol", volq), ("block", snaps)):
+        raw_bytes = data.tobytes()
+        open(os.path.join(a.out, stem + ".bin"), "wb").write(raw_bytes)
+        open(os.path.join(a.out, stem + ".txt"), "wb").write(base64.b64encode(raw_bytes) + b"\n")
+        size[".bin"] += len(raw_bytes)
+        size[".txt"] += os.path.getsize(os.path.join(a.out, stem + ".txt"))
 
     pockets = {r["design"]: r for r in json.load(open(os.path.join(ROOT, "artifacts", "scores", "pocket_connectivity.json")))}
     if name not in pockets:
@@ -122,8 +127,7 @@ def main() -> None:
            "rows": [[r, list(xs)] for r, xs in g.rows], "win0": W0, "winn": WN, "planes": planes, "lat0": L0, "latstep": LSTEP, "latn": LN,
            "det_scale": [float("%.10g" % v) for v in det_scale], "vol_scale": [float("%.5g" % v) for v in vol_scale.reshape(-1)],
            "gallery": base64.b64encode(raw.tobytes()).decode(), "labels": [int(v) for v in y[:ng]], "ng": ng,
-           "pred": [int(v) for v in res["pred"][:ng]], "snaps": info, "steps": meta["steps"],
-           "files": {"det": "det.bin", "vol": "vol.bin", "block": "block.bin"}}
+           "pred": [int(v) for v in res["pred"][:ng]], "snaps": info, "steps": meta["steps"]}
     if abs(g.n_lo - 1.0) < 1e-9:
         medium = "air"
     elif abs(g.n_lo - 1.33) < 0.005:
@@ -135,8 +139,7 @@ def main() -> None:
     else:
         volnote = ("In this build the glowing cloud is drawn from the fast design simulator; the detector readings and the answer "
                    "come from the full simulation.")
-    fill = {"__CFG__": json.dumps(cfg, separators=(",", ":"), allow_nan=False),
-            "__MB__": "%.0f" % (size / 1e6),
+    fill = {"__CFG__": "", "__MB__": "",
             "__ACC__": "%.1f" % (100 * score["accuracy_full_wave"]),
             "__PROMISED__": "%.1f" % (100 * score["accuracy_design_model"]),
             "__EFF__": "%.0f" % (100 * score["light_on_detectors_full_wave"]),
@@ -145,13 +148,23 @@ def main() -> None:
             "__RANKS__": {8: "eight", 4: "four", 16: "sixteen"}.get(score["solver"]["ranks_per_solve"], str(score["solver"]["ranks_per_solve"])),
             "__VOLNOTE__": volnote, "__MEDIUM__": medium,
             "__SEALED__": "%.0f" % (100 * pockets[name]["sealed_share_of_pocket_volume"])}
-    html = open(os.path.join(HERE, "template.html")).read()
-    for k, v in fill.items():
-        if k not in html:
-            raise SystemExit("the template has no %s" % k)
-        html = html.replace(k, v)
-    open(os.path.join(a.out, "carved-light.html"), "w").write(html)
-    head, body = html.split("</style>", 1)
+    template = open(os.path.join(HERE, "template.html")).read()
+    pages = {}
+    for ext in (".bin", ".txt"):
+        cfg["files"] = {k: k + ext for k in ("det", "vol", "block")}
+        fill["__CFG__"] = json.dumps(cfg, separators=(",", ":"), allow_nan=False)
+        fill["__MB__"] = "%.0f" % (size[ext] / 1e6)
+        html = template
+        for k, v in fill.items():
+            if k not in html:
+                raise SystemExit("the template has no %s" % k)
+            html = html.replace(k, v)
+        left = re.findall(r"__[A-Z]+__", html)
+        if left:
+            raise SystemExit("blanks left in the page: %s" % left)
+        pages[ext] = html
+    open(os.path.join(a.out, "carved-light.html"), "w").write(pages[".txt"])
+    head, body = pages[".bin"].split("</style>", 1)
     open(os.path.join(a.out, "index.html"), "w").write(
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
@@ -159,9 +172,11 @@ def main() -> None:
         + head + "</style>\n</head>\n<body>" + body + "</body>\n</html>\n")
     json.dump({"design": name, "score": a.score, "fields": a.fields, "cloud_from": source, "planes": planes,
                "solver_git": facts[0].get("git"), "settle_periods": facts[0]["settle_periods"], "r": score["r"],
-               "stored_fields_same_answer": agree, "digits": len(y), "bytes": size},
+               "stored_fields_same_answer": agree, "digits": len(y), "gallery_digits": ng,
+               "gallery_read_correctly": int((res["pred"][:ng] == y[:ng]).sum()), "bytes": size[".bin"]},
               open(os.path.join(a.out, "build.json"), "w"), indent=1)
-    print("wrote %s: page %.0f KB, data %.1f MB, cloud from the %s" % (a.out, len(html) / 1e3, size / 1e6, source))
+    print("wrote %s: page %.0f KB, data %.1f MB (%.1f MB as text), cloud from the %s" % (
+        a.out, len(html) / 1e3, size[".bin"] / 1e6, size[".txt"] / 1e6, source))
 
 
 if __name__ == "__main__":

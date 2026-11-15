@@ -252,7 +252,8 @@ $('auto').addEventListener('click',function(){if(autoOn)stopAuto();else startAut
 padReset();paint14(gimg(0));requestAnimationFrame(frame);
 
 /* ---------- load the stored results of the full simulation ---------- */
-function get(name){return fetch(name).then(function(r){if(!r.ok)throw new Error(name+' '+r.status);return r.arrayBuffer()})}
+/* a .txt file is the same bytes written as base64 text, for hosts that serve no binary files */
+function get(name){return fetch(name).then(function(r){if(!r.ok)throw new Error(name+' '+r.status);return /\.txt$/.test(name)?r.text().then(function(t){return b64(t.trim()).buffer}):r.arrayBuffer()})}
 Promise.all([get(CFG.files.det),get(CFG.files.vol),get(CFG.files.block)]).then(function(b){
 DET=new Int16Array(b[0]);VOL=new Int8Array(b[1]);BLK=new Uint8Array(b[2]);
 if(DET.length!==NPIX*ND*2||VOL.length!==NPIX*NPL*NL*2||BLK.length!==CFG.snaps.length*S*N*N/8)throw new Error('data files do not match the page');
