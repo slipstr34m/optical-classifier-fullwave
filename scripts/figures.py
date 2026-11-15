@@ -216,38 +216,44 @@ def scaling(job):
 
     labels = {4: "2.1e7 cells (r = 4)", 6: "6.9e7 cells (r = 6)", 8: "1.6e8 cells (r = 8)"}
     for mode, t in THEMES.items():
-        # 1. strong scaling: speed-up and efficiency side by side (two charts, one measure each)
+        # 1. strong scaling in absolute terms: throughput of the node, and throughput per process (two charts, one measure each)
         fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.9))
         fig.patch.set_facecolor(t["surface"])
         for ax in axes:
             style(ax, t, grid="both")
         ax = axes[0]
-        top = max(n for r in strong for n, *_ in strong[r])
-        ax.plot([1, top], [1, top], color=t["context"], linewidth=1.2, zorder=1)
-        ax.text(top * 1.06, top * 1.12, "ideal", color=t["muted"], fontsize=8, va="bottom", ha="left", fontfamily=FONT)
+        one = strong[6][0][3] if 6 in strong and strong[6][0][0] == 1 else None
+        if one:
+            ax.plot([1, 64], [one / 1e9, 64 * one / 1e9], color=t["context"], linewidth=1.2, zorder=1)
+            ax.text(1.25, 1.25 * one / 1e9 * 1.32, "if every process ran like one alone", color=t["muted"], fontsize=8, va="bottom", ha="left", fontfamily=FONT,
+                    rotation=35.5, rotation_mode="anchor")
+        if alone:
+            ax.axhline(sum(alone) / 1e9, color=t["context"], linewidth=1.2, zorder=1)
+            ax.text(1, sum(alone) / 1e9 * 1.06, "the node's ceiling: 64 separate runs at once", color=t["muted"], fontsize=8, va="bottom", ha="left", fontfamily=FONT)
+            axes[1].axhline(statistics.mean(alone) / 1e8, color=t["context"], linewidth=1.2, zorder=1)
+            axes[1].text(1, statistics.mean(alone) / 1e8 + 0.25, "per core, 64 separate runs", color=t["muted"], fontsize=8, va="bottom", ha="left", fontfamily=FONT)
         for i, r in enumerate(sorted(strong)):
-            xs, ys = [n for n, *_ in strong[r]], [sp for _, sp, *_ in strong[r]]
+            xs, ys = [n for n, *_ in strong[r]], [m / 1e9 for _, _, _, m, _ in strong[r]]
             ax.plot(xs, ys, color=t["cat"][i], linewidth=2, marker="o", markersize=6, markeredgecolor=t["surface"], markeredgewidth=1.5, zorder=3, label=labels[r])
-            axes[1].plot(xs, [100 * e for _, _, e, *_ in strong[r]], color=t["cat"][i], linewidth=2, marker="o", markersize=6,
+            axes[1].plot(xs, [10 * y / n for y, n in zip(ys, xs)], color=t["cat"][i], linewidth=2, marker="o", markersize=6,
                          markeredgecolor=t["surface"], markeredgewidth=1.5, zorder=3)
-            ax.annotate("%.0f×" % ys[-1], (xs[-1], ys[-1]), xytext=(7, -2), textcoords="offset points", fontsize=8.5, color=t["ink2"], fontfamily=FONT)
-            axes[1].annotate("%.0f%%" % (100 * strong[r][-1][2]), (xs[-1], 100 * strong[r][-1][2]), xytext=(7, -2), textcoords="offset points",
-                             fontsize=8.5, color=t["ink2"], fontfamily=FONT)
+            ax.annotate("%.0f" % ys[-1], (xs[-1], ys[-1]), xytext=(7, -2), textcoords="offset points", fontsize=8.5, color=t["ink2"], fontfamily=FONT)
         for a in axes:
             a.set_xscale("log", base=2)
             a.set_xticks([1, 2, 4, 8, 16, 32, 64])
             a.set_xticklabels(["1", "2", "4", "8", "16", "32", "64"], fontfamily=FONT)
-            a.set_xlabel("processes on one node", color=t["muted"], fontsize=9, fontfamily=FONT)
+            a.set_xlabel("processes on one 64-core node", color=t["muted"], fontsize=9, fontfamily=FONT)
             a.set_xlim(0.85, 110)
         ax.set_yscale("log", base=2)
         ax.set_yticks([1, 2, 4, 8, 16, 32, 64])
         ax.set_yticklabels(["1", "2", "4", "8", "16", "32", "64"], fontfamily=FONT)
-        ax.set_title("Speed-up", loc="left", fontsize=10.5, color=t["ink"], fontweight="bold", fontfamily=FONT)
-        axes[1].set_ylim(0, 110)
-        axes[1].set_yticks([0, 25, 50, 75, 100])
-        axes[1].set_yticklabels(["0", "25", "50", "75", "100%"], fontfamily=FONT)
-        axes[1].set_title("Efficiency (speed-up per process)", loc="left", fontsize=10.5, color=t["ink"], fontweight="bold", fontfamily=FONT)
-        leg = ax.legend(loc="upper left", frameon=False, fontsize=8.5, handlelength=1.6)
+        ax.set_ylim(0.9, 110)
+        ax.set_title("Cell updates per second, in billions", loc="left", fontsize=10.5, color=t["ink"], fontweight="bold", fontfamily=FONT)
+        axes[1].set_ylim(0, 16)
+        axes[1].set_yticks([0, 4, 8, 12, 16])
+        axes[1].set_yticklabels(["0", "4", "8", "12", "16"], fontfamily=FONT)
+        axes[1].set_title("Per process, in hundreds of millions", loc="left", fontsize=10.5, color=t["ink"], fontweight="bold", fontfamily=FONT)
+        leg = ax.legend(loc="lower right", bbox_to_anchor=(1.0, 0.0), frameon=False, fontsize=8.5, handlelength=1.6)
         for txt in leg.get_texts():
             txt.set_color(t["ink2"]); txt.set_fontfamily(FONT)
         fig.subplots_adjust(left=0.06, right=0.95, top=0.9, bottom=0.14, wspace=0.22)

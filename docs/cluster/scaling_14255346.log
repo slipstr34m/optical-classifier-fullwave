@@ -1,0 +1,84 @@
+built /scratch1/shresthr/carved-light/build/14255346/wave3d rev=40b3b0a md5=5c9ea80f4234cfca34e7378dd0314350 cc=gcc (GCC) 13.3.0 flags: -O3 -march=native -ffp-contract=off 
+CPU(s):              64
+Thread(s) per core:  1
+Socket(s):           2
+NUMA node(s):        8
+Model name:          AMD EPYC 7513 32-Core Processor
+L3 cache:            32768K
+NUMA node0 CPU(s):   0-7
+NUMA node1 CPU(s):   8-15
+NUMA node2 CPU(s):   16-23
+NUMA node3 CPU(s):   24-31
+NUMA node4 CPU(s):   32-39
+NUMA node5 CPU(s):   40-47
+NUMA node6 CPU(s):   48-55
+NUMA node7 CPU(s):   56-63
+=== correct: same bytes for every rank count ===
+CORRECT odd block np=8 dims=0,0,0
+CORRECT odd block np=27 dims=0,0,0
+CORRECT odd block np=64 dims=0,0,0
+CORRECT odd block np=64 dims=8,8,1
+CORRECT odd block np=64 dims=16,4,1
+CORRECT real device np=64 dims=0,0,0
+CORRECT real device np=64 dims=8,8,1
+CORRECT real device np=32 dims=0,0,0
+=== strong, r = 6 ===
+strong_r6_np64 rep 1: wave3d: 21.3 s, 1.9e+10 cell updates per second; of rank time: update 48.9%, copy to/from buffers 7.1%, MPI calls 44.0%, barrier wait 0.0%; change bet
+strong_r6_np64 rep 2: wave3d: 21.6 s, 1.87e+10 cell updates per second; of rank time: update 46.8%, copy to/from buffers 6.8%, MPI calls 46.3%, barrier wait 0.0%; change be
+strong_r6_np64 rep 3: wave3d: 21.4 s, 1.89e+10 cell updates per second; of rank time: update 48.3%, copy to/from buffers 7.0%, MPI calls 44.7%, barrier wait 0.0%; change be
+strong_r6_np32 rep 1: wave3d: 22.4 s, 9.18e+09 cell updates per second; of rank time: update 78.8%, copy to/from buffers 4.6%, MPI calls 16.5%, barrier wait 0.0%; change be
+strong_r6_np32 rep 2: wave3d: 22.4 s, 9.18e+09 cell updates per second; of rank time: update 78.2%, copy to/from buffers 4.7%, MPI calls 17.1%, barrier wait 0.0%; change be
+strong_r6_np32 rep 3: wave3d: 22.4 s, 9.18e+09 cell updates per second; of rank time: update 78.8%, copy to/from buffers 4.7%, MPI calls 16.5%, barrier wait 0.0%; change be
+strong_r6_np16 rep 1: wave3d: 21.5 s, 4.91e+09 cell updates per second; of rank time: update 86.9%, copy to/from buffers 3.9%, MPI calls 9.1%, barrier wait 0.0%; change bet
+strong_r6_np16 rep 2: wave3d: 21.5 s, 4.92e+09 cell updates per second; of rank time: update 87.2%, copy to/from buffers 4.0%, MPI calls 8.7%, barrier wait 0.0%; change bet
+strong_r6_np16 rep 3: wave3d: 21.5 s, 4.91e+09 cell updates per second; of rank time: update 86.9%, copy to/from buffers 3.9%, MPI calls 9.1%, barrier wait 0.0%; change bet
+strong_r6_np8 rep 1: wave3d: 22.2 s, 2.53e+09 cell updates per second; of rank time: update 87.4%, copy to/from buffers 4.2%, MPI calls 8.2%, barrier wait 0.0%; change bet
+strong_r6_np8 rep 2: wave3d: 22.1 s, 2.53e+09 cell updates per second; of rank time: update 87.4%, copy to/from buffers 4.1%, MPI calls 8.3%, barrier wait 0.0%; change bet
+strong_r6_np8 rep 3: wave3d: 22.1 s, 2.54e+09 cell updates per second; of rank time: update 87.4%, copy to/from buffers 4.2%, MPI calls 8.2%, barrier wait 0.0%; change bet
+strong_r6_np4 rep 1: wave3d: 11.8 s, 2.65e+09 cell updates per second; of rank time: update 87.0%, copy to/from buffers 1.2%, MPI calls 11.5%, barrier wait 0.0%; change be
+strong_r6_np4 rep 2: wave3d: 11.7 s, 2.66e+09 cell updates per second; of rank time: update 87.9%, copy to/from buffers 1.3%, MPI calls 10.6%, barrier wait 0.0%; change be
+strong_r6_np4 rep 3: wave3d: 11.7 s, 2.67e+09 cell updates per second; of rank time: update 87.5%, copy to/from buffers 1.2%, MPI calls 11.0%, barrier wait 0.0%; change be
+strong_r6_np2 rep 1: wave3d: 7.9 s, 2.36e+09 cell updates per second; of rank time: update 92.7%, copy to/from buffers 0.7%, MPI calls 6.0%, barrier wait 0.0%; change betw
+strong_r6_np2 rep 2: wave3d: 7.9 s, 2.35e+09 cell updates per second; of rank time: update 92.9%, copy to/from buffers 0.7%, MPI calls 5.9%, barrier wait 0.0%; change betw
+strong_r6_np2 rep 3: wave3d: 7.9 s, 2.35e+09 cell updates per second; of rank time: update 92.7%, copy to/from buffers 0.7%, MPI calls 6.0%, barrier wait 0.0%; change betw
+strong_r6_np1 rep 1: wave3d: 8.8 s, 1.41e+09 cell updates per second; of rank time: update 99.5%, copy to/from buffers 0.0%, MPI calls 0.0%, barrier wait 0.0%; change betw
+strong_r6_np1 rep 2: wave3d: 8.8 s, 1.42e+09 cell updates per second; of rank time: update 99.5%, copy to/from buffers 0.0%, MPI calls 0.0%, barrier wait 0.0%; change betw
+strong_r6_np1 rep 3: wave3d: 8.8 s, 1.41e+09 cell updates per second; of rank time: update 99.5%, copy to/from buffers 0.0%, MPI calls 0.0%, barrier wait 0.0%; change betw
+=== weak, 2.05e7 cells per rank ===
+weak_r4_np1 rep 1: wave3d: 1.7 s, 1.43e+09 cell updates per second; of rank time: update 98.9%, copy to/from buffers 0.0%, MPI calls 0.0%, barrier wait 0.0%; change betw
+weak_r4_np1 rep 2: wave3d: 1.7 s, 1.42e+09 cell updates per second; of rank time: update 98.9%, copy to/from buffers 0.0%, MPI calls 0.0%, barrier wait 0.0%; change betw
+weak_r4_np1 rep 3: wave3d: 1.7 s, 1.43e+09 cell updates per second; of rank time: update 98.9%, copy to/from buffers 0.0%, MPI calls 0.0%, barrier wait 0.0%; change betw
+weak_r8_np8 rep 1: wave3d: 15.8 s, 2.49e+09 cell updates per second; of rank time: update 85.1%, copy to/from buffers 4.0%, MPI calls 10.5%, barrier wait 0.0%; change be
+weak_r8_np8 rep 2: wave3d: 15.6 s, 2.52e+09 cell updates per second; of rank time: update 85.4%, copy to/from buffers 4.1%, MPI calls 10.1%, barrier wait 0.0%; change be
+weak_r8_np8 rep 3: wave3d: 15.6 s, 2.51e+09 cell updates per second; of rank time: update 85.7%, copy to/from buffers 4.1%, MPI calls 9.9%, barrier wait 0.0%; change bet
+weak_r12_np27 rep 1: wave3d: 25.8 s, 7.72e+09 cell updates per second; of rank time: update 72.8%, copy to/from buffers 4.4%, MPI calls 22.8%, barrier wait 0.0%; change be
+weak_r12_np27 rep 2: wave3d: 25.4 s, 7.82e+09 cell updates per second; of rank time: update 73.4%, copy to/from buffers 4.4%, MPI calls 22.1%, barrier wait 0.0%; change be
+weak_r12_np27 rep 3: wave3d: 25.5 s, 7.81e+09 cell updates per second; of rank time: update 73.9%, copy to/from buffers 4.4%, MPI calls 21.6%, barrier wait 0.0%; change be
+weak_r16_np64 rep 1: wave3d: 36.1 s, 1.74e+10 cell updates per second; of rank time: update 69.4%, copy to/from buffers 5.7%, MPI calls 24.9%, barrier wait 0.0%; change be
+weak_r16_np64 rep 2: wave3d: 36.5 s, 1.72e+10 cell updates per second; of rank time: update 68.3%, copy to/from buffers 5.6%, MPI calls 26.0%, barrier wait 0.0%; change be
+weak_r16_np64 rep 3: wave3d: 36.6 s, 1.72e+10 cell updates per second; of rank time: update 67.7%, copy to/from buffers 5.6%, MPI calls 26.7%, barrier wait 0.0%; change be
+=== shapes, 64 ranks, r = 6 ===
+shape_8x8x1_np64 rep 1: wave3d: 32.5 s, 1.24e+10 cell updates per second; of rank time: update 54.5%, copy to/from buffers 5.9%, MPI calls 39.6%, barrier wait 0.0%; change be
+shape_8x8x1_np64 rep 2: wave3d: 32.0 s, 1.27e+10 cell updates per second; of rank time: update 54.7%, copy to/from buffers 5.9%, MPI calls 39.3%, barrier wait 0.0%; change be
+shape_8x8x1_np64 rep 3: wave3d: 32.1 s, 1.26e+10 cell updates per second; of rank time: update 54.1%, copy to/from buffers 5.8%, MPI calls 40.1%, barrier wait 0.0%; change be
+shape_16x4x1_np64 rep 1: wave3d: 36.5 s, 1.11e+10 cell updates per second; of rank time: update 41.3%, copy to/from buffers 6.5%, MPI calls 52.2%, barrier wait 0.0%; change be
+shape_16x4x1_np64 rep 2: wave3d: 37.2 s, 1.09e+10 cell updates per second; of rank time: update 39.5%, copy to/from buffers 6.8%, MPI calls 53.7%, barrier wait 0.0%; change be
+shape_16x4x1_np64 rep 3: wave3d: 36.6 s, 1.11e+10 cell updates per second; of rank time: update 40.1%, copy to/from buffers 6.6%, MPI calls 53.3%, barrier wait 0.0%; change be
+shape_64x1x1_np64 rep 1: wave3d: 53.5 s, 7.56e+09 cell updates per second; of rank time: update 16.2%, copy to/from buffers 7.1%, MPI calls 76.7%, barrier wait 0.0%; change be
+shape_64x1x1_np64 rep 2: wave3d: 51.1 s, 7.91e+09 cell updates per second; of rank time: update 16.6%, copy to/from buffers 7.3%, MPI calls 76.1%, barrier wait 0.0%; change be
+shape_64x1x1_np64 rep 3: wave3d: 53.2 s, 7.6e+09 cell updates per second; of rank time: update 16.4%, copy to/from buffers 7.2%, MPI calls 76.5%, barrier wait 0.0%; change bet
+=== wait against transfer ===
+barrier_np64 rep 1: wave3d: 23.2 s, 1.74e+10 cell updates per second; of rank time: update 57.5%, copy to/from buffers 8.1%, MPI calls 19.6%, barrier wait 14.9%; change b
+barrier_np8 rep 1: wave3d: 22.2 s, 2.52e+09 cell updates per second; of rank time: update 87.2%, copy to/from buffers 4.2%, MPI calls 5.2%, barrier wait 3.2%; change bet
+=== strong, r = 4 and r = 8 ===
+strong_r4_np64 rep 1: wave3d: 5.3 s, 4e+10 cell updates per second; of rank time: update 56.5%, copy to/from buffers 6.3%, MPI calls 37.1%, barrier wait 0.0%; change betwee
+strong_r4_np16 rep 1: wave3d: 11.5 s, 4.69e+09 cell updates per second; of rank time: update 61.2%, copy to/from buffers 4.4%, MPI calls 34.4%, barrier wait 0.0%; change be
+strong_r4_np4 rep 1: wave3d: 5.4 s, 2.67e+09 cell updates per second; of rank time: update 89.4%, copy to/from buffers 1.9%, MPI calls 8.4%, barrier wait 0.0%; change betw
+strong_r4_np1 rep 1: wave3d: 3.1 s, 1.44e+09 cell updates per second; of rank time: update 99.4%, copy to/from buffers 0.0%, MPI calls 0.0%, barrier wait 0.0%; change betw
+strong_r8_np64 rep 1: wave3d: 27.2 s, 1.62e+10 cell updates per second; of rank time: update 54.1%, copy to/from buffers 5.6%, MPI calls 40.3%, barrier wait 0.0%; change be
+strong_r8_np32 rep 1: wave3d: 23.9 s, 9.6e+09 cell updates per second; of rank time: update 84.0%, copy to/from buffers 4.0%, MPI calls 11.9%, barrier wait 0.0%; change bet
+strong_r8_np16 rep 1: wave3d: 24.9 s, 5.01e+09 cell updates per second; of rank time: update 86.9%, copy to/from buffers 3.7%, MPI calls 9.3%, barrier wait 0.0%; change bet
+strong_r8_np8 rep 1: wave3d: 28.5 s, 2.53e+09 cell updates per second; of rank time: update 86.4%, copy to/from buffers 4.0%, MPI calls 9.4%, barrier wait 0.0%; change bet
+=== alone: 64 independent 1-rank runs at once, r = 4 ===
+alone: 64 runs, mean 3.56e+08 cell updates per second per core, 2.28e+10 for the node
+SCALING_DONE 116 result files in /project2/anakano_429/shresthr/artifacts/carved-light/scaling/14255346
