@@ -4,12 +4,11 @@
 - **Phase:** 1 done on the laptop (solver verified); 2 and 3 in progress; 0 (cluster bootstrap) and 4 blocked
 - **Next task:** score `runs/design/b_nlo1.00/score_r6.json` when the 196-solve run finishes (`runs/basis.log`);
   then cluster bootstrap + `jobs/wave3d_scaling.sbatch`
-- **Blockers:** no ssh master connection to Discovery; GitHub repository not created yet
+- **Blockers:** no ssh master connection to Discovery; GitHub repository is private (the cluster clones anonymously, so it must be public before cluster work)
 - **SUs used / cap:** 0 / 250,000 (nothing submitted)
 - **Last job ids:** none
 - **Cluster clone commit:** not cloned yet
-- **NEEDS HUMAN:** run `ssh -fN discovery`; create the public GitHub repo (the creation command was refused
-  in the agent session): `gh repo create slipstr34m/carved-light --public --source=. --remote=origin --push`
+- **NEEDS HUMAN:** run `ssh -fN discovery`; make the repository public: `gh repo edit slipstr34m/carved-light --visibility public --accept-visibility-change-consequences`
 
 ## Known limitations
 - Scalar light only (one colour, no polarisation).
