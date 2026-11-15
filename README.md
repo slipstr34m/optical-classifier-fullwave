@@ -319,6 +319,12 @@ corrected model predicted 89.4% and a fresh sweep of the new block measured 89.1
 (`artifacts/designs/c32_air_ft1_train.log`, `artifacts/scores/c32_air_ft1_r6.json`). A round costs one sweep,
 about 2,700 service units and 75 minutes on the cluster, plus a few minutes of training on the laptop.
 
+A second round with the same recipe run twice as long was predicted, by the corrected model itself, to lose
+0.6 points (`artifacts/designs/c32_air_ft2_train.log`), so it was not run on the cluster. Two cautions: the
+decisions to run round one and to skip round two were made from predictions on the test digits, which a clean
+protocol would make on held-out training digits; and after one round the block is already within 1.2 points of
+what its own design model promises, so what remains to gain is small.
+
 ### Where the light goes
 
 <picture>
@@ -376,8 +382,8 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 
 ## Not done yet
 
-- More correction rounds (the second is being trained), several seeds per design, and the water block with a
-  pocket-connectivity constraint.
+- A second correction round that helps (smaller steps, a validation set to choose the stopping point), several
+  seeds per design (one more is running), and the water block with a pocket-connectivity constraint.
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
   cluster does not exist yet.
 - Polarised light; a connectivity constraint so that pockets can be emptied.
