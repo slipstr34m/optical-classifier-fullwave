@@ -1,0 +1,52 @@
+[
+ {
+  "design": "a0",
+  "digits_tested": 2,
+  "full_wave_correct": 0,
+  "oneway_correct": 2,
+  "oneway_accuracy_10000_digits": 0.9022,
+  "mean_field_overlap": NaN,
+  "light_on_detectors_full": 0.076,
+  "light_on_detectors_oneway": 0.129
+ },
+ {
+  "design": "b_nlo1.00",
+  "digits_tested": 6,
+  "full_wave_correct": 6,
+  "oneway_correct": 6,
+  "oneway_accuracy_10000_digits": 0.8803,
+  "mean_field_overlap": 0.516,
+  "light_on_detectors_full": 0.084,
+  "light_on_detectors_oneway": 0.182
+ },
+ {
+  "design": "b_nlo1.30",
+  "digits_tested": 6,
+  "full_wave_correct": 6,
+  "oneway_correct": 6,
+  "oneway_accuracy_10000_digits": 0.9195,
+  "mean_field_overlap": 0.74,
+  "light_on_detectors_full": 0.17,
+  "light_on_detectors_oneway": 0.256
+ },
+ {
+  "design": "b_nlo1.40",
+  "digits_tested": 6,
+  "full_wave_correct": 6,
+  "oneway_correct": 6,
+  "oneway_accuracy_10000_digits": 0.9118,
+  "mean_field_overlap": 0.834,
+  "light_on_detectors_full": 0.201,
+  "light_on_detectors_oneway": 0.234
+ },
+ {
+  "design": "b_nlo1.45",
+  "digits_tested": 6,
+  "full_wave_correct": 6,
+  "oneway_correct": 6,
+  "oneway_accuracy_10000_digits": 0.8448,
+  "mean_field_overlap": 0.917,
+  "light_on_detectors_full": 0.23,
+  "light_on_detectors_oneway": 0.248
+ }
+]

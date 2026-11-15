@@ -1,0 +1,26 @@
+[
+ {
+  "run": "r=6, default settling",
+  "overlap_with_reference": 0.9957,
+  "largest_change_in_detector_share": 0.0058,
+  "wall_s_8_ranks_laptop": 61.454
+ },
+ {
+  "run": "r=6, settle 200 periods",
+  "overlap_with_reference": 0.9985,
+  "largest_change_in_detector_share": 0.0037,
+  "wall_s_8_ranks_laptop": 124.346
+ },
+ {
+  "run": "r=8, default settling",
+  "overlap_with_reference": 0.9969,
+  "largest_change_in_detector_share": 0.0061,
+  "wall_s_8_ranks_laptop": 185.026
+ },
+ {
+  "run": "r=8, settle 200 periods",
+  "overlap_with_reference": 1.0,
+  "largest_change_in_detector_share": 0.0,
+  "wall_s_8_ranks_laptop": 379.104
+ }
+]
