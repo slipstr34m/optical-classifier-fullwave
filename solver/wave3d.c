@@ -25,6 +25,17 @@
  * on the coarse grid for every coarse plane m = 0 .. M (or only plane M, the detector plane, with --volume 0),
  * with the convention  u(t) = Re[A exp(-i w t)].  Plane 0 holds the launched field (the propagating part of
  * the input), not a sample of the source node.  Output <out>.json: run facts and timings.
+ *
+ * Training support.  With --detmap (N*N bytes: detector number 0..9 of each coarse cell of the detector plane,
+ * 255 elsewhere) and --label L the run also reports the design loss of this input,
+ *   loss = cross-entropy(softmax(beta * share), L) - alpha * log(light on detectors / light sent in),
+ * and with --grad 1 its gradient with respect to every block cell, written to <out>.grad (float32 S*N*N).
+ * The gradient costs one more run of the same length: the backward (adjoint) run, in which the detectors
+ * radiate back into the block.  For the discrete equations solved here, d loss / d c(x) is
+ * -2 Re[D(x) U(x) V(x)] / c(x), with U the forward and V the backward amplitude at cell x, c the cell's update
+ * coefficient and D = (4 sin^2(w dt / 2) + 2 i a sin(w dt)) / c; this is exact (not an approximation of a
+ * continuous formula) because the discrete operator is symmetric.  --rho <file> (float32 S*N*N in [0, 1], the
+ * polymer fraction of each coarse cell, stored to 1/255) replaces the device bits, for finite-difference checks.
  */
 #define _DEFAULT_SOURCE /* M_PI under gcc -std=c11 */
 #include <fenv.h>
@@ -54,6 +65,9 @@ static int N, S, GIN, GOUT, R = 4, PSTEPS = 0, SETTLE = 0, WINDOW = 4, VOLUME = 
 static int pix = -1, pixn = 14, pixsize = 2;
 static const char *devfile = NULL, *ampfile = NULL, *outprefix = "out";
 static double n_poly = 1.5, n_low = 1.0;   /* block cells: bit 1 = n_poly, bit 0 = n_low; outside the block: air */
+static int LABEL = -1, GRAD = 0;           /* --label: report the design loss; --grad 1: also its gradient (backward run) */
+static const char *detfile = NULL, *rhofile = NULL;
+static double LOSS_BETA = 20.0, LOSS_ALPHA = 0.2;
 
 static int NX, NY, NZ, KS, M;          /* global fine grid, source node, number of coarse steps */
 static int nx, ny, nz, ox, oy, oz;     /* local size and offset */
@@ -177,11 +191,19 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[a], "--npoly")) n_poly = atof(argv[a + 1]);
         else if (!strcmp(argv[a], "--nlow")) n_low = atof(argv[a + 1]);
         else if (!strcmp(argv[a], "--barrier")) BARRIER = atoi(argv[a + 1]);
+        else if (!strcmp(argv[a], "--label")) LABEL = atoi(argv[a + 1]);
+        else if (!strcmp(argv[a], "--grad")) GRAD = atoi(argv[a + 1]);
+        else if (!strcmp(argv[a], "--detmap")) detfile = argv[a + 1];
+        else if (!strcmp(argv[a], "--rho")) rhofile = argv[a + 1];
+        else if (!strcmp(argv[a], "--beta")) LOSS_BETA = atof(argv[a + 1]);
+        else if (!strcmp(argv[a], "--alpha")) LOSS_ALPHA = atof(argv[a + 1]);
         else if (!strcmp(argv[a], "--dims")) { if (sscanf(argv[a + 1], "%d,%d,%d", &want[0], &want[1], &want[2]) != 3) die("--dims wants z,y,x (0 = free)"); }
         else die("unknown option");
     }
-    if (!devfile) die("usage: wave3d --dev device.bin (--amp amp.f32 | --pixel p) [--r 4] [--out prefix] [--nlow 1.0] [--settle periods] [--volume 0|1] [--dims z,y,x] [--barrier 0|1]");
+    if (!devfile) die("usage: wave3d --dev device.bin (--amp amp.f32 | --pixel p) [--r 4] [--out prefix] [--nlow 1.0] [--settle periods] [--volume 0|1] [--dims z,y,x] [--barrier 0|1] [--detmap file --label L [--grad 1] [--rho file]]");
     if (R < 2 || R % 2) die("--r must be even and at least 2");
+    if (LABEL >= 0 && !detfile) die("--label needs --detmap");
+    if (GRAD && (LABEL < 0 || LABEL > 9)) die("--grad needs --label 0..9");
 
     /* ---- device: header (N, S, gap_in, gap_out) then S*N*N bits, most significant bit first ---- */
     int hdr[4];
@@ -202,6 +224,29 @@ int main(int argc, char **argv) {
     nbits = (size_t)S * N * N;
     if (rank) bits = malloc((nbits + 7) / 8);
     MPI_Bcast(bits, (int)((nbits + 7) / 8), MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+    unsigned char *rho8 = NULL, *detmap = NULL;                 /* optional: polymer fraction in 1/255; detector of each cell */
+    if (rhofile) {
+        rho8 = malloc(nbits);
+        if (rank == 0) {
+            FILE *f = fopen(rhofile, "rb");
+            float *tmp = malloc(nbits * sizeof(float));
+            if (!f || fread(tmp, sizeof(float), nbits, f) != nbits) die("cannot read the --rho file");
+            fclose(f);
+            for (size_t i = 0; i < nbits; i++) { float v = tmp[i] < 0 ? 0 : tmp[i] > 1 ? 1 : tmp[i]; rho8[i] = (unsigned char)lround(255.0 * v); }
+            free(tmp);
+            dev_hash = fnv1a(rho8, nbits, fnv1a(hdr, sizeof hdr, 1469598103934665603ULL));
+        }
+        MPI_Bcast(rho8, (int)nbits, MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+    }
+    if (detfile) {
+        detmap = malloc((size_t)N * N);
+        if (rank == 0) {
+            FILE *f = fopen(detfile, "rb");
+            if (!f || fread(detmap, 1, (size_t)N * N, f) != (size_t)N * N) die("cannot read the --detmap file");
+            fclose(f);
+        }
+        MPI_Bcast(detmap, N * N, MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+    }
 
     /* ---- input: N x N real amplitudes on the coarse grid (file, or one square "pixel" for a basis run) ---- */
     double *amp = calloc((size_t)N * N, sizeof(double));
@@ -274,7 +319,7 @@ int main(int argc, char **argv) {
         int s = (gk - z0) / R;
         for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) {
             size_t b = ((size_t)s * N + (j + oy) / R) * N + (i + ox) / R;
-            mask[((size_t)k * ny + j) * nx + i] = (bits[b >> 3] >> (7 - (b & 7))) & 1;
+            mask[((size_t)k * ny + j) * nx + i] = rho8 ? rho8[b] : (bits[b >> 3] >> (7 - (b & 7))) & 1;
         }
     }
     free(bits);
@@ -287,6 +332,16 @@ int main(int argc, char **argv) {
         ctab[q] = (float)(4 * pow(sin(M_PI / PSTEPS), 2) / (h * h * K4q));
     }
     const float c_air = ctab[0], c_low = ctab[1], c_step = ctab[2] - ctab[1];
+    const float c_cell = rho8 ? c_step / 255.0f : c_step;        /* per unit of the mask byte */
+    /* for the gradient: forward (U) and backward (V) amplitude at every local block cell */
+    int kb0 = z0 - oz < 0 ? 0 : z0 - oz, kb1 = z1 - oz > nz ? nz : z1 - oz;
+    if (kb1 < kb0) kb1 = kb0;
+    size_t nblk = (size_t)(kb1 - kb0) * ny * nx;
+    float *Ur = NULL, *Ui = NULL, *Vr = NULL, *Vi = NULL;
+    if (GRAD) {
+        Ur = calloc(nblk + 1, sizeof(float)); Ui = calloc(nblk + 1, sizeof(float)); Vr = calloc(nblk + 1, sizeof(float)); Vi = calloc(nblk + 1, sizeof(float));
+        if (!Ur || !Ui || !Vr || !Vi) die("out of memory for the gradient");
+    }
 
     /* ---- spectrum of the input on the coarse grid (every rank: it is cheap) ---- */
     double *Ar = calloc((size_t)N * N, sizeof(double)), *Ai = calloc((size_t)N * N, sizeof(double));
@@ -379,70 +434,160 @@ int main(int argc, char **argv) {
                "settle %d periods, %d steps\n", SOLVER_VERSION, GIT_REV, NX, NY, NZ, (double)NX * NY * NZ, np, dims[2], dims[1], dims[0], R, PSTEPS,
                dt / h, SETTLE, nsteps), fflush(stdout);
 
-    /* ---- time loop ---- */
-    int win0 = SETTLE * PSTEPS;
+    /* ---- time loop: the forward run, and for the gradient a backward run driven from the detectors ---- */
+    int win0 = SETTLE * PSTEPS, nphase = GRAD ? 2 : 1;
     const ptrdiff_t dj = sx, dk = (ptrdiff_t)sx * sy;
+    float *loc = calloc(ncoarse * 2, sizeof(float)), *glob = rank == 0 ? calloc(ncoarse * 2, sizeof(float)) : NULL;
+    double dl[4] = {0, 0, 0, 0}, dg[4] = {0, 0, 0, 0};
+    double loss = 0, det_power[10] = {0}, det_g[10] = {0};
+    const int kq0 = KS + M * R - 2;                             /* the four fine planes around the detector plane */
+    float *ASr = NULL, *ASi = NULL;                             /* backward source on this rank's nodes of those planes */
     double tstart = MPI_Wtime();
-    for (int n = 0; n < nsteps; n++) {
-        exchange(u);
-        double t = n * dt, t0 = MPI_Wtime();
-        if (n >= win0) {                                        /* running Fourier projection onto exp(+i w t) */
-            int wi = (n - win0) / (WINDOW * PSTEPS);
-            float cr = (float)(2.0 / (WINDOW * PSTEPS) * cos(w * t)), ci = (float)(2.0 / (WINDOW * PSTEPS) * sin(w * t));
-            float *ar = acc[wi][0], *ai = acc[wi][1];
-            for (size_t q = 0; q < nsamp; q++) {
-                const float *b = u + sbase[q];
-                float v = 0;
-                for (int e = 0; e < 64; e++) v += w64[e] * b[o64[e]];
-                ar[q] += cr * v; ai[q] += ci * v;
+    for (int phase = 0; phase < nphase; phase++) {
+        if (phase == 1) { memset(u, 0, ntot * sizeof(float)); memset(p, 0, ntot * sizeof(float)); }
+        float *Br = phase ? Vr : Ur, *Bi = phase ? Vi : Ui;
+        for (int n = 0; n < nsteps; n++) {
+            exchange(u);
+            double t = n * dt, t0 = MPI_Wtime();
+            if (n >= win0) {                                    /* running Fourier projection onto exp(+i w t) */
+                int wi = (n - win0) / (WINDOW * PSTEPS);
+                float cr = (float)(2.0 / (WINDOW * PSTEPS) * cos(w * t)), ci = (float)(2.0 / (WINDOW * PSTEPS) * sin(w * t));
+                if (phase == 0) {
+                    float *ar = acc[wi][0], *ai = acc[wi][1];
+                    for (size_t q = 0; q < nsamp; q++) {
+                        const float *b = u + sbase[q];
+                        float v = 0;
+                        for (int e = 0; e < 64; e++) v += w64[e] * b[o64[e]];
+                        ar[q] += cr * v; ai[q] += ci * v;
+                    }
+                }
+                if (GRAD && wi == NWIN - 1) {                   /* amplitude at every block cell, last window */
+                    for (int k = kb0; k < kb1; k++) for (int j = 0; j < ny; j++) {
+                        const float *uu = u + IDX(k, j, 0);
+                        float *br = Br + ((size_t)(k - kb0) * ny + j) * nx, *bi = Bi + ((size_t)(k - kb0) * ny + j) * nx;
+                        for (int i = 0; i < nx; i++) { br[i] += cr * uu[i]; bi[i] += ci * uu[i]; }
+                    }
+                }
             }
+            double t1 = MPI_Wtime();
+            t_accum += t1 - t0;
+            for (int k = 0; k < nz; k++) {
+                int gk = k + oz, inblock = gk >= z0 && gk < z1;
+                float ca = inblock ? c_low : c_air, cd = inblock ? c_cell : 0.0f;
+                for (int j = 0; j < ny; j++) {
+                    const float *uu = u + IDX(k, j, 0);
+                    float *pp = p + IDX(k, j, 0);
+                    const unsigned char *mm = mask + ((size_t)k * ny + j) * nx;
+                    float base = az[k] + ay[j];
+                    if (base == 0.0f) {
+                        row_damped(pp, uu, mm, ax, base, ca, cd, 0, ix0, dj, dk);
+                        row_free(pp, uu, mm, ca, cd, ix0, ix1, dj, dk);
+                        row_damped(pp, uu, mm, ax, base, ca, cd, ix1, nx, dj, dk);
+                    } else {
+                        row_damped(pp, uu, mm, ax, base, ca, cd, 0, nx, dj, dk);
+                    }
+                }
+            }
+            double ramp = t * w / (2 * M_PI) < 4 ? pow(sin(M_PI / 2 * t * w / (2 * M_PI) / 4), 2) : 1.0;
+            float scr = (float)(ramp * cos(w * t)), sci = (float)(ramp * sin(w * t));
+            if (phase == 0 && have_src) {
+                int k = KS - oz;
+                for (int j = 0; j < ny; j++) { float *pp = p + IDX(k, j, 0); for (int i = 0; i < nx; i++) pp[i] += scr * Sr[j * nx + i] + sci * Si[j * nx + i]; }
+            }
+            if (phase == 1 && ASr) {
+                for (int c = 0; c < 4; c++) {
+                    int k = kq0 + c - oz;
+                    if (k < 0 || k >= nz) continue;
+                    for (int j = 0; j < ny; j++) {
+                        float *pp = p + IDX(k, j, 0);
+                        const float *qr = ASr + ((size_t)c * ny + j) * nx, *qi = ASi + ((size_t)c * ny + j) * nx;
+                        for (int i = 0; i < nx; i++) pp[i] += scr * qr[i] + sci * qi[i];
+                    }
+                }
+            }
+            float *tmp = u; u = p; p = tmp;
+            t_update += MPI_Wtime() - t1;
         }
-        double t1 = MPI_Wtime();
-        t_accum += t1 - t0;
-        for (int k = 0; k < nz; k++) {
-            int gk = k + oz, inblock = gk >= z0 && gk < z1;
-            float ca = inblock ? c_low : c_air, cd = inblock ? c_step : 0.0f;
-            for (int j = 0; j < ny; j++) {
-                const float *uu = u + IDX(k, j, 0);
-                float *pp = p + IDX(k, j, 0);
-                const unsigned char *mm = mask + ((size_t)k * ny + j) * nx;
-                float base = az[k] + ay[j];
-                if (base == 0.0f) {
-                    row_damped(pp, uu, mm, ax, base, ca, cd, 0, ix0, dj, dk);
-                    row_free(pp, uu, mm, ca, cd, ix0, ix1, dj, dk);
-                    row_damped(pp, uu, mm, ax, base, ca, cd, ix1, nx, dj, dk);
-                } else {
-                    row_damped(pp, uu, mm, ax, base, ca, cd, 0, nx, dj, dk);
+        if (phase == 1) break;
+
+        /* ---- after the forward run: gather the coarse samples on rank 0.  Every sample has exactly one owner and
+                all other ranks hold all-zero bits, so a bitwise OR copies it without touching its bits (a sum
+                would turn -0 into +0). ---- */
+        for (size_t q = 0; q < nsamp; q++) {
+            loc[2 * sglob[q]] = acc[NWIN - 1][0][q]; loc[2 * sglob[q] + 1] = acc[NWIN - 1][1][q];
+            if (sglob[q] >= (size_t)M * N * N) {                /* detector plane: changes between successive windows */
+                for (int v = 0; v < 2; v++) {
+                    double dr = acc[NWIN - 1 - v][0][q] - acc[NWIN - 2 - v][0][q], di = acc[NWIN - 1 - v][1][q] - acc[NWIN - 2 - v][1][q];
+                    dl[2 * v] += dr * dr + di * di;
+                    dl[2 * v + 1] += (double)acc[NWIN - 1 - v][0][q] * acc[NWIN - 1 - v][0][q] + (double)acc[NWIN - 1 - v][1][q] * acc[NWIN - 1 - v][1][q];
                 }
             }
         }
-        if (have_src) {
-            double ramp = t * w / (2 * M_PI) < 4 ? pow(sin(M_PI / 2 * t * w / (2 * M_PI) / 4), 2) : 1.0;
-            float cr = (float)(ramp * cos(w * t)), ci = (float)(ramp * sin(w * t));
-            int k = KS - oz;
-            for (int j = 0; j < ny; j++) { float *pp = p + IDX(k, j, 0); for (int i = 0; i < nx; i++) pp[i] += cr * Sr[j * nx + i] + ci * Si[j * nx + i]; }
+        MPI_Reduce(loc, glob, (int)(ncoarse * 2), MPI_UINT32_T, MPI_BOR, 0, cart);
+        MPI_Reduce(dl, dg, 4, MPI_DOUBLE, MPI_SUM, 0, cart);
+
+        if (LABEL >= 0) {                                       /* the design loss, and what each detector cell radiates back */
+            double *rr = calloc((size_t)2 * N * N, sizeof(double));
+            if (rank == 0) {
+                const float *dp = glob + 2 * (size_t)M * N * N;
+                double T = 0;
+                for (int q = 0; q < N * N; q++) if (detmap[q] < 10) det_power[detmap[q]] += (double)dp[2 * q] * dp[2 * q] + (double)dp[2 * q + 1] * dp[2 * q + 1];
+                for (int c = 0; c < 10; c++) T += det_power[c];
+                double share[10], prob[10], zmax = -1e300, zsum = 0, dot = 0;
+                for (int c = 0; c < 10; c++) { share[c] = det_power[c] / T; if (LOSS_BETA * share[c] > zmax) zmax = LOSS_BETA * share[c]; }
+                for (int c = 0; c < 10; c++) { prob[c] = exp(LOSS_BETA * share[c] - zmax); zsum += prob[c]; }
+                for (int c = 0; c < 10; c++) { prob[c] /= zsum; dot += (prob[c] - (c == LABEL)) * share[c]; }
+                loss = -log(prob[LABEL]) - LOSS_ALPHA * log(T / power_in + 1e-6);
+                for (int c = 0; c < 10; c++) det_g[c] = LOSS_BETA / T * ((prob[c] - (c == LABEL)) - dot) - LOSS_ALPHA / (T + 1e-6 * power_in);
+                for (int q = 0; q < N * N; q++) if (detmap[q] < 10) { rr[2 * q] = det_g[detmap[q]] * dp[2 * q]; rr[2 * q + 1] = -det_g[detmap[q]] * dp[2 * q + 1]; }
+            }
+            if (GRAD) {
+                MPI_Bcast(rr, 2 * N * N, MPI_DOUBLE, 0, cart);
+                /* backward source = transpose of the sampling: each detector sample spreads onto its 4 x 4 x 4 nodes */
+                double *Qr = calloc((size_t)4 * ny * nx, sizeof(double)), *Qi = calloc((size_t)4 * ny * nx, sizeof(double));
+                for (int jc = 0; jc < N; jc++) for (int ic = 0; ic < N; ic++) {
+                    double re = rr[2 * (jc * N + ic)], im = rr[2 * (jc * N + ic) + 1];
+                    if (re == 0 && im == 0) continue;
+                    for (int c = 0; c < 4; c++) for (int a = 0; a < 4; a++) for (int b = 0; b < 4; b++) {
+                        int k = kq0 + c - oz, j = jc * R + R / 2 + a - 2 - oy, i = ic * R + R / 2 + b - 2 - ox;
+                        if (k < 0 || k >= nz || j < 0 || j >= ny || i < 0 || i >= nx) continue;
+                        double wgt = (double)wq[c] * wq[a] * wq[b];
+                        Qr[((size_t)c * ny + j) * nx + i] += wgt * re; Qi[((size_t)c * ny + j) * nx + i] += wgt * im;
+                    }
+                }
+                ASr = calloc((size_t)4 * ny * nx, sizeof(float)); ASi = calloc((size_t)4 * ny * nx, sizeof(float));
+                for (size_t q = 0; q < (size_t)4 * ny * nx; q++) { ASr[q] = (float)(c_air * Qr[q]); ASi[q] = (float)(c_air * Qi[q]); }
+                free(Qr); free(Qi);
+            }
+            free(rr);
         }
-        float *tmp = u; u = p; p = tmp;
-        t_update += MPI_Wtime() - t1;
     }
     double wall = MPI_Wtime() - tstart;
 
-    /* ---- gather the coarse samples on rank 0.  Every sample has exactly one owner and all other ranks hold
-            all-zero bits, so a bitwise OR copies it without touching its bits (a sum would turn -0 into +0). ---- */
-    float *loc = calloc(ncoarse * 2, sizeof(float)), *glob = rank == 0 ? calloc(ncoarse * 2, sizeof(float)) : NULL;
-    double dl[4] = {0, 0, 0, 0}, dg[4];
-    for (size_t q = 0; q < nsamp; q++) {
-        loc[2 * sglob[q]] = acc[NWIN - 1][0][q]; loc[2 * sglob[q] + 1] = acc[NWIN - 1][1][q];
-        if (sglob[q] >= (size_t)M * N * N) {                    /* detector plane: changes between successive windows */
-            for (int v = 0; v < 2; v++) {
-                double dr = acc[NWIN - 1 - v][0][q] - acc[NWIN - 2 - v][0][q], di = acc[NWIN - 1 - v][1][q] - acc[NWIN - 2 - v][1][q];
-                dl[2 * v] += dr * dr + di * di;
-                dl[2 * v + 1] += (double)acc[NWIN - 1 - v][0][q] * acc[NWIN - 1 - v][0][q] + (double)acc[NWIN - 1 - v][1][q] * acc[NWIN - 1 - v][1][q];
+    /* ---- the gradient: for every coarse cell, the sum over its fine cells of d loss / d c, times d c / d (polymer fraction) ---- */
+    if (GRAD) {
+        double *gl = calloc(nbits, sizeof(double)), *gg = rank == 0 ? calloc(nbits, sizeof(double)) : NULL;
+        const double s2 = pow(sin(M_PI / PSTEPS), 2), sn = sin(2 * M_PI / PSTEPS);
+        for (int k = kb0; k < kb1; k++) {
+            int sl = (k + oz - z0) / R;
+            for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) {
+                size_t q = ((size_t)(k - kb0) * ny + j) * nx + i;
+                double re = (double)Ur[q] * Vr[q] - (double)Ui[q] * Vi[q], im = (double)Ur[q] * Vi[q] + (double)Ui[q] * Vr[q];
+                double a = (double)az[k] + ay[j] + ax[i], c = (double)c_low + (double)c_cell * mask[((size_t)k * ny + j) * nx + i];
+                gl[((size_t)sl * N + (j + oy) / R) * N + (i + ox) / R] += -2.0 * (4 * s2 * re - 2 * a * sn * im) / (c * c) * c_step;
             }
         }
+        MPI_Reduce(gl, gg, (int)nbits, MPI_DOUBLE, MPI_SUM, 0, cart);
+        if (rank == 0) {
+            char name[1024];
+            snprintf(name, sizeof name, "%s.grad", outprefix);
+            FILE *f = fopen(name, "wb");
+            if (!f) die("cannot write the gradient");
+            for (size_t i = 0; i < nbits; i++) { float v = (float)gg[i]; fwrite(&v, sizeof(float), 1, f); }
+            fclose(f);
+        }
+        free(gl); free(gg);
     }
-    MPI_Reduce(loc, glob, (int)(ncoarse * 2), MPI_UINT32_T, MPI_BOR, 0, cart);
-    MPI_Reduce(dl, dg, 4, MPI_DOUBLE, MPI_SUM, 0, cart);
     double tl[5] = {t_pack, t_mpi, t_wait, t_update, t_accum}, tsum[5], tmin[5], tmax[5];
     MPI_Reduce(tl, tsum, 5, MPI_DOUBLE, MPI_SUM, 0, cart);
     MPI_Reduce(tl, tmin, 5, MPI_DOUBLE, MPI_MIN, 0, cart);
@@ -477,7 +622,7 @@ int main(int argc, char **argv) {
         fwrite(oh, sizeof(int), 2, f);
         fwrite(glob + 2 * (size_t)m_lo * N * N, sizeof(float), 2 * (size_t)(M + 1 - m_lo) * N * N, f);
         fclose(f);
-        double rate = (double)NX * NY * NZ * nsteps / wall;
+        double rate = (double)NX * NY * NZ * nsteps * nphase / wall;
         double ch_last = sqrt(dg[0] / (dg[1] > 0 ? dg[1] : 1)), ch_prev = sqrt(dg[2] / (dg[3] > 0 ? dg[3] : 1));
         /* if successive changes shrink by a constant factor, what is still to come is last * ratio / (1 - ratio) */
         double ratio = ch_prev > 0 ? ch_last / ch_prev : 0;
@@ -492,12 +637,15 @@ int main(int argc, char **argv) {
                    "\"mpi_s_min\": %.3f, \"mpi_s_max\": %.3f, \"wait_s_mean\": %.3f, \"accum_s_mean\": %.3f, \"barrier\": %d, "
                    "\"halo_frac\": %.4f, \"pack_frac\": %.4f, \"mpi_frac\": %.4f, \"wait_frac\": %.4f, \"accum_frac\": %.4f, "
                    "\"window_change\": %.3e, \"window_change_prev\": %.3e, \"remaining_change_estimate\": %.3e, "
-                   "\"power_in\": %.6f, \"pixel\": %d, \"n_poly\": %.4f, \"n_low\": %.4f, \"device_hash\": \"%016llx\", \"input_hash\": \"%016llx\"}\n",
+                   "\"power_in\": %.6f, \"pixel\": %d, \"n_poly\": %.4f, \"n_low\": %.4f, \"device_hash\": \"%016llx\", \"input_hash\": \"%016llx\", "
+                   "\"label\": %d, \"gradient\": %d, \"loss\": %.9g, \"detector_powers\": [%.9g, %.9g, %.9g, %.9g, %.9g, %.9g, %.9g, %.9g, %.9g, %.9g]}\n",
                 SOLVER_VERSION, GIT_REV, N, S, GIN, GOUT, R, PSTEPS, SETTLE, WINDOW, NX, NY, NZ, (double)NX * NY * NZ, nsteps, np,
                 dims[2], dims[1], dims[0], wall, rate,
                 tsum[3] / np, tmin[3], tmax[3], tsum[0] / np, tsum[1] / np, tmin[1], tmax[1], tsum[2] / np, tsum[4] / np, BARRIER,
                 (tsum[0] + tsum[1] + tsum[2]) / ttot, tsum[0] / ttot, tsum[1] / ttot, tsum[2] / ttot, tsum[4] / ttot,
-                ch_last, ch_prev, remaining, power_in, pix, n_poly, n_low, (unsigned long long)dev_hash, (unsigned long long)amp_hash);
+                ch_last, ch_prev, remaining, power_in, pix, n_poly, n_low, (unsigned long long)dev_hash, (unsigned long long)amp_hash,
+                LABEL, GRAD, loss, det_power[0], det_power[1], det_power[2], det_power[3], det_power[4], det_power[5], det_power[6], det_power[7],
+                det_power[8], det_power[9]);
         fclose(f);
         printf("wave3d: %.1f s, %.3g cell updates per second; of rank time: update %.1f%%, copy to/from buffers %.1f%%, MPI calls %.1f%%, "
                "barrier wait %.1f%%; change between the last windows %.2e then %.2e\n",

@@ -1,0 +1,68 @@
+[
+ {
+  "digit": 0,
+  "label": 7,
+  "full_wave_loss": 0.543277944,
+  "full_wave_answer": 7,
+  "seconds_forward_plus_backward": 429.906,
+  "ranks": 4,
+  "r": 6,
+  "settle_periods": 90,
+  "models": {
+   "B: polymer": {
+    "loss": 0.38714146614074707,
+    "answer": 7,
+    "cosine_on_polymer_cells": 0.5228,
+    "cosine_on_pocket_cells": 0.2335,
+    "same_sign_among_the_1000_largest": 0.858
+   },
+   "C: 3 x 3 samples, 2 sub-steps": {
+    "loss": 0.5049750208854675,
+    "answer": 7,
+    "cosine_on_polymer_cells": 0.7912,
+    "cosine_on_pocket_cells": 0.5445,
+    "same_sign_among_the_1000_largest": 0.981
+   },
+   "C: 3 x 3 samples, 4 sub-steps": {
+    "loss": 0.4734647572040558,
+    "answer": 7,
+    "cosine_on_polymer_cells": 0.8025,
+    "cosine_on_pocket_cells": 0.5552,
+    "same_sign_among_the_1000_largest": 0.982
+   }
+  }
+ },
+ {
+  "digit": 1,
+  "label": 2,
+  "full_wave_loss": 0.561128503,
+  "full_wave_answer": 2,
+  "seconds_forward_plus_backward": 430.821,
+  "ranks": 4,
+  "r": 6,
+  "settle_periods": 90,
+  "models": {
+   "B: polymer": {
+    "loss": 0.8189730048179626,
+    "answer": 2,
+    "cosine_on_polymer_cells": 0.4379,
+    "cosine_on_pocket_cells": 0.3034,
+    "same_sign_among_the_1000_largest": 0.832
+   },
+   "C: 3 x 3 samples, 2 sub-steps": {
+    "loss": 0.5194935202598572,
+    "answer": 2,
+    "cosine_on_polymer_cells": 0.8667,
+    "cosine_on_pocket_cells": 0.669,
+    "same_sign_among_the_1000_largest": 0.993
+   },
+   "C: 3 x 3 samples, 4 sub-steps": {
+    "loss": 0.4975964426994324,
+    "answer": 2,
+    "cosine_on_polymer_cells": 0.8699,
+    "cosine_on_pocket_cells": 0.6659,
+    "same_sign_among_the_1000_largest": 0.992
+   }
+  }
+ }
+]

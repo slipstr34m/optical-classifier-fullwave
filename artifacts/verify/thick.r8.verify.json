@@ -1,0 +1,21 @@
+{
+ "case": "thick",
+ "r": 8,
+ "ranks": 4,
+ "error_detector_plane": 0.007489344254725926,
+ "error_on_detector_cells": 0.008263196843397103,
+ "error_plane_in_front": 0.014006463213797287,
+ "error_plane_inside": 0.010734364130880638,
+ "error_worst_plane_1_to_m": 0.020226872475778885,
+ "error_plane_0_vs_launched_field": 0.0032506222679637856,
+ "oneway_model_A_air_error_detector_plane": 0.6098620671795969,
+ "oneway_model_B_polymer_error_detector_plane": 0.0508250463243194,
+ "oneway_model_C_polymer_fine_error_detector_plane": 0.045060382441069594,
+ "settle_periods": 194,
+ "window_change": 1.218e-05,
+ "remaining_change_estimate": 0.0002314,
+ "wall_s": 995.588,
+ "cell_updates_per_s": 1356000000.0,
+ "solver_version": 2,
+ "git": "59b1990"
+}

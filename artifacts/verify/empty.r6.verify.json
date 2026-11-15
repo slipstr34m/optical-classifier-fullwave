@@ -1,10 +1,21 @@
 {
- "error_detector_plane": 0.006532692228420094,
- "error_worst_plane_beyond_1_wavelength": 0.012085976959284971,
  "case": "empty",
  "r": 6,
- "ranks": 8,
- "window_change": 4.238e-05,
- "wall_s": 15.907,
- "cell_updates_per_s": 3150000000.0
+ "ranks": 4,
+ "error_detector_plane": 0.006571743786320509,
+ "error_on_detector_cells": 0.005926724682474241,
+ "error_plane_in_front": 0.008486886831236492,
+ "error_plane_inside": 0.007083285276925719,
+ "error_worst_plane_1_to_m": 0.018022089450260476,
+ "error_plane_0_vs_launched_field": 0.0032506222679637856,
+ "oneway_model_A_air_error_detector_plane": 0.029567384379390174,
+ "oneway_model_B_polymer_error_detector_plane": 0.2730605805511391,
+ "oneway_model_C_polymer_fine_error_detector_plane": 0.271127311121941,
+ "settle_periods": 52,
+ "window_change": 5.372e-05,
+ "remaining_change_estimate": 0.0003818,
+ "wall_s": 40.388,
+ "cell_updates_per_s": 1689000000.0,
+ "solver_version": 2,
+ "git": "59b1990"
 }

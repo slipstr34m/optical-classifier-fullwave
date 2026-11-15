@@ -190,3 +190,43 @@ def test_solver_and_fine_one_way_model_agree_on_a_block_with_air_pockets_only_in
     assert right > score(solid, ow.POLYMER) + 0.02               # resolving the cell edges matters
     for wrong in (solid.transpose(0, 2, 1), solid[:, :, ::-1], solid[::-1]):
         assert score(np.ascontiguousarray(wrong)) < right - 0.1
+
+
+@needs_solver
+def test_backward_run_gives_the_same_gradient_as_changing_one_cell_at_a_time(tmp_path):
+    """The gradient of the design loss with respect to every cell costs one backward run; for three cells it is
+    compared with the brute-force derivative (that cell's polymer fraction lowered by 10 and 20 steps of 1/255)."""
+    g = ow.Geometry(n=40, s=6, gap_in=4, gap_out=8, pixn=6, pixsize=2, det=4, rows=((14, (12, 20, 28)), (20, (11, 17, 23, 29)), (26, (12, 20, 28))))
+    solid = pocket_block(g).astype(np.float32)
+    amp = some_input(g)
+    masks = ow.det_masks(g)
+    detmap = np.full((g.n, g.n), 255, dtype=np.uint8)
+    for c in range(10):
+        detmap[masks[c] > 0] = c
+    detmap.tofile(str(tmp_path / "det.u8"))
+    ow.write_device(str(tmp_path / "block.dev"), g, solid)
+    amp.astype(np.float32).tofile(str(tmp_path / "in.amp"))
+
+    def run(tag, rho, grad):
+        pre = str(tmp_path / tag)
+        rho.astype(np.float32).tofile(pre + ".rho")
+        cmd = ["mpirun", "--oversubscribe", "-np", "4", WAVE3D, "--dev", str(tmp_path / "block.dev"), "--rho", pre + ".rho", "--amp", str(tmp_path / "in.amp"),
+               "--out", pre, "--r", "4", "--volume", "0", "--detmap", str(tmp_path / "det.u8"), "--label", "3"] + (["--grad", "1"] if grad else [])
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+        return json.load(open(pre + ".json"))
+
+    base = run("base", solid, True)
+    p = np.array(base["detector_powers"])
+    z = 20 * p / p.sum()
+    assert abs(base["loss"] - (-(z[3] - np.log(np.exp(z).sum())) - 0.2 * np.log(p.sum() / (amp ** 2).sum() + 1e-6))) < 1e-6
+    grad = np.fromfile(str(tmp_path / "base.grad"), dtype=np.float32).reshape(solid.shape)
+    polymer = np.argwhere(solid > 0.5)
+    order = np.argsort(-np.abs(grad[solid > 0.5]))
+    for idx in (tuple(polymer[order[0]]), tuple(polymer[order[2]]), tuple(polymer[order[5]])):
+        f = [base["loss"]]
+        for step in (10 / 255, 20 / 255):
+            rho = solid.copy()
+            rho[idx] -= step
+            f.append(run("fd", rho, False)["loss"])
+        fd = -(-3 * f[0] + 4 * f[1] - f[2]) / (2 * 10 / 255)
+        assert abs(grad[idx] / fd - 1) < 0.05, (idx, float(grad[idx]), fd)

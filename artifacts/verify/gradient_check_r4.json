@@ -1,0 +1,184 @@
+{
+ "r": 4,
+ "geometry": "40 x 40 x 6 cells, 12% air",
+ "label": 3,
+ "loss": 5.51864783,
+ "loss_from_python_definition": 5.51864783179558,
+ "cells_checked": 14,
+ "ratio_min": 0.7817147374153137,
+ "ratio_max": 14.18967056274414,
+ "ratio_min_among_largest": 0.9925149083137512,
+ "ratio_max_among_largest": 1.0142521858215332,
+ "seconds_forward_plus_backward": 10.517,
+ "cells": [
+  {
+   "cell": [
+    2,
+    17,
+    19
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": -2.0231411457061768,
+   "finite_difference": -2.024071170000009,
+   "finite_difference_with_5x_larger_step": -1.978268700000001,
+   "ratio": 0.9995405077934265
+  },
+  {
+   "cell": [
+    1,
+    22,
+    20
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": -1.6464802026748657,
+   "finite_difference": -1.643275844999996,
+   "finite_difference_with_5x_larger_step": -1.6011474749999932,
+   "ratio": 1.0019500255584717
+  },
+  {
+   "cell": [
+    5,
+    21,
+    19
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": -1.578611135482788,
+   "finite_difference": -1.5785268824999987,
+   "finite_difference_with_5x_larger_step": -1.5058167999999994,
+   "ratio": 1.0000534057617188
+  },
+  {
+   "cell": [
+    3,
+    18,
+    22
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": 1.5733903646469116,
+   "finite_difference": 1.5776711025000245,
+   "finite_difference_with_5x_larger_step": 1.5037303500000054,
+   "ratio": 0.9972866773605347
+  },
+  {
+   "cell": [
+    1,
+    21,
+    20
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": -1.5235881805419922,
+   "finite_difference": -1.5133009424999786,
+   "finite_difference_with_5x_larger_step": -1.2781964250000022,
+   "ratio": 1.0067979097366333
+  },
+  {
+   "cell": [
+    4,
+    19,
+    20
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": 1.503250002861023,
+   "finite_difference": 1.5084609150000299,
+   "finite_difference_with_5x_larger_step": 1.468820449999999,
+   "ratio": 0.9965455532073975
+  },
+  {
+   "cell": [
+    1,
+    17,
+    19
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": -0.8575679659843445,
+   "finite_difference": -0.8455175249999967,
+   "finite_difference_with_5x_larger_step": -0.7155780499999942,
+   "ratio": 1.0142521858215332
+  },
+  {
+   "cell": [
+    4,
+    17,
+    19
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": -0.8334152102470398,
+   "finite_difference": -0.8283866249999938,
+   "finite_difference_with_5x_larger_step": -0.7809518499999935,
+   "ratio": 1.0060703754425049
+  },
+  {
+   "cell": [
+    4,
+    20,
+    20
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": 0.8255125880241394,
+   "finite_difference": 0.8317382175000196,
+   "finite_difference_with_5x_larger_step": 0.8725076750000005,
+   "ratio": 0.9925149083137512
+  },
+  {
+   "cell": [
+    5,
+    21,
+    23
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": 0.8254532217979431,
+   "finite_difference": 0.825509460000029,
+   "finite_difference_with_5x_larger_step": 0.7343518249999992,
+   "ratio": 0.999931812286377
+  },
+  {
+   "cell": [
+    2,
+    10,
+    23
+   ],
+   "was_polymer": false,
+   "gradient_from_backward_run": -0.011420796625316143,
+   "finite_difference": -0.011575470000019461,
+   "finite_difference_with_5x_larger_step": -0.011552700000005967,
+   "ratio": 0.9866378307342529
+  },
+  {
+   "cell": [
+    1,
+    25,
+    33
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": 0.008281316608190536,
+   "finite_difference": 0.007580640000018679,
+   "finite_difference_with_5x_larger_step": 0.0102389500000033,
+   "ratio": 1.092429757118225
+  },
+  {
+   "cell": [
+    0,
+    17,
+    29
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": 0.006703022867441177,
+   "finite_difference": 0.0004723875000054445,
+   "finite_difference_with_5x_larger_step": -0.007670575000000568,
+   "ratio": 14.18967056274414
+  },
+  {
+   "cell": [
+    2,
+    26,
+    9
+   ],
+   "was_polymer": true,
+   "gradient_from_backward_run": -0.009134330786764622,
+   "finite_difference": -0.011684992499999325,
+   "finite_difference_with_5x_larger_step": -0.010051749999997472,
+   "ratio": 0.7817147374153137
+  }
+ ],
+ "solver_git": "5dd5a2f"
+}
