@@ -10,7 +10,8 @@ the detected light (a detector's share is carried by the few dozen lines that la
 flip; the misses are printed), and is spread over the ten detectors like the simulation's light (total-variation distance
 below 0.15); a digit drawn on the pad gets an answer; the slider shows a layer; replaying the design works, also
 when pressed while the light is still on its way; nothing is logged as an error or as a WebGL warning; the page
-does not scroll sideways.  On a 1366 x 768 laptop screen the pad, Run and the answer are all on the first screen.
+does not scroll sideways; the side view opens from its button once there is light, shows the light's wave crests,
+returns with the button, and is left when the scene is turned by hand.  On a 1366 x 768 laptop screen the pad, Run and the answer are all on the first screen.
 Once more with reduced motion: no animation, the answer at once.  Once more without WebGL 2: the answer still
 comes and can be seen, the 3-D view and the light data are left out.
 Needs the playwright package and an installed Google Chrome (serve page/dist with `python -m http.server`).
@@ -115,6 +116,28 @@ with sync_playwright() as p:
         page.wait_for_timeout(5000)
         need(page.evaluate(ANSWERED) and page.text_content("#ansv").strip() == str(page.evaluate("window.__ocf.last.answer")),
              "%s: a replay pressed while the light travels still ends with the answer" % name)
+        page.locator("#view").scroll_into_view_if_needed()
+        need(page.is_visible("#side"), "%s: the side-view button is there once there is light" % name)
+        page.click("#side")
+        page.wait_for_timeout(1800)
+        st = page.evaluate("[window.__ocf.side, window.__ocf.sideK, document.getElementById('side').getAttribute('aria-pressed')]")
+        page.screenshot(path=os.path.join(out, "%s_7_side.png" % name))
+        sb, ab = page.locator("#side").bounding_box(), page.locator("#answer").bounding_box()
+        apart = sb["x"] + sb["width"] <= ab["x"] or ab["x"] + ab["width"] <= sb["x"] or sb["y"] + sb["height"] <= ab["y"] or ab["y"] + ab["height"] <= sb["y"]
+        need(st[0] is True and st[1] == 1 and st[2] == "true" and apart, "%s: the side view opens (%s) and its button does not cover the answer" % (name, st))
+        page.click("#side")
+        page.wait_for_timeout(1800)
+        need(page.evaluate("[window.__ocf.side, window.__ocf.sideK]") == [False, 0], "%s: the button brings the 3-D view back" % name)
+        page.click("#side")
+        page.wait_for_timeout(1800)
+        vb = page.locator("#view").bounding_box()
+        page.mouse.move(vb["x"] + vb["width"] * 0.4, vb["y"] + vb["height"] * 0.5)
+        page.mouse.down()
+        page.mouse.move(vb["x"] + vb["width"] * 0.55, vb["y"] + vb["height"] * 0.5, steps=6)
+        page.mouse.up()
+        page.wait_for_timeout(1800)
+        need(page.evaluate("[window.__ocf.side, window.__ocf.sideK, document.getElementById('side').getAttribute('aria-pressed')]") == [False, 0, "false"],
+             "%s: turning the scene by hand leaves the side view" % name)
         wide = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         need(wide <= 0, "%s: no sideways scrolling (page is %d px wider than the screen)" % (name, wide))
         need(not errors, "%s: nothing logged as an error or WebGL warning %s" % (name, errors[:3]))
@@ -137,6 +160,9 @@ with sync_playwright() as p:
     page.click("#sample")
     page.wait_for_timeout(400)
     need(page.evaluate(ANSWERED) and page.evaluate("window.__ocf.last.light"), "reduced motion: the answer and the light at once")
+    page.click("#side")
+    page.wait_for_timeout(200)
+    need(page.evaluate("[window.__ocf.side, window.__ocf.sideK]") == [True, 1], "reduced motion: the side view opens at once, without a glide")
     need(not errors, "reduced motion: nothing logged as an error %s" % errors[:3])
     page.screenshot(path=os.path.join(out, "reduced_motion.png"))
 

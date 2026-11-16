@@ -2,7 +2,8 @@
 
   python page/shots.py <url of the built page> <directory> [digits to draw ...]
 
-Writes scene.png (the 3-D view after test digit 0 has gone through, 1920 px wide), page_<digit>.png (the view
+Writes scene.png (the 3-D view after test digit 0 has gone through), side.png (the same in the side view, with the
+light's wave crests), page_<digit>.png (the view
 and the controls after that digit was drawn on the pad with scripted mouse strokes) and drawn.txt (what the page
 read for each digit drawn).  Needs the playwright package and an installed Google Chrome.
 """
@@ -31,6 +32,11 @@ with sync_playwright() as p:
     page.wait_for_function(ANSWERED, timeout=30000)
     page.wait_for_timeout(1500)
     page.locator("#view").screenshot(path=os.path.join(out, "scene.png"))
+    page.click("#side")                                          # the side view, with the light's wave crests
+    page.wait_for_timeout(2500)
+    page.locator("#view").screenshot(path=os.path.join(out, "side.png"))
+    page.click("#side")
+    page.wait_for_timeout(2000)
     lines = []
     for want in (sys.argv[3:] or list(STROKES)):
         page.click("#clear")

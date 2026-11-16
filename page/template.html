@@ -30,6 +30,11 @@ h1{font-weight:400;font-size:clamp(1.9rem,4.2vw,2.7rem);line-height:1.04;margin:
 .answer .v{font-size:clamp(3rem,8vw,5rem);line-height:1;color:var(--fg);text-shadow:0 0 24px rgba(241,200,75,.45)}
 .answer .n{font-size:.86rem;color:var(--muted);margin-top:2px}
 @media (max-width:640px){.answer{top:auto;bottom:10px;right:14px}.answer .v{font-size:2.6rem}}
+.sidebtn{position:absolute;left:14px;top:12px;font-size:.82rem;padding:6px 13px;border-radius:999px;text-align:center;
+  border:1px solid rgba(250,250,250,.26);background:rgba(10,10,10,.62);color:var(--fg)}
+.sidebtn[aria-pressed="true"]{border-color:var(--warm);color:var(--warm)}
+.hasside .status{top:52px}
+@media (max-width:640px){.sidebtn{top:auto;bottom:12px}.hasside .status{top:14px}}
 .nogl .view{aspect-ratio:auto;height:auto;min-height:150px;position:relative;cursor:default}
 .nogl #gl,.nogl #ov{display:none}
 .dock{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,.8fr);gap:22px;padding:16px;border-top:1px solid var(--line);background:var(--card);align-items:start}
@@ -83,6 +88,7 @@ details p{margin:8px 0 0}
       <canvas id="ov" aria-hidden="true"></canvas>
       <div class="status" id="status">Loading the simulation…</div>
       <div class="answer" id="answer" hidden><div class="k">The light says</div><div class="v" id="ansv">–</div><div class="n" id="ansn"></div></div>
+      <button class="sidebtn" id="side" type="button" hidden aria-pressed="false">Side view</button>
       <div class="sr" id="say" role="status" aria-live="polite"></div>
     </div>
     <div class="dock pre" id="dock">
@@ -113,6 +119,7 @@ details p{margin:8px 0 0}
   <details>
     <summary>About this picture</summary>
     <p>Each line follows the light’s energy flow in the full simulation, read every wavelength inside the block and every 2 behind it, and interpolated in between. One line is approximate; together the lines carry the simulation’s light and land on the detectors in its proportions. Light adds up, so mixing the __SIMS__ single-square runs gives the full simulation for any drawing.</p>
+    <p>In the side view each line shows the light’s wave crests, from the phase of the simulated field: exact in the air, and inside the block read every wavelength and interpolated in between.</p>
     <p>Inside the block about __LOST__% of the light leaves through the sides, much of it too steeply for planes half a wavelength apart to follow, so there the lines dim evenly to match the simulation’s energy budget.</p>
     <p>The blue shapes are the block’s __MEDIUM__ pockets. The slider cuts the block at one of its 32 layers and shows the light near it. On the detector plane the light is drawn 6 times brighter than on the stencil.</p>
     <p id="checkline">Checking this page against the full simulation…</p>
@@ -227,6 +234,54 @@ function brightness(T,A){var NL=T.NL,NV=T.NV,B=new Float32Array(NV*NL),rho=new F
     for(l=0;l<NL;l++){q=v*NL+l;if(!T.AL[q])continue;var x=T.X[q],y=T.Y[q],fz=(1-w)*bil(A[iz].SZ,x,y)+w*bil(A[iz+1].SZ,x,y),
       d=Math.max(bil(rb,x,y),1e-3),val=(fz/T.tot)/(d/NL);B[q]=val>3?3:val<0?0:val}}
   return B}
+/* ---------- the light's wave crests: the phase of the solver's field along each line ---------- */
+/* In the air the field at any depth follows exactly from the nearest plane the page has, through its plane-wave spectrum.
+   Inside the block the phase is read on the stored planes, a wavelength apart; in between it advances as the local index
+   along the line says (water 1.33, polymer 1.5), and the whole number of turns between two planes is the one that this
+   advance predicts. */
+function wrapPi(a){a=(a+Math.PI)%(2*Math.PI);if(a<0)a+=2*Math.PI;return a-Math.PI}
+function propagated(U,dz){var re=new Float64Array(4096),im=new Float64Array(4096),h=0.5*dz*KST;   /* dz planes on (negative: back) */
+  for(var i=0;i<N;i++){var fy=freq(i);for(var j=0;j<N;j++){var fx=freq(j),f2=fx*fx+fy*fy;if(f2>=1024)continue;
+    var q=i*N+j,a=h*Math.sqrt(1024-f2),c=Math.cos(a),sn=Math.sin(a);re[q]=U.re[q]*c-U.im[q]*sn;im[q]=U.re[q]*sn+U.im[q]*c}}
+  fft2(re,im,true);return{re:re,im:im}}
+function crests(fields,T){
+  var NL=T.NL,NV=T.NV,X=T.X,Y=T.Y,AL=T.AL,PH=new Float32Array(NV*NL),wr=new Float32Array(NV*NL),known=new Uint8Array(NV),spec={},airK=[],k,l,v,q;
+  function U(k){if(!spec[k]){var re=new Float64Array(fields[k].re),im=new Float64Array(fields[k].im);fft2(re,im,false);spec[k]={re:re,im:im}}return spec[k]}
+  for(k=0;k<NZ;k++)if(ZS[k]===0||ZS[k]>GIN+S)airK.push(k);
+  for(v=0;v<NV;v++){var z=v/2,f=null;
+    if(z<=GIN||z>=GIN+S){var kb=-1,dbest=1e9;
+      for(var a=0;a<airK.length;a++){var kk=airK[a],d=Math.abs(ZS[kk]-z);if((z<=GIN)===(ZS[kk]===0)&&d<dbest){dbest=d;kb=kk}}
+      f=ZS[kb]===z?fields[kb]:propagated(U(kb),z-ZS[kb])}
+    else{k=ZS.indexOf(z);if(k>0)f=fields[k]}
+    if(!f)continue;known[v]=1;
+    for(l=0;l<NL;l++){q=v*NL+l;if(AL[q])wr[q]=Math.atan2(bil(f.im,X[q],Y[q]),bil(f.re,X[q],Y[q]))}}
+  var cum=new Float64Array(NV);
+  for(l=0;l<NL;l++){var last=-1;cum[0]=0;
+    for(v=0;v<NV;v++){q=v*NL+l;if(!AL[q])break;
+      if(v>0){var qa=q-NL,tx=2*(X[q]-X[qa]),ty=2*(Y[q]-Y[qa]),zm=(v-0.5)/2,n=1;   /* expected advance: pi n sqrt(1+slope^2) per plane */
+        if(zm>GIN&&zm<GIN+S){var cx=Math.min(N-1,Math.max(0,Math.floor((X[q]+X[qa])/2))),cy=Math.min(N-1,Math.max(0,Math.floor((Y[q]+Y[qa])/2)));
+          n=FINAL[Math.floor(zm-GIN)*4096+cy*N+cx]?CFG.n_hi:CFG.n_lo}
+        cum[v]=cum[v-1]+0.5*Math.PI*n*Math.sqrt(1+tx*tx+ty*ty)}
+      if(!known[v])continue;
+      if(last<0)PH[q]=wr[q];
+      else{var q0=last*NL+l,E=cum[v]-cum[last],dl=E+wrapPi(wr[q]-wr[q0]-E);PH[q]=PH[q0]+dl;
+        for(var u=last+1;u<v;u++)PH[u*NL+l]=PH[q0]+dl*(cum[u]-cum[last])/E}
+      last=v}}
+  return PH}
+/* How well the crests of lines that lie on top of each other in the side view line up: per vertex plane and band of
+   one cell in height (pooled with its neighbours), the unbiased alignment of their phases, (|sum B e^(i phi)|^2 - sum B^2)
+   / ((sum B)^2 - sum B^2), which is 0 for random phases and 1 for aligned crests; mapped from 0.15..0.6 to 0..1 and
+   smoothed along the line over 5 vertices. */
+function crestContrast(T,B,PH){var NL=T.NL,NV=T.NV,nb=68,K=new Float32Array(NV*NL),O=new Float32Array(NV*NL),bin=new Int32Array(NL),
+  Sr=new Float64Array(nb),Si=new Float64Array(nb),W1=new Float64Array(nb),W2=new Float64Array(nb),G=new Float64Array(nb),v,l,b,j,q;
+  for(v=0;v<NV;v++){Sr.fill(0);Si.fill(0);W1.fill(0);W2.fill(0);
+    for(l=0;l<NL;l++){q=v*NL+l;if(!T.AL[q]){bin[l]=-1;continue}b=Math.max(0,Math.min(nb-1,Math.floor(T.Y[q]+1)));bin[l]=b;
+      var w=B[q];Sr[b]+=w*Math.cos(PH[q]);Si[b]+=w*Math.sin(PH[q]);W1[b]+=w;W2[b]+=w*w}
+    for(b=0;b<nb;b++){var a=0,c=0,d=0,e=0;for(j=b-1;j<=b+1;j++)if(j>=0&&j<nb){a+=Sr[j];c+=Si[j];d+=W1[j];e+=W2[j]}
+      var den=d*d-e,kap=den>1e-12?(a*a+c*c-e)/den:0;G[b]=Math.max(0,Math.min(1,(kap-0.15)/0.45))}
+    for(l=0;l<NL;l++)if(bin[l]>=0)K[v*NL+l]=G[bin[l]]}
+  for(l=0;l<NL;l++)for(v=0;v<NV;v++){var t=0;for(j=v-2;j<=v+2;j++)t+=K[Math.max(0,Math.min(NV-1,j))*NL+l];O[v*NL+l]=t/5}
+  return O}
 function wsum(a){var s=0;for(var y=W0;y<W0+WN;y++)for(var x=W0;x<W0+WN;x++){var v=a[y*N+x];if(v>0)s+=v}return s}
 function compute(img){
   var t0=performance.now(),fields=[launched(img)],k,q;
@@ -240,11 +295,11 @@ function compute(img){
   var e0=wsum(A[0].SZ),ein=(1-CFG.reflected)*e0,eout=wsum(A[kout].SZ);
   for(k=1;k<kout;k++){var z=ZS[k];if(z<=GIN)continue;var have=wsum(A[k].SZ);if(!(have>0))continue;
     var f=(ein+(eout-ein)*(z-GIN)/(ZS[kout]-GIN))/have,sz=A[k].SZ;for(q=0;q<4096;q++)sz[q]*=f}
-  var T=trace(A,NLINES),B=brightness(T,A),P=powers(det),tot=0;for(k=0;k<10;k++)tot+=P[k];
+  var T=trace(A,NLINES),B=brightness(T,A),PH=crests(fields,T),KC=crestContrast(T,B,PH),P=powers(det),tot=0;for(k=0;k<10;k++)tot+=P[k];
   var ends=new Float64Array(10),light=new Float64Array(10),lt=0,last=(T.NV-1)*T.NL;
   for(var l=0;l<T.NL;l++){if(!T.AL[last+l])continue;var x=T.X[last+l],y=T.Y[last+l];
     for(var c=0;c<10;c++){var cy=DETS[c][0],cx=DETS[c][1];if(x>=cx-HALF&&x<cx+HALF&&y>=cy-HALF&&y<cy+HALF){ends[c]+=1/T.NL;light[c]+=B[last+l];lt+=B[last+l]}}}
-  return{A:A,T:T,B:B,P:P,tot:tot,best:argmax(P),share:tot>0?Array.prototype.map.call(P,function(v){return v/tot}):null,
+  return{A:A,T:T,B:B,PH:PH,KC:KC,P:P,tot:tot,best:argmax(P),share:tot>0?Array.prototype.map.call(P,function(v){return v/tot}):null,
     eff:sent(img)>0?tot/sent(img):0,ends:Array.prototype.slice.call(ends),lineShare:Array.prototype.map.call(light,function(v){return lt>0?v/lt:0}),ms:performance.now()-t0}}
 
 /* ---------- WebGL 2 ---------- */
@@ -264,11 +319,15 @@ var RAMP='vec3 ramp(float t){t=clamp(t,0.0,1.0)*5.0;vec3 c0=vec3(0.0),c1=vec3(0.
   'vec3 srgb(vec3 c){return mix(12.92*c,1.055*pow(max(c,vec3(0.0)),vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c));}';
 function initGL(){
   FLOATACC=!!gl.getExtension('EXT_color_buffer_float');ACCSCALE=FLOATACC?1:8;   /* without float targets the light is stored at 1/8 in 8 bits */
-  P_LINE=prog('layout(location=0)in vec3 aP;layout(location=1)in float aB;layout(location=2)in float aZ;layout(location=3)in float aI;uniform mat4 uM;out float vB;out float vZ;out float vI;'+
-    'void main(){vB=aB;vZ=aZ;vI=aI;gl_Position=uM*vec4(aP,1.0);}',
-    'in float vB;in float vZ;in float vI;uniform float uFront,uTime,uGain,uPulse,uHead;out vec4 o;'+
+  /* a line: its brightness, a soft pulse (3-D view) or the light's own wave crests (side view: the phase of the solver's
+     field along the line; c^16 averages 0.13995 over a period, so the crests keep the line's mean brightness; they are
+     drawn at full strength where the crests of lines seen on top of each other line up, at 35% where they do not) */
+  P_LINE=prog('layout(location=0)in vec3 aP;layout(location=1)in float aB;layout(location=2)in float aZ;layout(location=3)in float aI;layout(location=4)in float aPh;layout(location=5)in float aK;'+
+    'uniform mat4 uM;out float vB;out float vZ;out float vI;out float vPh;out float vK;void main(){vB=aB;vZ=aZ;vI=aI;vPh=aPh;vK=aK;gl_Position=uM*vec4(aP,1.0);}',
+    'in float vB;in float vZ;in float vI;in float vPh;in float vK;uniform float uFront,uTime,uGain,uPulse,uHead,uCrest,uWT,uBase;out vec4 o;'+
     'void main(){if(vZ>uFront)discard;float ph=fract(vZ/22.0-uTime*0.5+vI);float q=(ph-0.5)/0.06;float pulse=exp(-q*q);'+
-    'float h=(uFront-vZ)/1.4;float head=exp(-h*h)*uHead;o=vec4(vB*uGain*(1.0+uPulse*(1.5*pulse-0.2)+head),0.0,0.0,1.0);}');
+    'float c=0.5+0.5*cos(vPh-uWT);c*=c;c*=c;c*=c;c*=c;float wave=1.0+uCrest*(0.35+0.65*vK)*(uBase+(1.0-uBase)*c/0.13995-1.0);'+
+    'float h=(uFront-vZ)/1.4;float head=exp(-h*h)*uHead;o=vec4(vB*uGain*wave*(1.0+uPulse*(1.0-uCrest)*(1.5*pulse-0.2)+head),0.0,0.0,1.0);}');
   P_QUAD=prog('layout(location=0)in vec2 aP;uniform mat4 uM;uniform float uZ;out vec2 vUV;void main(){vUV=vec2(0.5-aP.x,0.5-aP.y);gl_Position=uM*vec4(aP,uZ,1.0);}',
     'in vec2 vUV;uniform sampler2D uA,uB;uniform float uMix,uGain;out vec4 o;void main(){float v=mix(texture(uA,vUV).r,texture(uB,vUV).r,uMix);o=vec4(v*uGain,0.0,0.0,1.0);}');
   P_FACE=prog('layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aE;uniform mat4 uM;out vec3 vN;out vec2 vE;out float vZ;void main(){vN=aN;vE=aE;vZ=aP.z;gl_Position=uM*vec4(aP,1.0);}',
@@ -333,26 +392,39 @@ function mesh(k,keep){var m=MESH.get(k);if(m){MESH.delete(k);MESH.set(k,m);retur
 var LIGHT=null;  /* GPU state of the current light: line buffer, plane textures */
 function uploadLight(R){
   if(LIGHT){gl.deleteVertexArray(LIGHT.v);gl.deleteBuffer(LIGHT.b);LIGHT.tex.forEach(function(t){gl.deleteTexture(t)})}
-  var T=R.T,B=R.B,NL=T.NL,NV=T.NV,n=0,l,v,q,q2;
+  var T=R.T,B=R.B,PH=R.PH,KC=R.KC,NL=T.NL,NV=T.NV,n=0,l,v,q,q2;
   for(l=0;l<NL;l++)for(v=0;v<NV-1;v++){q=v*NL+l;q2=q+NL;if(T.AL[q]&&T.AL[q2]&&(B[q]>0.004||B[q2]>0.004))n++}
-  var buf=new Float32Array(n*12),k=0;
+  var buf=new Float32Array(n*16),k=0;
   for(l=0;l<NL;l++){var id=(l*0.6180339887)%1;for(v=0;v<NV-1;v++){q=v*NL+l;q2=q+NL;if(!(T.AL[q]&&T.AL[q2]&&(B[q]>0.004||B[q2]>0.004)))continue;
-    buf[k++]=wx(T.X[q]);buf[k++]=wy(T.Y[q]);buf[k++]=wz(v/2);buf[k++]=B[q];buf[k++]=v/2;buf[k++]=id;
-    buf[k++]=wx(T.X[q2]);buf[k++]=wy(T.Y[q2]);buf[k++]=wz((v+1)/2);buf[k++]=B[q2];buf[k++]=(v+1)/2;buf[k++]=id}}
-  var b=vbuf(buf),vv=vao(b,[3,1,1,1]),ref=R.A[0].max||1,texs=[];
+    buf[k++]=wx(T.X[q]);buf[k++]=wy(T.Y[q]);buf[k++]=wz(v/2);buf[k++]=B[q];buf[k++]=v/2;buf[k++]=id;buf[k++]=PH[q];buf[k++]=KC[q];
+    buf[k++]=wx(T.X[q2]);buf[k++]=wy(T.Y[q2]);buf[k++]=wz((v+1)/2);buf[k++]=B[q2];buf[k++]=(v+1)/2;buf[k++]=id;buf[k++]=PH[q2];buf[k++]=KC[q2]}}
+  var b=vbuf(buf),vv=vao(b,[3,1,1,1,1,1]),ref=R.A[0].max||1,texs=[];
   for(var i=0;i<NZ;i++){var a=R.A[i].I,f=new Float32Array(4096);for(q=0;q<4096;q++)f[q]=a[q]/ref;texs.push(rtex(f,64,64,false))}
   LIGHT={v:vv,b:b,n:n*2,tex:texs,best:R.best};
 }
 
 /* ---------- camera ---------- */
 var yaw=0.62,pitch=0.26,YAW0=0.62,YAW_SLICE=1.2,LASTT=0,drag=false,lx=0,ly=0,turned=false,MVP=new Float32Array(16);
-function mat(){var w=glc.width,h=glc.height,asp=w/h,sq=asp<1.1,f=1/Math.tan(sq?0.45:0.42),near=0.1,far=20,D=1.95;
-  var cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw),ex=-D*cp*cy,ey=D*sp,ez=-D*cp*sy;
+/* the side view: wanted or not, how far the camera has gone into it (0..1), and whether it also turns to face the side
+   (not when a drag took the camera out of it: then only the zoom returns) */
+var SIDE=false,SIDEK=0,SIDEANG=true,SIDE_D=30,SIDE_M=[46,74,70,40];   /* margins in CSS px: left, right (detector rows), top, bottom (labels) */
+/* the side view's frame: the scene fills the view between the margins; on a wide view the beam axis is stretched to the
+   full width (not to scale), on a square one it keeps its true proportions.  Returns the vertical scale (NDC per world
+   unit), the stretch of the beam axis and the centre's offset in NDC. */
+function sideFrame(){var W=Math.max(1,glc.clientWidth),H=Math.max(1,glc.clientHeight),ml=SIDE_M[0],mr=SIDE_M[1],mt=SIDE_M[2],mb=SIDE_M[3],
+  cs=(H-mt-mb)/64,zs=W/H<1.1?cs:(W-ml-mr)/64;if(64*zs>W-ml-mr){zs=(W-ml-mr)/64;if(W/H<1.1)cs=zs}
+  var x0=ml+((W-ml-mr)-64*zs)/2,y0=mt+((H-mt-mb)-64*cs)/2;
+  return{s:128*cs/H,zs:zs/cs,ox:2*(x0+32*zs)/W-1,oy:1-2*(y0+32*cs)/H}}
+function camView(){var e=smooth(0,1,SIDEK);return{e:e,yaw:SIDEANG?yaw+wrapPi(-yaw)*e:yaw,pitch:SIDEANG?pitch*(1-e):pitch}}
+function mat(){var w=glc.width,h=glc.height,asp=w/h,sq=asp<1.1,f0=1/Math.tan(sq?0.45:0.42),D0=1.95,cv=camView(),e=cv.e;
+  /* into the side view the camera backs away as it zooms in (a dolly zoom), so the picture flattens to nearly orthographic */
+  var sf=sideFrame(),D=D0*Math.exp(Math.log(SIDE_D/D0)*e),f=(f0/D0*(1-e)+sf.s*e)*D,near=Math.max(0.05,D-2.5),far=D+2.5,zst=1+(sf.zs-1)*e;
+  var cp=Math.cos(cv.pitch),sp=Math.sin(cv.pitch),cy=Math.cos(cv.yaw),sy=Math.sin(cv.yaw),ex=-D*cp*cy,ey=D*sp,ez=-D*cp*sy;
   var fx=-ex,fy=-ey,fz=-ez,fl=Math.hypot(fx,fy,fz);fx/=fl;fy/=fl;fz/=fl;var rx=-fz,ry=0,rz=fx,rl=Math.hypot(rx,ry,rz);rx/=rl;ry/=rl;rz/=rl;
   var ux=ry*fz-rz*fy,uy=rz*fx-rx*fz,uz=rx*fy-ry*fx;
-  ey+=sq?0:-0.10;                                       /* frame the box a little higher in the wide view */
-  var V=[rx,ux,-fx,0,ry,uy,-fy,0,rz,uz,-fz,0,-(rx*ex+ry*ey+rz*ez),-(ux*ex+uy*ey+uz*ez),fx*ex+fy*ey+fz*ez,1];
-  var P=[f/asp,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0];
+  ey+=(sq?0:-0.10)*(1-e);                               /* frame the box a little higher in the wide 3-D view */
+  var V=[rx,ux,-fx,0,ry,uy,-fy,0,rz*zst,uz*zst,-fz*zst,0,-(rx*ex+ry*ey+rz*ez),-(ux*ex+uy*ey+uz*ez),fx*ex+fy*ey+fz*ez,1];
+  var P=[f/asp,0,0,0,0,f,0,0,-sf.ox*e,-sf.oy*e,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0];
   for(var c=0;c<4;c++)for(var r=0;r<4;r++){var s=0;for(var k=0;k<4;k++)s+=P[k*4+r]*V[c*4+k];MVP[c*4+r]=s}}
 function proj(x,y,z,W,H){var X=MVP[0]*x+MVP[4]*y+MVP[8]*z+MVP[12],Y=MVP[1]*x+MVP[5]*y+MVP[9]*z+MVP[13],Wc=MVP[3]*x+MVP[7]*y+MVP[11]*z+MVP[15];return[(X/Wc*0.5+0.5)*W,(0.5-Y/Wc*0.5)*H]}
 
@@ -373,6 +445,7 @@ function frontAt(t){if(t<=KT[0])return 0;for(var i=0;i<3;i++)if(t<=KT[i+1]){var 
   return(2*s3-3*s2+1)*KP[i]+(s3-2*s2+s)*h*KD[i]+(3*s2-2*s3)*KP[i+1]+(s3-s2)*h*KD[i+1]}return M+0.5}
 var DIRTY=true;   /* with reduced motion the scene is drawn only when something changed */
 var BLOOM=0.25,EXPO=2.2,LINEG=0.11,GAM=2.4;   /* display: faint light stays dark violet, the bundles' cores go gold and white */
+var CREST_HZ=1.2,CREST_BASE=0.3;              /* side view: wave crests passing per second, and the light left between crests */
 function frame(now){
   requestAnimationFrame(frame);
   if(!gl||!FINAL||LOST||!VISIBLE||document.hidden)return;
@@ -385,6 +458,8 @@ function frame(now){
     if(!reduce){var sw=YAW0+0.22*Math.sin(now/6500);aim=sw;if(mode==='run'){kk=smooth(0,0.6,t)*(1-smooth(1.4,RUN_FRONT1,t));aim=sw+(1.1-sw)*kk}}
     if(facing)aim=YAW_SLICE;
     yaw=reduce?aim:yaw+(aim-yaw)*(1-Math.exp(-dt/0.3))}
+  var sideT=SIDE?1:0;SIDEK=reduce?sideT:SIDEK+(sideT-SIDEK)*(1-Math.exp(-dt/0.32));if(Math.abs(SIDEK-sideT)<0.01)SIDEK=sideT;
+  STATE.sideK=SIDEK;var se=smooth(0,1,SIDEK);
   mat();
   var front=M+0.5,stencilA=1,detA=1,head=0,pulse=reduce?0:1,sliceZ=-1,sliceA=0,carveK=LASTK,carveF=0,cut=-1e9,caption=null,sliceGain=0.9,lineDim=1;
   if(mode==='run'){front=frontAt(t);stencilA=smooth(0,0.6,t);detA=smooth(RUN_FRONT1-0.3,RUN_FRONT1+0.4,t);head=1.6*(1-smooth(RUN_FRONT1,RUN_END,t));pulse=0.25+0.75*smooth(RUN_FRONT1,RUN_END,t);
@@ -406,7 +481,8 @@ function frame(now){
   if(showLight){
     var lg=LINEG*(ACC.h/720)*(900/NLINES)/ACCSCALE;
     gl.useProgram(P_LINE.p);gl.uniformMatrix4fv(P_LINE.u.uM,false,MVP);gl.uniform1f(P_LINE.u.uFront,front);gl.uniform1f(P_LINE.u.uTime,now/1000);
-    gl.uniform1f(P_LINE.u.uGain,lg*lineDim);gl.uniform1f(P_LINE.u.uPulse,pulse);gl.uniform1f(P_LINE.u.uHead,head);gl.bindVertexArray(LIGHT.v);gl.drawArrays(gl.LINES,0,LIGHT.n);
+    gl.uniform1f(P_LINE.u.uGain,lg*lineDim);gl.uniform1f(P_LINE.u.uPulse,pulse);gl.uniform1f(P_LINE.u.uHead,head);
+    gl.uniform1f(P_LINE.u.uCrest,se);gl.uniform1f(P_LINE.u.uBase,CREST_BASE);gl.uniform1f(P_LINE.u.uWT,reduce?0:(now/1000*2*Math.PI*CREST_HZ)%(2*Math.PI));gl.bindVertexArray(LIGHT.v);gl.drawArrays(gl.LINES,0,LIGHT.n);
     gl.useProgram(P_QUAD.p);gl.uniformMatrix4fv(P_QUAD.u.uM,false,MVP);gl.bindVertexArray(G.quad);gl.uniform1i(P_QUAD.u.uA,0);gl.uniform1i(P_QUAD.u.uB,1);
     var quad=function(i,j,mix,z,gain){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,LIGHT.tex[i]);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,LIGHT.tex[j]);
       gl.uniform1f(P_QUAD.u.uMix,mix);gl.uniform1f(P_QUAD.u.uZ,wz(z));gl.uniform1f(P_QUAD.u.uGain,gain/ACCSCALE);gl.drawArrays(gl.TRIANGLES,0,6)};
@@ -427,7 +503,7 @@ function frame(now){
   gl.uniform4f(P_EDGE.u.uCol,0.85,0.88,0.95,0.30);gl.bindVertexArray(G.blockEdges.v);gl.drawArrays(gl.LINES,0,G.blockEdges.n);
   gl.uniform4f(P_EDGE.u.uCol,0.85,0.88,0.95,0.14);gl.bindVertexArray(G.planeEdges.v);gl.drawArrays(gl.LINES,0,G.planeEdges.n);
   gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(P_FACE.p);gl.uniformMatrix4fv(P_FACE.u.uM,false,MVP);gl.uniform3f(P_FACE.u.uCol,0.42,0.55,0.95);gl.uniform1f(P_FACE.u.uCut,cut);
-  var faceA=(showLight?0.04:0.07)*(lineDim<1?0.6:1);
+  var faceA=(showLight?0.04:0.07)*(lineDim<1?0.6:1)*(1-se);
   if(mode==='carve'){var keep=[carveK,carveK+1,LASTK],m0=mesh(carveK,keep),m1=mesh(carveK+1,keep);gl.uniform1f(P_FACE.u.uAlpha,faceA*(1-carveF));gl.bindVertexArray(m0.v);gl.drawArrays(gl.TRIANGLES,0,m0.n);
     gl.uniform1f(P_FACE.u.uAlpha,faceA*carveF);gl.bindVertexArray(m1.v);gl.drawArrays(gl.TRIANGLES,0,m1.n)}
   else{var mf=mesh(LASTK,[LASTK]);gl.uniform1f(P_FACE.u.uAlpha,faceA);gl.bindVertexArray(mf.v);gl.drawArrays(gl.TRIANGLES,0,mf.n)}
@@ -436,31 +512,40 @@ function frame(now){
     gl.uniform1i(P_SLICE.u.uAtlas,0);gl.bindVertexArray(G.quad);gl.drawArrays(gl.TRIANGLES,0,6)}
   /* 4. the light on top, through the colour ramp */
   gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(P_COMP.p);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ACC.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,BL1.t);
-  gl.uniform1i(P_COMP.u.uA,0);gl.uniform1i(P_COMP.u.uBl,1);gl.uniform1f(P_COMP.u.uScale,ACCSCALE);gl.uniform1f(P_COMP.u.uBloom,BLOOM*(1-0.6*kk));gl.uniform1f(P_COMP.u.uExp,EXPO);gl.uniform1f(P_COMP.u.uGam,GAM);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.uniform1i(P_COMP.u.uA,0);gl.uniform1i(P_COMP.u.uBl,1);gl.uniform1f(P_COMP.u.uScale,ACCSCALE);gl.uniform1f(P_COMP.u.uBloom,BLOOM*(1-0.6*kk*(1-se)));gl.uniform1f(P_COMP.u.uExp,EXPO);gl.uniform1f(P_COMP.u.uGam,GAM);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.activeTexture(gl.TEXTURE0);
-  overlay(mode,caption,sliceA>0?sliceZ:-1);
+  overlay(mode,caption,sliceA>0?sliceZ:-1,se);
 }
-function overlay(mode,caption,sliceZ){var W=ovc.width,H=ovc.height,dpr=W/Math.max(1,ovc.clientWidth);ov.clearRect(0,0,W,H);ov.textAlign='center';ov.textBaseline='middle';
+function overlay(mode,caption,sliceZ,se){var W=ovc.width,H=ovc.height,dpr=W/Math.max(1,ovc.clientWidth);ov.clearRect(0,0,W,H);ov.textAlign='center';ov.textBaseline='middle';
   var showAns=CUR&&ANIM.revealed&&mode!=='carve',best=showAns?CUR.best:-1,box=null,ans=$('answer');
   if(!ans.hidden){var vr=glc.getBoundingClientRect(),ar=ans.getBoundingClientRect(),pad=8;
     box=[(ar.left-vr.left-pad)*dpr,(ar.top-vr.top-pad)*dpr,(ar.right-vr.left+pad)*dpr,(ar.bottom-vr.top+pad)*dpr]}
   function free(p){return!box||p[0]<box[0]||p[0]>box[2]||p[1]<box[1]||p[1]>box[3]}   /* no label under the answer */
+  if(se<0.98){ov.globalAlpha=1-se;                 /* the detector squares, seen edge-on in the side view */
   for(var c=0;c<10;c++){var cy=DETS[c][0],cx=DETS[c][1],q=[proj(wx(cx-HALF),wy(cy-HALF),wz(M),W,H),proj(wx(cx+HALF),wy(cy-HALF),wz(M),W,H),proj(wx(cx+HALF),wy(cy+HALF),wz(M),W,H),proj(wx(cx-HALF),wy(cy+HALF),wz(M),W,H)];
     ov.beginPath();ov.moveTo(q[0][0],q[0][1]);for(var k=1;k<4;k++)ov.lineTo(q[k][0],q[k][1]);ov.closePath();var win=c===best;
     ov.lineWidth=(win?2:1)*dpr;ov.strokeStyle=win?'rgba(255,236,170,0.95)':'rgba(250,250,250,0.32)';ov.stroke();
     var m=proj(wx(cx),wy(cy),wz(M),W,H);if(!free(m))continue;ov.font=Math.round((win?17:11)*dpr)+'px "Cal Sans",ui-sans-serif,sans-serif';
     if(win){ov.lineWidth=3*dpr;ov.strokeStyle='rgba(10,10,10,0.8)';ov.strokeText(String(c),m[0],m[1])}
     ov.fillStyle=win?'#fff7d6':'rgba(250,250,250,0.62)';ov.fillText(String(c),m[0],m[1])}
+    ov.globalAlpha=1}
+  if(se>0.02){ov.globalAlpha=se;ov.textAlign='left';     /* side view: the three rows of detectors at the end, the winner's row lit */
+    CFG.rows.forEach(function(r){var cy=r[0],a=proj(wx(32),wy(cy-HALF),wz(M),W,H),b=proj(wx(32),wy(cy+HALF),wz(M),W,H),on=r[1].some(function(x,i){return DETS.findIndex(function(d){return d[0]===cy&&d[1]===x})===best});
+      ov.lineWidth=(on?3:1.5)*dpr;ov.strokeStyle=on?'rgba(255,236,170,0.95)':'rgba(250,250,250,0.4)';ov.beginPath();ov.moveTo(a[0]+8*dpr,a[1]);ov.lineTo(b[0]+8*dpr,b[1]);ov.stroke();
+      var x=a[0]+16*dpr,y=(a[1]+b[1])/2;r[1].forEach(function(cx){var c=DETS.findIndex(function(d){return d[0]===cy&&d[1]===cx}),win=c===best;
+        ov.font=Math.round((win?17:11)*dpr)+'px "Cal Sans",ui-sans-serif,sans-serif';ov.fillStyle=win?'#fff7d6':'rgba(250,250,250,0.6)';ov.fillText(String(c),x,y);x+=ov.measureText(String(c)).width+6*dpr})});
+    ov.globalAlpha=1;ov.textAlign='center'}
   /* the other labels, most important first; one that would overlap another one or the answer is left out */
   var taken=box?[box]:[],small=Math.round(11*dpr)+'px "Cal Sans",ui-sans-serif,sans-serif';
+  if(!sideBtn.hidden){var vr2=glc.getBoundingClientRect(),br=sideBtn.getBoundingClientRect();taken.push([(br.left-vr2.left-6)*dpr,(br.top-vr2.top-6)*dpr,(br.right-vr2.left+6)*dpr,(br.bottom-vr2.top+6)*dpr])}
   function place(text,x,y,align,font,color){ov.font=font;var w=ov.measureText(text).width,h=15*dpr,x0=align==='left'?x:x-w/2,r=[x0-4*dpr,y-h/2,x0+w+4*dpr,y+h/2];
     for(var i=0;i<taken.length;i++){var o=taken[i];if(r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1])return}
     taken.push(r);ov.textAlign=align;ov.fillStyle=color;ov.fillText(text,x,y)}
   if(caption)place(caption,16*dpr,W/H<1.1?24*dpr:H-22*dpr,'left',Math.round(13*dpr)+'px "Cal Sans",ui-sans-serif,sans-serif','rgba(241,200,75,0.95)');
   if(sliceZ>=0){var lay=Math.max(1,Math.min(S,Math.floor(sliceZ-GIN)+1)),p=proj(wx(64),wy(0),wz(sliceZ),W,H);place('layer '+lay+' of '+S,p[0]+6*dpr,p[1],'left',small,'rgba(170,195,255,0.85)')}
   var lit=!!(CUR&&CUR.T&&mode!=='carve');
-  [['digit',0],['detectors'+(lit?' · '+Math.round(G_DET/G_STENCIL)+'× brighter':''),M],['block',GIN+S/2]].forEach(function(l){
-    var a=proj(wx(32),wy(-6),wz(l[1]),W,H);place(l[0],a[0],a[1],'center',small,'rgba(250,250,250,0.42)')})}
+  [['digit',0],['detectors'+(lit&&se<0.5?' · '+Math.round(G_DET/G_STENCIL)+'× brighter':''),M],['block',GIN+S/2]].forEach(function(l){
+    var a=proj(wx(32),wy(se>0.5?66.5:-6),wz(l[1]),W,H);place(l[0],a[0],a[1],'center',small,'rgba(250,250,250,0.42)')})}   /* below the scene in the side view */
 
 /* ---------- read-out ---------- */
 var bars=$('bars'),rows=[];for(var c=0;c<10;c++){var r=document.createElement('div');r.className='row';r.innerHTML='<span>'+c+'</span><div class="bar"><i></i></div><span></span>';bars.appendChild(r);rows.push(r)}
@@ -478,7 +563,7 @@ function reveal(){if(!CUR)return;DIRTY=true;showBars(CUR);$('dock').classList.re
   var verdict=CUR.label===undefined?'':(CUR.label===CUR.best?'correct · test digit '+CUR.label:'wrong · it is a '+CUR.label);
   $('ansn').textContent=CUR.label===undefined?(100*CUR.share[CUR.best]).toFixed(0)+'% of the detected light':verdict;
   $('say').textContent='The light says '+CUR.best+'.'+(CUR.label===undefined?'':' '+(CUR.label===CUR.best?'Correct.':'Wrong, it is a '+CUR.label+'.'));
-  if(!FAILED&&(PL||!gl))setStatus('');HAVE_RUN=true;if(gl&&PL)$('slice').disabled=false}
+  if(!FAILED&&(PL||!gl))setStatus('');HAVE_RUN=true;if(gl&&PL){$('slice').disabled=false;if(CUR.T){$('side').hidden=false;$('view').classList.add('hasside')}}}
 function setStatus(s){$('status').textContent=s}
 
 /* ---------- running a digit ---------- */
@@ -526,8 +611,15 @@ $('sample').addEventListener('click',function(){runTest(Math.floor(Math.random()
 $('slice').addEventListener('input',function(){SLICE=+this.value;DIRTY=true;var txt=SLICE>0?'layer '+SLICE+' of '+S:'off';$('sliceval').textContent=txt;this.setAttribute('aria-valuetext',txt)});
 $('replay').addEventListener('click',function(){if(reduce||!gl)return;if(ANIM.mode==='run'&&!ANIM.revealed){ANIM.revealed=true;reveal()}ANIM.mode='carve';ANIM.t0=performance.now()});
 var view=$('view');
+/* the side view: the button glides the camera in and out; turning the scene by hand leaves it */
+var sideBtn=$('side');
+function setSide(on,byDrag){if(on===SIDE)return;if(!on&&byDrag){var cv=camView();yaw=cv.yaw;pitch=cv.pitch;SIDEANG=false}else SIDEANG=true;
+  SIDE=on;STATE.side=on;sideBtn.setAttribute('aria-pressed',on?'true':'false');sideBtn.textContent=on?'3-D view':'Side view';DIRTY=true}
+sideBtn.addEventListener('pointerdown',function(e){e.stopPropagation()});
+sideBtn.addEventListener('click',function(){setSide(!SIDE,false)});
+STATE.side=false;
 view.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;ly=e.clientY;view.style.cursor='grabbing';try{view.setPointerCapture(e.pointerId)}catch(_){}});
-view.addEventListener('pointermove',function(e){if(!drag)return;var dx=e.clientX-lx,dy=e.clientY-ly;if(Math.abs(dx)+Math.abs(dy)>0){turned=true;DIRTY=true;yaw+=dx*0.006;pitch=Math.max(-1.1,Math.min(1.1,pitch+dy*0.005))}lx=e.clientX;ly=e.clientY});
+view.addEventListener('pointermove',function(e){if(!drag)return;var dx=e.clientX-lx,dy=e.clientY-ly;if(Math.abs(dx)+Math.abs(dy)>0){if(SIDE)setSide(false,true);turned=true;DIRTY=true;yaw+=dx*0.006;pitch=Math.max(-1.1,Math.min(1.1,pitch+dy*0.005))}lx=e.clientX;ly=e.clientY});
 ['pointerup','pointercancel'].forEach(function(n){view.addEventListener(n,function(){drag=false;view.style.cursor='grab'})});
 if('IntersectionObserver' in window)new IntersectionObserver(function(en){VISIBLE=en[0].isIntersecting;DIRTY=true}).observe(view);
 window.addEventListener('resize',function(){DIRTY=true});
