@@ -1,4 +1,4 @@
-== page/dist/index.html (web server variant), build of commit 26f8fec
+== page/dist/index.html (web server variant), build of commit 2d9e161
 ok    desktop: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
 ok    desktop: the page is read as UTF-8 and Cal Sans is loaded (True)
 ok    desktop: test digit 0 (a 7): the light says 7
@@ -9,6 +9,10 @@ ok    desktop: a 7 drawn with the mouse: the light says 7
 ok    desktop: the slider shows a layer: layer 16 of 32
 ok    desktop: the design replays, twice, and hands back to the digit's light
 ok    desktop: a replay pressed while the light travels still ends with the answer
+ok    desktop: the side-view button is there once there is light
+ok    desktop: the side view opens ([True, 1, 'true']) and its button does not cover the answer
+ok    desktop: the button brings the 3-D view back
+ok    desktop: turning the scene by hand leaves the side view
 ok    desktop: no sideways scrolling (page is 0 px wider than the screen)
 ok    desktop: nothing logged as an error or WebGL warning []
 ok    phone: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
@@ -21,10 +25,15 @@ ok    phone: a 7 drawn with the mouse: the light says 7
 ok    phone: the slider shows a layer: layer 16 of 32
 ok    phone: the design replays, twice, and hands back to the digit's light
 ok    phone: a replay pressed while the light travels still ends with the answer
+ok    phone: the side-view button is there once there is light
+ok    phone: the side view opens ([True, 1, 'true']) and its button does not cover the answer
+ok    phone: the button brings the 3-D view back
+ok    phone: turning the scene by hand leaves the side view
 ok    phone: no sideways scrolling (page is 0 px wider than the screen)
 ok    phone: nothing logged as an error or WebGL warning []
 ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 128-304, #run 128-168, #answer 124-240)
 ok    reduced motion: the answer and the light at once
+ok    reduced motion: the side view opens at once, without a glide
 ok    reduced motion: nothing logged as an error []
 ok    without WebGL 2: the answer still comes and can be seen
 ok    without WebGL 2: the 3-D view is hidden and the light data are not downloaded
@@ -42,6 +51,10 @@ ok    desktop: a 7 drawn with the mouse: the light says 7
 ok    desktop: the slider shows a layer: layer 16 of 32
 ok    desktop: the design replays, twice, and hands back to the digit's light
 ok    desktop: a replay pressed while the light travels still ends with the answer
+ok    desktop: the side-view button is there once there is light
+ok    desktop: the side view opens ([True, 1, 'true']) and its button does not cover the answer
+ok    desktop: the button brings the 3-D view back
+ok    desktop: turning the scene by hand leaves the side view
 ok    desktop: no sideways scrolling (page is 0 px wider than the screen)
 ok    desktop: nothing logged as an error or WebGL warning []
 ok    phone: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
@@ -54,10 +67,15 @@ ok    phone: a 7 drawn with the mouse: the light says 7
 ok    phone: the slider shows a layer: layer 16 of 32
 ok    phone: the design replays, twice, and hands back to the digit's light
 ok    phone: a replay pressed while the light travels still ends with the answer
+ok    phone: the side-view button is there once there is light
+ok    phone: the side view opens ([True, 1, 'true']) and its button does not cover the answer
+ok    phone: the button brings the 3-D view back
+ok    phone: turning the scene by hand leaves the side view
 ok    phone: no sideways scrolling (page is 0 px wider than the screen)
 ok    phone: nothing logged as an error or WebGL warning []
 ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 136-312, #run 136-176, #answer 132-248)
 ok    reduced motion: the answer and the light at once
+ok    reduced motion: the side view opens at once, without a glide
 ok    reduced motion: nothing logged as an error []
 ok    without WebGL 2: the answer still comes and can be seen
 ok    without WebGL 2: the 3-D view is hidden and the light data are not downloaded

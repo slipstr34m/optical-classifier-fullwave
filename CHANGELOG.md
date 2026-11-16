@@ -50,6 +50,37 @@
 
 ---
 
+## 2026-11-15 22:30 — a side view with the light's wave crests
+
+### Done
+- The owner liked a flat side view from an early, rejected prototype (rays drawn as dotted lines whose dots lined
+  up into stripes). At their choice the page now has a "Side view" button whose stripes are the light's real
+  wave crests (commit 2d9e161, `page/template.html`):
+  - The camera glides into a flat side-on view (a dolly zoom to nearly orthographic), with the beam axis stretched
+    to fill a wide frame (true proportions on a square one), the pockets hidden, the detectors shown as their
+    three rows with the winner's row lit and the labels below. "3-D view", or turning the scene by hand, goes back.
+  - Each line carries the phase of the solver's field along it. In the air the field at every half plane follows
+    exactly from the nearest plane the page has, by angular-spectrum propagation; inside the block the phase is
+    read on the stored planes, a wavelength apart, and in between advances with the local index along the line
+    (water 1.33, polymer 1.5), the number of whole turns between two planes chosen by that advance. Crests keep each
+    line's mean brightness and move forward; where the crests of lines seen on top of each other do not line up
+    (behind the block, where the beam converges), they are drawn at 35% strength so the picture does not turn
+    to noise.
+  - Two investigations before building (outside the repository, in the session's scratch space): one measured the
+    crest positions of this and other algorithms against the solver's field on all 65 planes for the 120 test
+    digits the page carries, the other rendered candidate looks; the page uses the simplest algorithm that was
+    accurate everywhere and the recommended look. Their scripts are not in the repository, so their numbers are
+    not quoted here.
+- `page/check.py` checks the side view (button, opening, closing, leaving it by a drag, not covering the answer,
+  no glide under reduced motion); `page/shots.py` saves `side.png`; README figure `docs/figures/page_side.jpg`.
+
+### Metrics
+- Build of commit 2d9e161 (`artifacts/page/build.json`): unchanged data, 21,954,560 bytes.
+- Browser checks (`artifacts/page/check.txt`): all passed on both variants, including the side view.
+- Tests: 223 passed, 8 skipped. Service units: unchanged, 31,604 (no cluster job).
+
+---
+
 ## 2026-11-15 17:50 — the page draws the light as energy-flow lines, in the reference's colours
 
 ### Done

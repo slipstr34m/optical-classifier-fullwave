@@ -10,8 +10,9 @@ the owner of the Claude account can open.
    (22.2 MB together) that `python page/build.py ...` writes to `page/dist/` (see README, "The interactive page").
    For a host that serves no binary files, the same bytes as text: `optical-classifier-fullwave.html`, `det.txt`,
    `block.txt`, `planes.0.txt`, `planes.1.txt`, `planes.2.txt` (29.5 MB together).
-   What to try: draw a digit and press Run, or press Test digit; move the slider under "Look inside the block";
-   press "Replay how it was designed"; turn the scene by dragging; open it on a phone.
+   What to try: draw a digit and press Run, or press Test digit; press "Side view" in the scene to see the light's
+   wave crests; move the slider under "Look inside the block"; press "Replay how it was designed"; turn the scene
+   by dragging; open it on a phone.
 2. **What the page claims and where each claim comes from**: `artifacts/page/build.json` (which block, which
    sweeps, which commit built it, how the stored fields compare with the full simulation, checksums),
    `artifacts/page/check.txt` (both variants driven in Chrome at desktop and phone width, with reduced motion and

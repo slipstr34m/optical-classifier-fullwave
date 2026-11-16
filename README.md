@@ -449,6 +449,15 @@ reaching it. What it draws comes from the solver, not from a model made for the 
   evenly from what enters to what leaves. The lines' total light follows the budget only roughly, because the
   line density is itself an estimate: for test digit 0 it is 1.12 at the stencil, 0.51 at the back of the block
   and 0.36 at the detector plane, against 1, 0.68 and 0.46 in the solver (`artifacts/page/check.txt`).
+- **The side view.** A button turns the scene side-on: flat, with the beam axis stretched to fill a wide frame, and
+  every line then shows the light's wave crests, from the phase of the solver's field along it. In the air the
+  field at any depth follows exactly from the nearest plane the page has (by its plane-wave spectrum); inside the
+  block the phase is read on the stored planes, a wavelength apart, and in between advances with the local index
+  along the line. The crests stand in neat rows before the block, break up inside it where the pockets scatter
+  the light, and are drawn fainter where the crests of lines seen on top of each other no longer line up.
+
+  ![The side view: the light of a handwritten 7 with its wave crests, from the digit through the block to the detector rows](docs/figures/page_side.jpg)
+
 - **The block.** The pockets are drawn as solid shapes (the faces between pocket and polymer cells); before a
   digit is run, a cut sweeps through the layers. The colours are those of the reference visualisation that
   inspired the page: its black, purple, red, orange, yellow and white ramp, shown the way that page shows it
@@ -459,7 +468,8 @@ reaching it. What it draws comes from the solver, not from a model made for the 
   detectors picks the simulation's answer wherever its top two detectors differ by at least 3% of the detected
   light (104 digits; 116 of all 120 at desktop width, the four misses being near-ties 0.4 to 2.6% apart), and is
   spread over the ten detectors like the simulation's light (total-variation distance at most 0.106 at desktop
-  width, 0.122 at phone width). On a 1366 x 768 screen the pad, Run and the answer are on the first screen.
+  width, 0.122 at phone width). On a 1366 x 768 screen the pad, Run and the answer are on the first screen. The side
+  view opens from its button once there is light, closes again, and is left when the scene is turned by hand.
   Digits drawn with scripted mouse strokes are read (`artifacts/page/drawn.txt`).
 
 The data are 22.0 MB (29.3 MB as base64 text in five files, for hosts that serve no binary files). To build the
