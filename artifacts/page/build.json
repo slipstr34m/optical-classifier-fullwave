@@ -5,7 +5,7 @@
  "fields": "artifacts/review/c32_water_r6_s90",
  "detector_planes_identical_to": "artifacts/basis/c32_water_r6_s90",
  "built_from": {
-  "commit": "8fe0b471b616fe915d4d88d347cb05f31e88d78a",
+  "commit": "dc83b5fd36e1d7ae8e116560c087a588157d5c36",
   "uncommitted_changes": false
  },
  "planes_stored": [
@@ -57,8 +57,8 @@
   "block.txt": "348bb8b55c8c46a3736143c7210983efaabb5e81909e3455dbcc3ed3338f29c2",
   "det.bin": "0ad8c3400599e15878d6c7ea144f2221e257f8535a761f9bb2ba6ccc49db4be1",
   "det.txt": "f6ee234a5e8ea1fd12183f6d465b4f3db73dce630382f5b6c1f767ffc93a647b",
-  "index.html": "a2328cd9de8ec165660c0dcf7cd40d0937d797e2e1f7ff85a9285feaaac4fe6e",
-  "optical-classifier-fullwave.html": "03ea8f9151d67d7e7d1b3842a64d6b4fffc168404a706c5712ca979b6d0ebd8b",
+  "index.html": "8c2303587782605a46743adbfb378d8877dcf8c42493cbbf31d40341748fca6f",
+  "optical-classifier-fullwave.html": "acc6d5f0500523a731edc876898521da397625ad1c2b5a9723263babeaeb0e1d",
   "planes.0.txt": "bfc249ea204c5b367b2cc2db3e143944acad2afed201ebea4ee33f5e8e5ac88a",
   "planes.1.txt": "9ac63916bf56950845fe3c8be0f7819a32e57535f1e1d4a489b7dd4d1b747186",
   "planes.2.txt": "fa5eadcb842560562c28bfb0ca3ee12b1122c287b7f7a82296e1e08b1f373061",

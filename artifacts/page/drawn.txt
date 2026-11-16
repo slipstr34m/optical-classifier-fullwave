@@ -1,4 +1,4 @@
 drew a 0: the light says 0; 18% of the light sent in lands on a detector
 drew a 2: the light says 2; 18% of the light sent in lands on a detector
-drew a 3: the light says 3; 18% of the light sent in lands on a detector
-drew a 7: the light says 7; 20% of the light sent in lands on a detector
+drew a 3: the light says 3; 17% of the light sent in lands on a detector
+drew a 7: the light says 7; 19% of the light sent in lands on a detector

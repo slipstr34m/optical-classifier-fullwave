@@ -1,4 +1,4 @@
-== page/dist/index.html (web server variant), build of commit 8fe0b47
+== page/dist/index.html (web server variant), build of commit dc83b5f
 ok    desktop: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
 ok    desktop: the page is read as UTF-8 and Cal Sans is loaded (True)
 ok    desktop: test digit 0 (a 7): the light says 7
@@ -10,7 +10,7 @@ ok    desktop: the slider shows a layer: Layer 16 of 32
 ok    desktop: the design replays, twice, and hands back to the digit's light
 ok    desktop: a replay pressed while the light travels still ends with the answer
 ok    desktop: the mini-player is there once there is light
-ok    desktop: a tap on the mini-player swaps in the side view ([True, 1, '3-D view']); mini-player, answer and expand button do not overlap
+ok    desktop: a tap on the mini-player swaps in the side view with all three rows of detectors labelled ([True, 1, '3-D view', 3]); mini-player, answer and expand button do not overlap
 ok    desktop: a second tap swaps the 3-D view back
 ok    desktop: turning the scene by hand leaves the side view
 ok    desktop: expand fills the window (1280x900 of 1280x900) and Escape brings the page back
@@ -27,13 +27,14 @@ ok    phone: the slider shows a layer: Layer 16 of 32
 ok    phone: the design replays, twice, and hands back to the digit's light
 ok    phone: a replay pressed while the light travels still ends with the answer
 ok    phone: the mini-player is there once there is light
-ok    phone: a tap on the mini-player swaps in the side view ([True, 1, '3-D view']); mini-player, answer and expand button do not overlap
+ok    phone: a tap on the mini-player swaps in the side view with all three rows of detectors labelled ([True, 1, '3-D view', 3]); mini-player, answer and expand button do not overlap
 ok    phone: a second tap swaps the 3-D view back
 ok    phone: turning the scene by hand leaves the side view
 ok    phone: expand fills the window (400x860 of 400x860) and Escape brings the page back
 ok    phone: no sideways scrolling (page is 0 px wider than the screen)
 ok    phone: nothing logged as an error or WebGL warning []
-ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 132-308, #run 322-362, #answer 126-258)
+ok    1366 x 768: the pad, Run, the answer, the mini-player and expand are on the first screen (#pad 132-308, #run 132-172, #answer 126-258, #pip 588-718, #expand 680-718)
+ok    1280 x 720: the pad, Run, the answer, the mini-player and expand are on the first screen (#pad 132-308, #run 132-172, #answer 126-258, #pip 564-694, #expand 656-694)
 ok    reduced motion: the answer and the light at once
 ok    reduced motion: the mini-player swaps in the side view at once, without a glide
 ok    reduced motion: nothing logged as an error []
@@ -54,7 +55,7 @@ ok    desktop: the slider shows a layer: Layer 16 of 32
 ok    desktop: the design replays, twice, and hands back to the digit's light
 ok    desktop: a replay pressed while the light travels still ends with the answer
 ok    desktop: the mini-player is there once there is light
-ok    desktop: a tap on the mini-player swaps in the side view ([True, 1, '3-D view']); mini-player, answer and expand button do not overlap
+ok    desktop: a tap on the mini-player swaps in the side view with all three rows of detectors labelled ([True, 1, '3-D view', 3]); mini-player, answer and expand button do not overlap
 ok    desktop: a second tap swaps the 3-D view back
 ok    desktop: turning the scene by hand leaves the side view
 ok    desktop: expand fills the window (1280x900 of 1280x900) and Escape brings the page back
@@ -71,13 +72,14 @@ ok    phone: the slider shows a layer: Layer 16 of 32
 ok    phone: the design replays, twice, and hands back to the digit's light
 ok    phone: a replay pressed while the light travels still ends with the answer
 ok    phone: the mini-player is there once there is light
-ok    phone: a tap on the mini-player swaps in the side view ([True, 1, '3-D view']); mini-player, answer and expand button do not overlap
+ok    phone: a tap on the mini-player swaps in the side view with all three rows of detectors labelled ([True, 1, '3-D view', 3]); mini-player, answer and expand button do not overlap
 ok    phone: a second tap swaps the 3-D view back
 ok    phone: turning the scene by hand leaves the side view
 ok    phone: expand fills the window (400x860 of 400x860) and Escape brings the page back
 ok    phone: no sideways scrolling (page is 0 px wider than the screen)
 ok    phone: nothing logged as an error or WebGL warning []
-ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 140-316, #run 330-370, #answer 134-266)
+ok    1366 x 768: the pad, Run, the answer, the mini-player and expand are on the first screen (#pad 140-316, #run 140-180, #answer 134-266, #pip 596-726, #expand 688-726)
+ok    1280 x 720: the pad, Run, the answer, the mini-player and expand are on the first screen (#pad 140-316, #run 140-180, #answer 134-266, #pip 572-702, #expand 664-702)
 ok    reduced motion: the answer and the light at once
 ok    reduced motion: the mini-player swaps in the side view at once, without a glide
 ok    reduced motion: nothing logged as an error []

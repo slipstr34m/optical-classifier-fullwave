@@ -50,6 +50,34 @@
 
 ---
 
+## 2026-11-16 03:30 — what the polish review confirmed
+
+### Done
+- An adversarial review of the redesigned page (four reviewers: layout at ten screen sizes, interaction and
+  accessibility, rendering code, words; a skeptic re-checked each; 45 findings upheld in full or in part, none
+  about the physics) and the fixes, commit dc83b5f:
+  - On 1366 x 768, 1280 x 720 and 1024 x 768 laptops the buttons wrapped under the pad and pushed the mini-player
+    and the expand button below the fold; they sit beside the pad again.
+  - The side view's rows of detectors ran into the answer and the mini-player; the side view is now framed around
+    them, so all three rows are labelled at every size, and nothing is drawn through either of them.
+  - The winner's digit on the plate was the hardest to read (the brightest glow); it is drawn crisp on its square,
+    and its tile is a lit lamp. The tiles follow the plate's layout and stay dark until there is light.
+  - Phones: a square scene that leaves the pad on screen, sideways phones, safe areas when expanded, one-finger
+    turning (a pinch no longer spins the scene), no stuck hover. Expanded: the rest of the page is inert, and real
+    full screen is asked for only where it is allowed. Words: clearer steps and status lines, "% of the detected
+    light", "Light on each detector", "Full screen", announcements for screen readers.
+  - Rendering: the mini-player's buffers no longer reallocate while it animates, and it is redrawn every other
+    frame when nothing moves; context loss and restore handled before the data arrive.
+- `page/check.py`: the side view labels all three rows; the first-screen check covers the mini-player and expand
+  at 1366 x 768 and 1280 x 720.
+
+### Metrics
+- Build of commit dc83b5f (`artifacts/page/build.json`): unchanged data, 21,954,560 bytes.
+- Browser checks (`artifacts/page/check.txt`): all passed on both variants.
+- Tests: 223 passed, 8 skipped. Service units: unchanged, 31,604 (no cluster job).
+
+---
+
 ## 2026-11-16 00:30 — the page's polish: a mini-player, glowing detector digits, narration, plainer words
 
 ### Done
