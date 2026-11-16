@@ -280,6 +280,44 @@ def test_fields_stored_for_the_page_keep_their_values():
 
 def test_every_blank_in_the_page_template_is_filled_by_the_build():
     import re
-    blanks = set(re.findall(r"__[A-Z]+__", open(os.path.join(ROOT, "page", "template.html")).read()))
+    blanks = set(re.findall(r"__[A-Z]+__", open(os.path.join(ROOT, "page", "template.html"), encoding="utf-8").read()))
     filled = set(re.findall(r'"(__[A-Z]+__)"', open(os.path.join(ROOT, "page", "build.py")).read()))
     assert blanks == filled and len(blanks) > 5
+
+
+def test_the_page_stores_planes_inside_and_behind_the_block_but_not_its_faces():
+    from types import SimpleNamespace
+    p = page_build().stored_planes(SimpleNamespace(gap_in=8, s=32, m=64))
+    assert p == list(range(9, 40, 2)) + [41, 44, 48, 52, 56, 60]
+    assert 8 not in p and 40 not in p and p == sorted(set(p)) and 0 < p[0] and p[-1] < 64
+
+
+def test_page_data_as_text_decodes_back_to_the_same_bytes():
+    import base64
+    b = page_build()
+    small = bytes(range(256)) * 10
+    assert list(b.text_chunks("det", small)) == ["det.txt"]
+    big = os.urandom(b.TEXT_CHUNK // 4 * 3 * 2 + 1000)                 # just over two files' worth
+    chunks = b.text_chunks("planes", big)
+    assert list(chunks) == ["planes.0.txt", "planes.1.txt", "planes.2.txt"]
+    assert all(len(c) <= b.TEXT_CHUNK + 1 for c in chunks.values())
+    assert b"".join(base64.b64decode(c.strip()) for c in chunks.values()) == big      # each file decodes alone
+
+
+def test_the_page_for_a_web_server_has_one_charset_and_one_viewport():
+    import re
+    b = page_build()
+    t = open(os.path.join(ROOT, "page", "template.html"), encoding="utf-8").read()
+    assert t.startswith('<meta charset="utf-8">')                    # within the first 1024 bytes of the text variant
+    page = b.standalone(t)
+    assert page.startswith("<!doctype html>") and page.count("<meta charset") == 1 and len(re.findall(r'name="viewport"', page)) == 1
+    assert page.index("</head>") < page.index("<main>")
+
+
+def test_a_rebuild_removes_only_data_files_of_earlier_builds():
+    import re
+    pat = page_build().OLD_FILES
+    for f in ("det.bin", "planes.bin", "planes.0.txt", "planes.12.txt", "vol.txt", "vol.bin", "block.txt"):
+        assert re.fullmatch(pat, f)
+    for f in ("index.html", "build.json", "optical-classifier-fullwave.html", "det.json", "planes.0.txt.bak"):
+        assert not re.fullmatch(pat, f)

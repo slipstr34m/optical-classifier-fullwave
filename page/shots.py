@@ -1,11 +1,10 @@
 """Screenshots of the built page, for the report and the slides.
 
-  python page/shots.py <url of the built page> <directory>
+  python page/shots.py <url of the built page> <directory> [digits to draw ...]
 
-Writes view.png (the 3-D scene while a test digit's light is in it, 1920 px wide), scene.png (its middle),
-page_<digit>.png (the scene and the read-out after that digit was drawn on the pad with the mouse) and
-drawn.txt (what the page read for each digit drawn).
-Needs the playwright package and an installed Google Chrome.
+Writes scene.png (the 3-D view after test digit 0 has gone through, 1920 px wide), page_<digit>.png (the view
+and the controls after that digit was drawn on the pad with scripted mouse strokes) and drawn.txt (what the page
+read for each digit drawn).  Needs the playwright package and an installed Google Chrome.
 """
 import os
 import sys
@@ -20,21 +19,22 @@ STROKES = {                                                     # pen paths on t
     "7": [(0.25, 0.25), (0.5, 0.25), (0.75, 0.25), (0.65, 0.45), (0.55, 0.65), (0.48, 0.85)],
     "0": [(0.5, 0.18), (0.32, 0.3), (0.28, 0.55), (0.38, 0.78), (0.55, 0.82), (0.7, 0.62), (0.7, 0.38), (0.6, 0.2), (0.5, 0.18)],
 }
-SAYS = "document.getElementById('verdict').textContent.indexOf('The light says') === 0"
+ANSWERED = "!document.getElementById('answer').hidden"
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", headless=True)
-    page = browser.new_context(viewport={"width": 1100, "height": 1000}, device_scale_factor=2.14).new_page()
+    page = browser.new_context(viewport={"width": 1366, "height": 768}, device_scale_factor=2).new_page()
     page.goto(url)
-    page.wait_for_function(SAYS, timeout=120000)
-    page.click("#orbit")                                        # hold the view still
-    page.locator("#view").screenshot(path=os.path.join(out, "view.png"))
-    v = page.locator("#view").bounding_box()                    # the same, cut down to the scene itself
-    page.screenshot(path=os.path.join(out, "scene.png"),
-                    clip={"x": v["x"] + 0.18 * v["width"], "y": v["y"] + 0.04 * v["height"], "width": 0.64 * v["width"], "height": 0.92 * v["height"]})
+    page.wait_for_function("window.__ocf && window.__ocf.ready", timeout=120000)
+    page.wait_for_timeout(5000)                                  # let the design replay finish
+    page.evaluate("window.__ocf.runTest(0)")
+    page.wait_for_function(ANSWERED, timeout=30000)
+    page.wait_for_timeout(1500)
+    page.locator("#view").screenshot(path=os.path.join(out, "scene.png"))
     lines = []
     for want in (sys.argv[3:] or list(STROKES)):
         page.click("#clear")
+        page.locator("#pad").scroll_into_view_if_needed()
         box = page.locator("#pad").bounding_box()
         pts = STROKES[want]
         page.mouse.move(box["x"] + pts[0][0] * box["width"], box["y"] + pts[0][1] * box["height"])
@@ -43,13 +43,13 @@ with sync_playwright() as p:
             page.mouse.move(box["x"] + fx * box["width"], box["y"] + fy * box["height"], steps=10)
         page.mouse.up()
         page.click("#run")
-        page.wait_for_timeout(600)
-        page.wait_for_function(SAYS, timeout=30000)
-        lines.append("drew a %s: %s (%s)" % (want, page.text_content("#verdict"), page.text_content("#eff")))
+        page.wait_for_timeout(300)
+        page.wait_for_function(ANSWERED, timeout=30000)
+        page.wait_for_timeout(2500)
+        last = page.evaluate("window.__ocf.last")
+        lines.append("drew a %s: the light says %d; %.0f%% of the light sent in lands on a detector" % (want, last["answer"], 100 * last["eff"]))
         print(lines[-1], flush=True)
-        top = page.locator(".stage").bounding_box()
-        bottom = page.locator(".panel").bounding_box()
-        page.screenshot(path=os.path.join(out, "page_%s.png" % want), full_page=True,
-                        clip={"x": top["x"], "y": top["y"], "width": top["width"], "height": bottom["y"] + bottom["height"] - top["y"]})
+        stage = page.locator(".stage").bounding_box()
+        page.screenshot(path=os.path.join(out, "page_%s.png" % want), full_page=True, clip=stage)
     open(os.path.join(out, "drawn.txt"), "w").write("\n".join(lines) + "\n")
     browser.close()

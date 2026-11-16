@@ -1,28 +1,37 @@
-"""Build the interactive page: the block being designed, then light going through it, from the full simulation.
+"""Build the interactive page: draw a digit, and watch the full simulation's light carry it through the block.
 
   python page/build.py <design dir> <score json> <dir with pixNNN.field> [--same-as <other sweep dir>]
                        [--gallery 120] [--out page/dist]
 
-The fields directory holds one full-wave solve per input pixel (jobs/wave3d_basis.sbatch).  The solver is
-linear in the input, so the page gets the full-wave answer for any drawing by mixing those 196 results.
-If the files hold every plane (the job's fourth argument), the glowing cloud is drawn from them as well;
-if they hold the detector plane only, the cloud is drawn from the design's own fast model and the page says so.
---same-as names an earlier sweep of the same block: the build stops unless its detector planes are identical,
-bit for bit.
+The fields directory holds one full-wave solve per input pixel that wrote every plane (jobs/wave3d_basis.sbatch
+with a fourth argument of 1).  The solver is linear in the input, so the page gets the full-wave field for any
+drawing by mixing those 196 results.  --same-as names an earlier sweep of the same block: the build stops unless
+its detector planes are identical, bit for bit.
 
-Writes <out>/det.bin (detector-plane field of every pixel, int16), vol.bin (field on a coarse set of points in
-the whole scene, int8), block.bin (the block at every recorded design step, one bit per cell) and index.html,
-a complete document that fetches those three files: copy the four to any web server.  Also optical-classifier-fullwave.html
-with det.txt, vol.txt and block.txt, the same page and the same bytes as base64 text, for a host that takes a
-page without its <head> and serves no binary files; and build.json (what went in).
+The page carries, for every input pixel:
+  det     the detector plane (plane 64), cells 8..55 in both directions, 16-bit: the answer and the bars
+  planes  planes 9, 11, ..., 39 (every wavelength inside the block, starting and ending half a wavelength from its
+          faces), 41 (just behind it) and 44, 48, ..., 60 (every 2 wavelengths in the air behind it), the same
+          cells, 8-bit: the light drawn in the scene (energy-flow lines, the slices)
+Plane 0 is computed in the page from the drawing (it is the stencil without the detail too fine to travel, which is
+exactly what the solver launches).  Also block (the block at every recorded design step, one bit per cell), 120
+test digits, and the block's reflected share of the light from artifacts/scores/energy_budget.json (the page sets
+the light's brightness inside the block by that energy budget).
+
+Writes <out>/index.html with det.bin, planes.bin and block.bin (copy the four to any web server), and
+optical-classifier-fullwave.html with the same bytes as base64 text in files of at most 12 MB (det.txt,
+block.txt, planes.N.txt), for a host that takes a page without its <head> and serves no binary files; and
+build.json (what went in, with checksums).  Nothing is written unless every check passes.
 """
 from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
+import subprocess
 
 import numpy as np
 
@@ -31,9 +40,10 @@ from optical_classifier.basis import check_solves
 from optical_classifier.design import ROOT, load, read_design, score_from_basis
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-W0, WN = 8, 48                 # detector-plane window: cells W0 .. W0+WN-1 (every detector lies inside)
-PLANE_STEP = 3                 # the cloud uses every third plane, and the detector plane
-L0, LSTEP, LN = 8, 2, 24       # and, across each plane, cells 8, 10, ..., 54
+W0, WN = 8, 48                 # stored window: cells W0 .. W0+WN-1 in both directions (every detector lies inside;
+                               # outside it are the 8 absorbing cells at each side)
+TEXT_CHUNK = 12_000_000        # bytes of base64 text per file in the text variant
+OLD_FILES = r"(det|vol|block|planes)(\.\d+)?\.(bin|txt)"
 
 
 def quantise(a: np.ndarray, bits: int):
@@ -42,6 +52,67 @@ def quantise(a: np.ndarray, bits: int):
     scale = np.maximum(np.abs(a.real).max(-1), np.abs(a.imag).max(-1)) / top
     q = np.stack([a.real, a.imag], -1) / np.where(scale > 0, scale, 1)[..., None, None]
     return np.rint(q).astype("<i2" if bits == 16 else np.int8), scale
+
+
+def stored_planes(g: ow.Geometry) -> list[int]:
+    """Every second plane inside the block, kept half a wavelength from its faces (the face planes themselves hold
+    light that does not travel), the plane just behind it, then every 4th plane to the last before the detectors."""
+    back = g.gap_in + g.s
+    return list(range(g.gap_in + 1, back, 2)) + [back + 1] + list(range(back + 4, g.m, 4))
+
+
+def text_chunks(stem: str, raw: bytes) -> dict[str, bytes]:
+    """The base64 text of raw in files of at most TEXT_CHUNK bytes (whole base64 groups, so each decodes alone)."""
+    per = TEXT_CHUNK // 4 * 3
+    parts = [raw[i:i + per] for i in range(0, len(raw), per)] or [b""]
+    if len(parts) == 1:
+        return {stem + ".txt": base64.b64encode(raw) + b"\n"}
+    return {"%s.%d.txt" % (stem, i): base64.b64encode(p) + b"\n" for i, p in enumerate(parts)}
+
+
+def medium_words(n_lo: float) -> str:
+    if abs(n_lo - 1.0) < 1e-9:
+        return "air"
+    if abs(n_lo - 1.33) < 0.005:
+        return "water-filled"
+    return "liquid-filled (n = %.2f)" % n_lo
+
+
+def fill(template: str, blanks: dict[str, str]) -> str:
+    html = template
+    for k, v in blanks.items():
+        if k not in html:
+            raise SystemExit("the template has no %s" % k)
+        html = html.replace(k, v)
+    left = re.findall(r"__[A-Z]+__", html)
+    if left:
+        raise SystemExit("blanks left in the page: %s" % left)
+    return html
+
+
+def standalone(page: str) -> str:
+    """The page with its own <head>, for any web server (the template's charset and viewport lines move into it)."""
+    page = page.replace('<meta charset="utf-8">\n', "", 1)
+    page = re.sub(r'<meta name="viewport"[^>]*>\n', "", page, count=1)
+    head, body = page.split("</style>", 1)
+    return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+            "<style>body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>\n"
+            + head + "</style>\n</head>\n<body>" + body + "</body>\n</html>\n")
+
+
+def rel(path: str) -> str:
+    p = os.path.abspath(path)
+    return os.path.relpath(p, ROOT) if p.startswith(ROOT + os.sep) else p
+
+
+def git_state() -> dict:
+    try:
+        head = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        dirty = subprocess.run(["git", "-C", ROOT, "status", "--porcelain"], capture_output=True, text=True, check=True).stdout
+        return {"commit": head, "uncommitted_changes": bool(dirty.strip())}
+    except (OSError, subprocess.CalledProcessError):
+        return {"commit": None, "uncommitted_changes": None}
 
 
 def main() -> None:
@@ -67,11 +138,18 @@ def main() -> None:
     meta = json.load(open(os.path.join(a.design, "design.json")))
     if not np.array_equal(snaps[-1], np.packbits(solid.reshape(-1))) or len(info) != len(snaps):
         raise SystemExit("the last recorded design step is not the finished block")
+    budget = {r["block"]: r for r in json.load(open(os.path.join(ROOT, "artifacts", "scores", "energy_budget.json")))}
+    if name not in budget:
+        raise SystemExit("run scripts/energy_budget.py for %s first" % name)
+    pockets = {r["design"]: r for r in json.load(open(os.path.join(ROOT, "artifacts", "scores", "pocket_connectivity.json")))}
+    if name not in pockets:
+        raise SystemExit("run scripts/pocket_connectivity.py for %s first" % name)
 
     # ---- the full simulation's field for every input pixel ----
     fields = [ow.read_field(os.path.join(a.fields, "pix%03d.field" % p)) for p in range(npix)]
+    if fields[0].shape[0] != g.m + 1:
+        raise SystemExit("%s holds the detector plane only; the page needs a sweep that wrote every plane" % a.fields)
     full = np.stack([f[-1] for f in fields])                                  # detector plane, (npix, n, n)
-    whole = fields[0].shape[0] == g.m + 1
     if a.same_as:
         other = np.stack([ow.read_field(os.path.join(a.same_as, "pix%03d.field" % p))[-1] for p in range(npix)])
         if other.tobytes() != full.tobytes():
@@ -82,6 +160,11 @@ def main() -> None:
     if (ow.det_masks(g).sum(0) * ~inside).any():
         raise SystemExit("a detector lies outside the stored window")
     det, det_scale = quantise(full[:, W0:W0 + WN, W0:W0 + WN].reshape(npix, -1), 16)
+    planes = stored_planes(g)
+    vol = np.stack([f[planes][:, W0:W0 + WN, W0:W0 + WN] for f in fields]).reshape(npix, len(planes), -1)
+    volq, vol_scale = quantise(vol, 8)
+    back = (volq[..., 0] + 1j * volq[..., 1]) * vol_scale[..., None]
+    err = np.linalg.norm(back - vol, axis=-1) / np.maximum(np.linalg.norm(vol, axis=-1), 1e-30)
 
     # ---- test digits for the gallery, with the full simulation's answer for each ----
     x, y = load(g, "test")
@@ -93,91 +176,74 @@ def main() -> None:
     stored[:, W0:W0 + WN, W0:W0 + WN] = ((det[..., 0] + 1j * det[..., 1]) * det_scale[:, None]).reshape(npix, WN, WN)
     page = score_from_basis(g, stored.reshape(npix, -1), x, y)
     agree = int((page["pred"] == res["pred"]).sum())
-    print("the stored fields give the same answer as the full simulation on %d of %d test digits (%d of the %d in the gallery); "
-          "gallery digits read correctly: %d" % (agree, len(y), int((page["pred"][:ng] == res["pred"][:ng]).sum()), ng,
-                                                 int((res["pred"][:ng] == y[:ng]).sum())))
+    if agree != len(y):
+        raise SystemExit("the 16-bit detector fields change the answer on %d test digits" % (len(y) - agree))
+    print("the stored fields give the same answer as the full simulation on %d of %d test digits; "
+          "gallery digits read correctly: %d of %d" % (agree, len(y), int((res["pred"][:ng] == y[:ng]).sum()), ng))
+    print("planes %s stored in 8 bits: field error per pixel and plane median %.4f, largest %.4f" % (planes, np.median(err), err.max()))
     raw = np.fromfile(os.path.join(ROOT, "data", "test_x28.u8"), dtype=np.uint8, count=ng * 784)
 
-    # ---- the field on a coarse set of points in the whole scene, for the glowing cloud ----
-    planes = sorted(set(range(0, g.m, PLANE_STEP)) | {g.m})
-    if whole:
-        vol = np.stack([f[planes] for f in fields])                            # (npix, planes, n, n)
-        source = "full simulation"
-    else:
-        eye = np.eye(npix)
-        vol = np.concatenate([ow.forward(g, ow.embed(g, eye[i:i + 28]), solid, model, planes=True)[1][planes].transpose(1, 0, 2, 3)
-                              for i in range(0, npix, 28)])
-        source = "design model %s" % model.name
-    vol = vol[:, :, L0:L0 + LSTEP * LN:LSTEP, L0:L0 + LSTEP * LN:LSTEP].reshape(npix, len(planes), -1)
-    volq, vol_scale = quantise(vol, 8)
-
-    os.makedirs(a.out, exist_ok=True)
-    size = {".bin": 0, ".txt": 0}
-    for stem, data in (("det", det), ("vol", volq), ("block", snaps)):
-        raw_bytes = data.tobytes()
-        open(os.path.join(a.out, stem + ".bin"), "wb").write(raw_bytes)
-        open(os.path.join(a.out, stem + ".txt"), "wb").write(base64.b64encode(raw_bytes) + b"\n")
-        size[".bin"] += len(raw_bytes)
-        size[".txt"] += os.path.getsize(os.path.join(a.out, stem + ".txt"))
-
-    pockets = {r["design"]: r for r in json.load(open(os.path.join(ROOT, "artifacts", "scores", "pocket_connectivity.json")))}
-    if name not in pockets:
-        raise SystemExit("run scripts/pocket_connectivity.py for %s first" % name)
+    # ---- everything the two variants hold, in memory first ----
+    data = {"det": det.tobytes(), "block": snaps.tobytes(), "planes": volq.tobytes()}
+    out_files: dict[str, bytes] = {}
+    lists = {".bin": {}, ".txt": {}}
+    for stem, b in data.items():
+        out_files[stem + ".bin"] = b
+        lists[".bin"][stem] = [stem + ".bin"]
+        chunks = text_chunks(stem, b)
+        out_files.update(chunks)
+        lists[".txt"][stem] = list(chunks)
+    row = budget[name]
     cfg = {"n": g.n, "s": g.s, "gap_in": g.gap_in, "m": g.m, "pixn": g.pixn, "pixsize": g.pixsize, "det": g.det,
-           "rows": [[r, list(xs)] for r, xs in g.rows], "win0": W0, "winn": WN, "planes": planes, "lat0": L0, "latstep": LSTEP, "latn": LN,
-           "det_scale": [float("%.10g" % v) for v in det_scale], "vol_scale": [float("%.5g" % v) for v in vol_scale.reshape(-1)],
+           "rows": [[r, list(xs)] for r, xs in g.rows], "win0": W0, "winn": WN, "planes": planes, "n_hi": g.n_hi, "n_lo": g.n_lo,
+           "det_scale": [float("%.10g" % v) for v in det_scale], "plane_scale": [float("%.6g" % v) for v in vol_scale.reshape(-1)],
            "gallery": base64.b64encode(raw.tobytes()).decode(), "labels": [int(v) for v in y[:ng]], "ng": ng,
-           "pred": [int(v) for v in res["pred"][:ng]], "snaps": info, "steps": meta["steps"]}
-    if abs(g.n_lo - 1.0) < 1e-9:
-        medium = "air"
-    elif abs(g.n_lo - 1.33) < 0.005:
-        medium = "a clear liquid that bends light as much as water does"
-    else:
-        medium = "a clear liquid of refractive index %.2f" % g.n_lo
-    if whole:
-        volnote = "The glowing cloud is drawn the same way, from the full simulation's light on %d slices through the scene." % len(planes)
-    else:
-        volnote = ("In this build the glowing cloud is drawn from the fast design simulator; the detector readings and the answer "
-                   "come from the full simulation.")
-    fill = {"__CFG__": "", "__MB__": "",
-            "__ACC__": "%.1f" % (100 * score["accuracy_full_wave"]),
-            "__PROMISED__": "%.1f" % (100 * score["accuracy_design_model"]),
-            "__EFF__": "%.0f" % (100 * score["light_on_detectors_full_wave"]),
-            "__CELLS__": "%.0f million" % (facts[0]["cells"] / 1e6),
-            "__WALL__": "%.0f seconds" % (round(score["solver"]["mean_wall_s"] / 10) * 10),
-            "__RANKS__": {8: "eight", 4: "four", 16: "sixteen"}.get(score["solver"]["ranks_per_solve"], str(score["solver"]["ranks_per_solve"])),
-            "__VOLNOTE__": volnote, "__MEDIUM__": medium,
-            "__SEALED__": "%.0f" % (100 * pockets[name]["sealed_share_of_pocket_volume"])}
-    template = open(os.path.join(HERE, "template.html")).read()
+           "pred": [int(v) for v in res["pred"][:ng]], "snaps": info, "steps": meta["steps"],
+           "sims": npix, "cells_millions": int(round(facts[0]["cells"] / 1e6)), "reflected": row["reflected"]}
+    blanks = {"__CFG__": "",
+              "__ACC__": "%.1f" % (100 * score["accuracy_full_wave"]),
+              "__CELLS__": "%.0f million" % (facts[0]["cells"] / 1e6),
+              "__SIMS__": str(npix),
+              "__MEDIUM__": medium_words(g.n_lo),
+              "__LOST__": "%.0f" % (100 * (1 - row["reflected"] - row["just_behind_the_block"])),
+              "__SEALED__": "%.0f" % (100 * pockets[name]["sealed_share_of_pocket_volume"])}
+    template = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
     pages = {}
     for ext in (".bin", ".txt"):
-        cfg["files"] = {k: k + ext for k in ("det", "vol", "block")}
-        fill["__CFG__"] = json.dumps(cfg, separators=(",", ":"), allow_nan=False)
-        fill["__MB__"] = "%.0f" % (size[ext] / 1e6)
-        html = template
-        for k, v in fill.items():
-            if k not in html:
-                raise SystemExit("the template has no %s" % k)
-            html = html.replace(k, v)
-        left = re.findall(r"__[A-Z]+__", html)
-        if left:
-            raise SystemExit("blanks left in the page: %s" % left)
-        pages[ext] = html
-    open(os.path.join(a.out, "optical-classifier-fullwave.html"), "w").write(pages[".txt"])
-    head, body = pages[".bin"].split("</style>", 1)
-    open(os.path.join(a.out, "index.html"), "w").write(
-        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
-        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-        "<style>body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>\n"
-        + head + "</style>\n</head>\n<body>" + body + "</body>\n</html>\n")
-    json.dump({"design": name, "score": a.score, "fields": a.fields, "detector_planes_identical_to": a.same_as,
-               "cloud_from": source, "planes": planes,
-               "solver_git": facts[0].get("git"), "settle_periods": facts[0]["settle_periods"], "r": score["r"],
-               "stored_fields_same_answer": agree, "digits": len(y), "gallery_digits": ng,
-               "gallery_read_correctly": int((res["pred"][:ng] == y[:ng]).sum()), "bytes": size[".bin"]},
-              open(os.path.join(a.out, "build.json"), "w"), indent=1)
-    print("wrote %s: page %.0f KB, data %.1f MB (%.1f MB as text), cloud from the %s" % (
-        a.out, len(html) / 1e3, size[".bin"] / 1e6, size[".txt"] / 1e6, source))
+        cfg["files"] = lists[ext]
+        sizes = {stem: sum(len(out_files[f]) for f in names) for stem, names in lists[ext].items()}
+        cfg["text_bytes"] = sum(sizes.values())
+        cfg["text_bytes_without_planes"] = cfg["text_bytes"] - sizes["planes"]
+        blanks["__CFG__"] = json.dumps(cfg, separators=(",", ":"), allow_nan=False)
+        pages[ext] = fill(template, blanks)
+    out_files["optical-classifier-fullwave.html"] = pages[".txt"].encode("utf-8")
+    out_files["index.html"] = standalone(pages[".bin"]).encode("utf-8")
+
+    # ---- write ----
+    os.makedirs(a.out, exist_ok=True)
+    for f in os.listdir(a.out):                                               # data files of an earlier build
+        if re.fullmatch(OLD_FILES, f):
+            os.remove(os.path.join(a.out, f))
+    for f, b in out_files.items():
+        with open(os.path.join(a.out, f), "wb") as fh:
+            fh.write(b)
+    record = {"design": rel(a.design), "device_sha256": hashlib.sha256(solid.astype(np.uint8).tobytes()).hexdigest(),
+              "score": rel(a.score), "fields": rel(a.fields), "detector_planes_identical_to": a.same_as and rel(a.same_as),
+              "built_from": git_state(), "planes_stored": planes, "window_cells": [W0, W0 + WN - 1],
+              "plane_field_error_8bit_median": round(float(np.median(err)), 5), "plane_field_error_8bit_largest": round(float(err.max()), 5),
+              "solver_git": facts[0].get("git"), "settle_periods": facts[0]["settle_periods"], "r": score["r"],
+              "stored_fields_same_answer": agree, "digits": len(y), "gallery_digits": ng,
+              "gallery_read_correctly": int((res["pred"][:ng] == y[:ng]).sum()),
+              "energy_budget": {"source": "artifacts/scores/energy_budget.json", "reflected": row["reflected"],
+                                "just_behind_the_block": row["just_behind_the_block"]},
+              "bytes": sum(len(out_files[f]) for names in lists[".bin"].values() for f in names),
+              "text_bytes": sum(len(out_files[f]) for names in lists[".txt"].values() for f in names),
+              "files": {f: hashlib.sha256(b).hexdigest() for f, b in sorted(out_files.items())}}
+    with open(os.path.join(a.out, "build.json"), "w") as fh:
+        json.dump(record, fh, indent=1)
+    print("wrote %s: page %.0f KB, data %.1f MB (%.1f MB as text in %d files)" % (
+        a.out, len(pages[".bin"]) / 1e3, record["bytes"] / 1e6, record["text_bytes"] / 1e6,
+        sum(len(v) for v in lists[".txt"].values())))
 
 
 if __name__ == "__main__":
