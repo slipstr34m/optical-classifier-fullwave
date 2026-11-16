@@ -32,10 +32,10 @@ with sync_playwright() as p:
     page.wait_for_function(ANSWERED, timeout=30000)
     page.wait_for_timeout(1500)
     page.locator("#view").screenshot(path=os.path.join(out, "scene.png"))
-    page.click("#side")                                          # the side view, with the light's wave crests
+    page.click("#pip")                                          # the side view, with the light's wave crests
     page.wait_for_timeout(2500)
     page.locator("#view").screenshot(path=os.path.join(out, "side.png"))
-    page.click("#side")
+    page.click("#pip")
     page.wait_for_timeout(2000)
     lines = []
     for want in (sys.argv[3:] or list(STROKES)):

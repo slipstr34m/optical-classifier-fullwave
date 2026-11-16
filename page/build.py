@@ -141,9 +141,6 @@ def main() -> None:
     budget = {r["block"]: r for r in json.load(open(os.path.join(ROOT, "artifacts", "scores", "energy_budget.json")))}
     if name not in budget:
         raise SystemExit("run scripts/energy_budget.py for %s first" % name)
-    pockets = {r["design"]: r for r in json.load(open(os.path.join(ROOT, "artifacts", "scores", "pocket_connectivity.json")))}
-    if name not in pockets:
-        raise SystemExit("run scripts/pocket_connectivity.py for %s first" % name)
 
     # ---- the full simulation's field for every input pixel ----
     fields = [ow.read_field(os.path.join(a.fields, "pix%03d.field" % p)) for p in range(npix)]
@@ -202,11 +199,10 @@ def main() -> None:
            "sims": npix, "cells_millions": int(round(facts[0]["cells"] / 1e6)), "reflected": row["reflected"]}
     blanks = {"__CFG__": "",
               "__ACC__": "%.1f" % (100 * score["accuracy_full_wave"]),
-              "__CELLS__": "%.0f million" % (facts[0]["cells"] / 1e6),
+              "__CELLSM__": "%.0fM" % (facts[0]["cells"] / 1e6),
               "__SIMS__": str(npix),
               "__MEDIUM__": medium_words(g.n_lo),
-              "__LOST__": "%.0f" % (100 * (1 - row["reflected"] - row["just_behind_the_block"])),
-              "__SEALED__": "%.0f" % (100 * pockets[name]["sealed_share_of_pocket_volume"])}
+              "__LOST__": "%.0f" % (100 * (1 - row["reflected"] - row["just_behind_the_block"]))}
     template = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
     pages = {}
     for ext in (".bin", ".txt"):
