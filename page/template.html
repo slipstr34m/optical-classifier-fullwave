@@ -249,24 +249,26 @@ function crests(fields,T){
   function U(k){if(!spec[k]){var re=new Float64Array(fields[k].re),im=new Float64Array(fields[k].im);fft2(re,im,false);spec[k]={re:re,im:im}}return spec[k]}
   for(k=0;k<NZ;k++)if(ZS[k]===0||ZS[k]>GIN+S)airK.push(k);
   for(v=0;v<NV;v++){var z=v/2,f=null;
-    if(z<=GIN||z>=GIN+S){var kb=-1,dbest=1e9;
-      for(var a=0;a<airK.length;a++){var kk=airK[a],d=Math.abs(ZS[kk]-z);if((z<=GIN)===(ZS[kk]===0)&&d<dbest){dbest=d;kb=kk}}
+    if(z<=GIN||z>=GIN+S){var kb=-1;
+      if(z<=GIN)kb=0;              /* before the block: the launched light, carried forward */
+      else for(var a=0;a<airK.length;a++){var kk=airK[a];if(ZS[kk]>0&&(kb<0||ZS[kk]<=z))kb=kk}   /* behind it: the stored plane before (41 for 40 and 40.5) */
       f=ZS[kb]===z?fields[kb]:propagated(U(kb),z-ZS[kb])}
     else{k=ZS.indexOf(z);if(k>0)f=fields[k]}
     if(!f)continue;known[v]=1;
     for(l=0;l<NL;l++){q=v*NL+l;if(AL[q])wr[q]=Math.atan2(bil(f.im,X[q],Y[q]),bil(f.re,X[q],Y[q]))}}
-  var cum=new Float64Array(NV);
-  for(l=0;l<NL;l++){var last=-1;cum[0]=0;
-    for(v=0;v<NV;v++){q=v*NL+l;if(!AL[q])break;
-      if(v>0){var qa=q-NL,tx=2*(X[q]-X[qa]),ty=2*(Y[q]-Y[qa]),zm=(v-0.5)/2,n=1;   /* expected advance: pi n sqrt(1+slope^2) per plane */
+  var cum=new Float64Array(NV),cum0=new Float64Array(NV);
+  for(l=0;l<NL;l++){var last=-1,end=-1;cum[0]=cum0[0]=0;
+    for(v=0;v<NV;v++){q=v*NL+l;if(!AL[q])break;end=v;
+      if(v>0){var qa=q-NL,tx=2*(X[q]-X[qa]),ty=2*(Y[q]-Y[qa]),zm=(v-0.5)/2,n=1;   /* optical path: pi n per plane, longer by sqrt(1+slope^2) along the line */
         if(zm>GIN&&zm<GIN+S){var cx=Math.min(N-1,Math.max(0,Math.floor((X[q]+X[qa])/2))),cy=Math.min(N-1,Math.max(0,Math.floor((Y[q]+Y[qa])/2)));
           n=FINAL[Math.floor(zm-GIN)*4096+cy*N+cx]?CFG.n_hi:CFG.n_lo}
-        cum[v]=cum[v-1]+0.5*Math.PI*n*Math.sqrt(1+tx*tx+ty*ty)}
+        cum0[v]=cum0[v-1]+0.5*Math.PI*n;cum[v]=cum[v-1]+0.5*Math.PI*n*Math.sqrt(1+tx*tx+ty*ty)}
       if(!known[v])continue;
       if(last<0)PH[q]=wr[q];
-      else{var q0=last*NL+l,E=cum[v]-cum[last],dl=E+wrapPi(wr[q]-wr[q0]-E);PH[q]=PH[q0]+dl;
-        for(var u=last+1;u<v;u++)PH[u*NL+l]=PH[q0]+dl*(cum[u]-cum[last])/E}
-      last=v}}
+      else{var q0=last*NL+l,E=v-last>1?cum0[v]-cum0[last]:cum[v]-cum[last],dl=E+wrapPi(wr[q]-wr[q0]-E);PH[q]=PH[q0]+dl;
+        for(var u=last+1;u<v;u++)PH[u*NL+l]=PH[q0]+dl*(cum[u]-cum[last])/(cum[v]-cum[last])}
+      last=v}
+    for(u=last+1;u<=end;u++)PH[u*NL+l]=PH[last*NL+l]+cum[u]-cum[last]}   /* a line that ends between two known planes */
   return PH}
 /* How well the crests of lines that lie on top of each other in the side view line up: per vertex plane and band of
    one cell in height (pooled with its neighbours), the unbiased alignment of their phases, (|sum B e^(i phi)|^2 - sum B^2)
@@ -445,7 +447,7 @@ function frontAt(t){if(t<=KT[0])return 0;for(var i=0;i<3;i++)if(t<=KT[i+1]){var 
   return(2*s3-3*s2+1)*KP[i]+(s3-2*s2+s)*h*KD[i]+(3*s2-2*s3)*KP[i+1]+(s3-s2)*h*KD[i+1]}return M+0.5}
 var DIRTY=true;   /* with reduced motion the scene is drawn only when something changed */
 var BLOOM=0.25,EXPO=2.2,LINEG=0.11,GAM=2.4;   /* display: faint light stays dark violet, the bundles' cores go gold and white */
-var CREST_HZ=1.2,CREST_BASE=0.3;              /* side view: wave crests passing per second, and the light left between crests */
+var CREST_HZ=1.0,CREST_BASE=0.3;              /* side view: wave crests passing per second, and the light left between crests */
 function frame(now){
   requestAnimationFrame(frame);
   if(!gl||!FINAL||LOST||!VISIBLE||document.hidden)return;
@@ -481,8 +483,8 @@ function frame(now){
   if(showLight){
     var lg=LINEG*(ACC.h/720)*(900/NLINES)/ACCSCALE;
     gl.useProgram(P_LINE.p);gl.uniformMatrix4fv(P_LINE.u.uM,false,MVP);gl.uniform1f(P_LINE.u.uFront,front);gl.uniform1f(P_LINE.u.uTime,now/1000);
-    gl.uniform1f(P_LINE.u.uGain,lg*lineDim);gl.uniform1f(P_LINE.u.uPulse,pulse);gl.uniform1f(P_LINE.u.uHead,head);
-    gl.uniform1f(P_LINE.u.uCrest,se);gl.uniform1f(P_LINE.u.uBase,CREST_BASE);gl.uniform1f(P_LINE.u.uWT,reduce?0:(now/1000*2*Math.PI*CREST_HZ)%(2*Math.PI));gl.bindVertexArray(LIGHT.v);gl.drawArrays(gl.LINES,0,LIGHT.n);
+    gl.uniform1f(P_LINE.u.uGain,lg*lineDim*(1+0.3*se));gl.uniform1f(P_LINE.u.uPulse,pulse);gl.uniform1f(P_LINE.u.uHead,head);
+    gl.uniform1f(P_LINE.u.uCrest,smooth(0.55,1,SIDEK));gl.uniform1f(P_LINE.u.uBase,CREST_BASE);gl.uniform1f(P_LINE.u.uWT,reduce?0:(now/1000*2*Math.PI*CREST_HZ)%(2*Math.PI));gl.bindVertexArray(LIGHT.v);gl.drawArrays(gl.LINES,0,LIGHT.n);
     gl.useProgram(P_QUAD.p);gl.uniformMatrix4fv(P_QUAD.u.uM,false,MVP);gl.bindVertexArray(G.quad);gl.uniform1i(P_QUAD.u.uA,0);gl.uniform1i(P_QUAD.u.uB,1);
     var quad=function(i,j,mix,z,gain){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,LIGHT.tex[i]);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,LIGHT.tex[j]);
       gl.uniform1f(P_QUAD.u.uMix,mix);gl.uniform1f(P_QUAD.u.uZ,wz(z));gl.uniform1f(P_QUAD.u.uGain,gain/ACCSCALE);gl.drawArrays(gl.TRIANGLES,0,6)};
