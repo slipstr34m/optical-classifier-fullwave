@@ -1,4 +1,4 @@
-== page/dist/index.html (web server variant), build of commit 2d9e161
+== page/dist/index.html (web server variant), build of commit c5bab36
 ok    desktop: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
 ok    desktop: the page is read as UTF-8 and Cal Sans is loaded (True)
 ok    desktop: test digit 0 (a 7): the light says 7
