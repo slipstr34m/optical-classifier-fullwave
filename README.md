@@ -422,26 +422,48 @@ detector 7.
 
 ## The interactive page
 
-![The page: a 3 drawn with the mouse goes through the block as light and lands on detector 3](docs/figures/page.png)
+![The page: a handwritten 0 goes in as light, flows through the block and lands on detector 0](docs/figures/page.png)
 
-`page/` turns the results into one web page. It replays the design of the water-pocket block (c32_water) through
-its 17 recorded design steps, then sends a test digit, or one drawn with a mouse or a finger, through the block.
-What it shows is the full simulation, not a model made for the web:
+`page/` turns the results into one web page: draw a digit, press Run, and the full simulation's light carries it
+through the water-pocket block (c32_water) to the ten detectors. The page also replays how the block was designed
+(its 17 recorded design steps) and has a slider that cuts the block at any of its 32 layers and shows the light
+reaching it. What it draws comes from the solver, not from a model made for the web:
 
-- The detector readings come from the block's 196 single-pixel solves. The page stores their detector-plane
-  fields (16 bits per number, a window of 48 × 48 cells that holds every detector) and mixes them according to
-  the drawing, which is exact because the solver is linear in its input. Stored that way the fields still give
-  the full simulation's answer on 10,000 of 10,000 test digits (`artifacts/page/build.json`).
-- The glowing cloud is mixed the same way, from 23 of the 65 planes of a second sweep of the same block that
-  wrote every plane (job 14264762). The detector planes of that sweep are identical, bit for bit, to those of the
-  first one (job 14258694): a different job on a different day gave the same bytes.
-- Driven in Chrome at desktop and at phone width, the page's own arithmetic agrees with the full simulation on
-  all 120 test digits it carries (it reads 111 of them correctly), and reads four digits (0, 2, 3 and 7) drawn by
-  scripted mouse strokes (`artifacts/page/check.txt`, `artifacts/page/drawn.txt`).
-- Two numbers on the page come from the design model and are labelled so: the promise in its table (91.7%) and the
-  percentage shown during the design replay, which is the design model's accuracy on its recent training batches.
+- **The answer and the bars.** The block's 196 single-pixel solves, detector plane only, 16 bits per number,
+  mixed according to the drawing. This is exact because the solver is linear in its input. Stored that way the
+  fields still give the full simulation's answer on 10,000 of 10,000 test digits (`artifacts/page/build.json`).
+- **The light in the scene.** The same mixing on 22 more planes from a second sweep of the same block that wrote
+  every plane (job 14264762): planes 9, 11, ..., 39 (every wavelength inside the block), 41, and 44, 48, ..., 60
+  (every 2 wavelengths behind it), 8 bits per number (field error per pixel and plane: median 1.7%, largest
+  3.3%, `artifacts/page/build.json`). Plane 0 is computed from the drawing: it is the stencil without the detail
+  too fine to travel, which is exactly what the solver launches. The detector planes of the second sweep are
+  identical, bit for bit, to those of the first one (job 14258694).
+- **How the light is drawn.** On each plane the page computes the light's energy current, Im(conj(u) ∇u), and
+  about 900 lines follow it from the stencil to the detector plane, starting in proportion to the light in the
+  stencil. These are flow lines of the wave solution, not geometric-optics rays, and a line's path between
+  stored planes is interpolated. Each line's brightness is the energy flux there divided by the density of lines
+  there, so together the lines carry the solver's light. In the air the flux is the exact forward flux of the
+  field's plane-wave spectrum. Inside the block about a quarter of the light leaves through the sides (7% is
+  reflected and 68% is left just behind the block, `artifacts/scores/energy_budget.json`), much of it at angles
+  too steep for planes half a wavelength apart to follow, so there the flux follows that energy budget, falling
+  evenly from what enters to what leaves. The lines' total light follows the budget only roughly, because the
+  line density is itself an estimate: for test digit 0 it is 1.12 at the stencil, 0.51 at the back of the block
+  and 0.36 at the detector plane, against 1, 0.68 and 0.46 in the solver (`artifacts/page/check.txt`).
+- **The block.** The pockets are drawn as solid shapes (the faces between pocket and polymer cells); before a
+  digit is run, a cut sweeps through the layers. The colours are those of the reference visualisation that
+  inspired the page: its black, purple, red, orange, yellow and white ramp, shown the way that page shows it
+  (brightened, then a filmic tone curve), which reads violet, magenta, gold and white.
+- **Checks.** Driven in Chrome on both variants, at desktop and phone width, with reduced motion and without
+  WebGL 2 (`page/check.py`, output in `artifacts/page/check.txt`). The page's own arithmetic gives the full
+  simulation's answer on all 120 test digits it carries. On those 120, the light the flow lines carry onto the
+  detectors picks the simulation's answer wherever its top two detectors differ by at least 3% of the detected
+  light (104 digits; 116 of all 120 at desktop width, the four misses being near-ties 0.4 to 2.6% apart), and is
+  spread over the ten detectors like the simulation's light (total-variation distance at most 0.106 at desktop
+  width, 0.122 at phone width). On a 1366 x 768 screen the pad, Run and the answer are on the first screen.
+  Digits drawn with scripted mouse strokes are read (`artifacts/page/drawn.txt`).
 
-To build it, fetch the second sweep's fields (418 MB, not in the repository) with
+The data are 22.0 MB (29.3 MB as base64 text in five files, for hosts that serve no binary files). To build the
+page, fetch the second sweep's fields (418 MB, not in the repository) with
 `scripts/pull_artifacts.sh path basisvol/c32_water_r6_s90`, or make them again with
 `jobs/wave3d_basis.sbatch c32_water 6 90 1` (71 minutes on 32 cores, 2,500 service units), then:
 
@@ -451,10 +473,9 @@ uv run --no-project --with numpy --with torch python page/build.py runs/design/c
     artifacts/scores/c32_water_r6.json artifacts/review/c32_water_r6_s90 --same-as artifacts/basis/c32_water_r6_s90
 python3 -m http.server -d page/dist 8000          # open http://localhost:8000
 uv run --no-project --with playwright python page/check.py http://localhost:8000/index.html /tmp/page-check
+uv run --no-project --with playwright python page/check.py http://localhost:8000/optical-classifier-fullwave.html /tmp/page-check-text
+uv run --no-project --with playwright python page/shots.py http://localhost:8000/index.html /tmp/page-shots 0 2 3 7
 ```
-
-Without the second sweep the build falls back to the design model for the cloud and says so on the page; the
-detector readings need only the first sweep.
 
 ## Reproduce
 

@@ -1,34 +1,43 @@
 {
- "design": "c32_water",
+ "design": "runs/design/c32_water",
+ "device_sha256": "fcbd577386c2cd9ef18f967bc48d83f59dc572782eb6d99e99ad2d890435ff0a",
  "score": "artifacts/scores/c32_water_r6.json",
  "fields": "artifacts/review/c32_water_r6_s90",
  "detector_planes_identical_to": "artifacts/basis/c32_water_r6_s90",
- "cloud_from": "full simulation",
- "planes": [
-  0,
-  3,
-  6,
+ "built_from": {
+  "commit": "26f8fec490562c101c6d5b94414f4e55a750c70c",
+  "uncommitted_changes": false
+ },
+ "planes_stored": [
   9,
-  12,
+  11,
+  13,
   15,
-  18,
+  17,
+  19,
   21,
-  24,
+  23,
+  25,
   27,
-  30,
+  29,
+  31,
   33,
-  36,
+  35,
+  37,
   39,
-  42,
-  45,
+  41,
+  44,
   48,
-  51,
-  54,
-  57,
-  60,
-  63,
-  64
+  52,
+  56,
+  60
  ],
+ "window_cells": [
+  8,
+  55
+ ],
+ "plane_field_error_8bit_median": 0.0174,
+ "plane_field_error_8bit_largest": 0.03292,
  "solver_git": "a95e389",
  "settle_periods": 90,
  "r": 6,
@@ -36,5 +45,23 @@
  "digits": 10000,
  "gallery_digits": 120,
  "gallery_read_correctly": 111,
- "bytes": 7278080
+ "energy_budget": {
+  "source": "artifacts/scores/energy_budget.json",
+  "reflected": 0.0729,
+  "just_behind_the_block": 0.6749
+ },
+ "bytes": 21954560,
+ "text_bytes": 29272753,
+ "files": {
+  "block.bin": "99e26603322b272de15b1fce44b8c4cbcceb2293fe48a879ef9c37af64b3d069",
+  "block.txt": "348bb8b55c8c46a3736143c7210983efaabb5e81909e3455dbcc3ed3338f29c2",
+  "det.bin": "0ad8c3400599e15878d6c7ea144f2221e257f8535a761f9bb2ba6ccc49db4be1",
+  "det.txt": "f6ee234a5e8ea1fd12183f6d465b4f3db73dce630382f5b6c1f767ffc93a647b",
+  "index.html": "fb1effe5968c6f923b780966e9b01de571ede3f5f0f961a56096440ef43871f4",
+  "optical-classifier-fullwave.html": "289340caf3e56ff2f6ce874a233d0b31bcd84a566dc9792d86e18e899f32ef65",
+  "planes.0.txt": "bfc249ea204c5b367b2cc2db3e143944acad2afed201ebea4ee33f5e8e5ac88a",
+  "planes.1.txt": "9ac63916bf56950845fe3c8be0f7819a32e57535f1e1d4a489b7dd4d1b747186",
+  "planes.2.txt": "fa5eadcb842560562c28bfb0ca3ee12b1122c287b7f7a82296e1e08b1f373061",
+  "planes.bin": "e7a8a6bcbeddd7cfef9f10849fb242c412a626fba097a9d7d7f0a9816ef8c784"
+ }
 }

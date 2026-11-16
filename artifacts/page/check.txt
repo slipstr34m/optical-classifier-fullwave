@@ -1,22 +1,65 @@
-ok    desktop: Self-check: this page gives the same answer as the full simulation on 120 of 120 test digits, and reads 111 of them correctly.
-ok    desktop: the design replay is running
-ok    desktop: first test digit: The light says 7 · correct / 19% of the light sent in lands on a detector.
-ok    desktop: a drawn 7 is read: The light says 7
-ok    desktop: another test digit is sent in: Test digit 101 of 120, labelled 6. The design never saw it.
-ok    desktop: and gets an answer: The light says 6 · correct
-ok    desktop: the design replay starts again on request
-ok    desktop: and hands back to the last digit
+== page/dist/index.html (web server variant), build of commit 26f8fec
+ok    desktop: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
+ok    desktop: the page is read as UTF-8 and Cal Sans is loaded (True)
+ok    desktop: test digit 0 (a 7): the light says 7
+ok    desktop: the light on the flow lines picks the full simulation's answer on 104 of the 104 test digits whose top two detectors differ by at least 3% (on 116 of all 120; digit 9: 9 for 7, top two 1.8% apart; digit 46: 1 for 3, top two 2.6% apart; digit 92: 4 for 9, top two 0.9% apart; digit 119: 2 for 9, top two 0.4% apart)
+ok    desktop: the flow lines spread the light over the detectors like the simulation: total-variation distance at most 0.106 (median 0.057)
+      desktop: light on the flow lines of test digit 0, launched light = 1: plane 0 1.12, plane 8 0.82, plane 24 0.65, plane 40 0.51, plane 41 0.55, plane 64 0.36
+ok    desktop: a 7 drawn with the mouse: the light says 7
+ok    desktop: the slider shows a layer: layer 16 of 32
+ok    desktop: the design replays, twice, and hands back to the digit's light
+ok    desktop: a replay pressed while the light travels still ends with the answer
 ok    desktop: no sideways scrolling (page is 0 px wider than the screen)
-ok    desktop: nothing logged as an error []
-ok    phone: Self-check: this page gives the same answer as the full simulation on 120 of 120 test digits, and reads 111 of them correctly.
-ok    phone: the design replay is running
-ok    phone: first test digit: The light says 7 · correct / 19% of the light sent in lands on a detector.
-ok    phone: a drawn 7 is read: The light says 7
-ok    phone: another test digit is sent in: Test digit 41 of 120, labelled 1. The design never saw it.
-ok    phone: and gets an answer: The light says 1 · correct
-ok    phone: the design replay starts again on request
-ok    phone: and hands back to the last digit
+ok    desktop: nothing logged as an error or WebGL warning []
+ok    phone: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
+ok    phone: the page is read as UTF-8 and Cal Sans is loaded (True)
+ok    phone: test digit 0 (a 7): the light says 7
+ok    phone: the light on the flow lines picks the full simulation's answer on 104 of the 104 test digits whose top two detectors differ by at least 3% (on 115 of all 120; digit 66: 0 for 6, top two 1.7% apart; digit 78: 8 for 9, top two 0.0% apart; digit 80: 9 for 7, top two 1.8% apart; digit 92: 4 for 9, top two 0.9% apart; digit 97: 3 for 7, top two 2.6% apart)
+ok    phone: the flow lines spread the light over the detectors like the simulation: total-variation distance at most 0.122 (median 0.071)
+      phone: light on the flow lines of test digit 0, launched light = 1: plane 0 1.11, plane 8 0.81, plane 24 0.63, plane 40 0.48, plane 41 0.52, plane 64 0.34
+ok    phone: a 7 drawn with the mouse: the light says 7
+ok    phone: the slider shows a layer: layer 16 of 32
+ok    phone: the design replays, twice, and hands back to the digit's light
+ok    phone: a replay pressed while the light travels still ends with the answer
 ok    phone: no sideways scrolling (page is 0 px wider than the screen)
-ok    phone: nothing logged as an error []
-ok    reduced motion: no replay, the answer at once: The light says 7 · correct
+ok    phone: nothing logged as an error or WebGL warning []
+ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 128-304, #run 128-168, #answer 124-240)
+ok    reduced motion: the answer and the light at once
+ok    reduced motion: nothing logged as an error []
+ok    without WebGL 2: the answer still comes and can be seen
+ok    without WebGL 2: the 3-D view is hidden and the light data are not downloaded
+ok    without WebGL 2: nothing logged as an error []
+all checks passed
+
+== page/dist/optical-classifier-fullwave.html (base64 text variant)
+ok    desktop: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
+ok    desktop: the page is read as UTF-8 and Cal Sans is loaded (True)
+ok    desktop: test digit 0 (a 7): the light says 7
+ok    desktop: the light on the flow lines picks the full simulation's answer on 104 of the 104 test digits whose top two detectors differ by at least 3% (on 116 of all 120; digit 9: 9 for 7, top two 1.8% apart; digit 46: 1 for 3, top two 2.6% apart; digit 92: 4 for 9, top two 0.9% apart; digit 119: 2 for 9, top two 0.4% apart)
+ok    desktop: the flow lines spread the light over the detectors like the simulation: total-variation distance at most 0.106 (median 0.057)
+      desktop: light on the flow lines of test digit 0, launched light = 1: plane 0 1.12, plane 8 0.82, plane 24 0.65, plane 40 0.51, plane 41 0.55, plane 64 0.36
+ok    desktop: a 7 drawn with the mouse: the light says 7
+ok    desktop: the slider shows a layer: layer 16 of 32
+ok    desktop: the design replays, twice, and hands back to the digit's light
+ok    desktop: a replay pressed while the light travels still ends with the answer
+ok    desktop: no sideways scrolling (page is 0 px wider than the screen)
+ok    desktop: nothing logged as an error or WebGL warning []
+ok    phone: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
+ok    phone: the page is read as UTF-8 and Cal Sans is loaded (True)
+ok    phone: test digit 0 (a 7): the light says 7
+ok    phone: the light on the flow lines picks the full simulation's answer on 104 of the 104 test digits whose top two detectors differ by at least 3% (on 115 of all 120; digit 66: 0 for 6, top two 1.7% apart; digit 78: 8 for 9, top two 0.0% apart; digit 80: 9 for 7, top two 1.8% apart; digit 92: 4 for 9, top two 0.9% apart; digit 97: 3 for 7, top two 2.6% apart)
+ok    phone: the flow lines spread the light over the detectors like the simulation: total-variation distance at most 0.122 (median 0.071)
+      phone: light on the flow lines of test digit 0, launched light = 1: plane 0 1.11, plane 8 0.81, plane 24 0.63, plane 40 0.48, plane 41 0.52, plane 64 0.34
+ok    phone: a 7 drawn with the mouse: the light says 7
+ok    phone: the slider shows a layer: layer 16 of 32
+ok    phone: the design replays, twice, and hands back to the digit's light
+ok    phone: a replay pressed while the light travels still ends with the answer
+ok    phone: no sideways scrolling (page is 0 px wider than the screen)
+ok    phone: nothing logged as an error or WebGL warning []
+ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 136-312, #run 136-176, #answer 132-248)
+ok    reduced motion: the answer and the light at once
+ok    reduced motion: nothing logged as an error []
+ok    without WebGL 2: the answer still comes and can be seen
+ok    without WebGL 2: the 3-D view is hidden and the light data are not downloaded
+ok    without WebGL 2: nothing logged as an error []
 all checks passed

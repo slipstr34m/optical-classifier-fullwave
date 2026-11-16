@@ -23,7 +23,7 @@
   is reserved for the slides); the human will make the repository public themselves.
 - **Private previews (only the owner of the Claude account can open them):** page
   https://claude.ai/artifact/VptWwUxzekJmT9xcX7N3Ne (republish `page/dist/optical-classifier-fullwave.html` with `det.txt`,
-  `vol.txt`, `block.txt` beside it); slides https://claude.ai/artifact/4mvuJ7BAt7RK6dAC5yM8V3
+  `block.txt`, `planes.0.txt`, `planes.1.txt`, `planes.2.txt` beside it); slides https://claude.ai/artifact/4mvuJ7BAt7RK6dAC5yM8V3
 - **Study material for the owner (outside the repository):** `../explainer/explainer-brief.md` (a
   brief for an animated explainer) and `../explainer/fact-sheet.md` (256 teaching units, checked
   against the files)
@@ -38,12 +38,86 @@
   (`worst_window_change` in `artifacts/scores/*.json`: about 3.5% for the air blocks, 1.4% for the water block).
 - Pockets are not constrained to connect to the outside: 2% of the pocket volume of the water design is sealed in,
   14 to 40% for the air designs (`artifacts/scores/pocket_connectivity.json`).
-- The page's glowing cloud uses every third plane and every second cell across, stored in 8 bits: a picture, not
-  a measurement. Its detector readings use the full detector-plane fields in 16 bits.
+- The page's light is drawn as energy-flow lines read every wavelength inside the block and every 2 wavelengths
+  behind it (8 bits) and interpolated in between: one line is approximate, and inside the block their brightness
+  follows the solver's energy budget, not a local measurement. Its answer and bars use the full detector-plane
+  fields in 16 bits.
 
 ## Scoring / prompt change log
 | date | what changed | before → after | reason | evidence |
 |------|--------------|----------------|--------|----------|
+| 2026-11-15 | the page check of its flow lines (`page/check.py`) | the detector with the most line ends is the answer, for test digit 0 → on all 120 test digits, the light the lines carry onto the detectors picks the simulation's answer wherever its top two detectors differ by at least 3% of the detected light, and its spread over the detectors is within a total-variation distance of 0.15 | unweighted line counts are not what is drawn and disagree with the solver on about one digit in five (review); with about 900 lines, near-ties flip: the misses are 0.4 to 2.6% apart | `artifacts/page/check.txt` |
+
+---
+
+## 2026-11-15 17:50 — the page draws the light as energy-flow lines, in the reference's colours
+
+### Done
+- At the human's request (the colours read too red; the light and the block looked like specks of dust; too much
+  text; use Cal Sans) the page is redrawn (`page/template.html`, commit 26f8fec):
+  - The light is about 900 lines that follow the energy flow, Im(conj(u) ∇u), of the solver's field, computed in
+    the page with FFTs on every stored plane, starting in proportion to the light in the stencil. Each line's
+    brightness is the energy flux there over the density of lines there, so together the lines carry the solver's
+    light. A run takes 6.4 s: the camera turns toward the digit as it lights up, the light spends 3.5 s crossing
+    the block's 32 layers with a cut following it, and the answer appears as it reaches the detectors.
+  - Colours: the reference's ramp shown the way the reference shows it (×10 under ambient light 0.5, ACES filmic
+    tone curve, sRGB), which reads violet, magenta, gold and white; the earlier page used the raw stops and read
+    red on dark indigo.
+  - Text: a title, one line ("Draw a digit. A block of plastic reads it with light."), one facts line; the rest is
+    in a closed "About this picture". Cal Sans throughout. On laptops the pad, the answer and the bars sit beside
+    the scene; on phones the scene stays pinned while the controls scroll.
+  - The slider cuts the block at a layer, shows the light reaching it and turns the camera to face it. Before a
+    digit is run, a cut sweeps slowly through the layers.
+- An adversarial review of the rebuilt page (five reviewers: physics, code, browser, build, design; each finding
+  re-checked by an independent skeptic; 41 findings upheld in full or in part) found, among others:
+  - Inside the block the page's flux estimate (I·kz/2π) cannot see the light that leaves through the block's
+    sides: planes half a wavelength apart alias light scattered past the critical angle. The lines stayed bright
+    through the block, then dimmed abruptly behind it. Now the flux in the air is the exact forward flux of the
+    plane-wave spectrum, and inside the block it follows the solver's energy budget, falling evenly from what
+    enters (all but the reflected 7.3%) to what is left just behind the block
+    (`artifacts/scores/energy_budget.json`, c32_water).
+  - The stored planes are now 9, 11, ..., 39, 41, 44, ..., 60 (22 planes, was 8, 12, ..., 60): every wavelength
+    inside the block, so the slider shows each layer's own light, and not the two face planes, whose samples hold
+    light that does not travel.
+  - Code: the block-mesh cache evicted the mesh being drawn (every replay after the first strobed and uploaded
+    about 840 MB); Replay pressed during a run lost the answer; load failures ended in a frozen progress line;
+    without WebGL 2 the answer was hidden and the light data still downloaded; the text variant was read as
+    windows-1252; WebGL context loss, two-finger drawing, reduced motion and screen-reader announcements.
+  - Build: `page/build.py` wrote files before its checks; it now checks everything first, writes the same chunked
+    file lists for every data file, and records the commit, a hash of the block and a checksum of every output in
+    `build.json`. Four new tests (stored planes, text chunks, the standalone page's head, cleanup of old files).
+- `page/check.py` now runs both variants, all 120 test digits through the flow lines, Replay twice and during a
+  run, the first screen at 1366 × 768, reduced motion, and the no-WebGL path (answer visible, no light data
+  fetched). README "The interactive page", `docs/figures/page.png`, `gates/GATE_5.md` and `artifacts/page/`
+  updated.
+
+### Metrics
+- Build of commit 26f8fec (`artifacts/page/build.json`): the stored detector fields give the full simulation's
+  answer on 10,000 of 10,000 test digits; 8-bit planes: field error per pixel and plane median 0.0174, largest
+  0.0329; data 21,954,560 bytes (29,272,753 as base64 text in five files).
+- Browser checks (`artifacts/page/check.txt`): all passed on both variants. The flow lines' light picks the
+  simulation's answer on 104 of the 104 test digits whose top two detectors differ by at least 3% (116 of 120 at
+  desktop width, 115 at phone width); total-variation distance from the simulation's detector shares at most 0.106
+  (desktop, median 0.057) and 0.122 (phone, median 0.071). The lines' total light for test digit 0, launched light
+  = 1: 1.12, 0.82, 0.65, 0.51, 0.55, 0.36 at planes 0, 8, 24, 40, 41, 64 (desktop), against the solver's 0.93
+  entering the block, 0.675 just behind it and 0.461 at the detector plane (`artifacts/scores/energy_budget.json`):
+  the line density is itself an estimate.
+- Drawn digits 0, 2, 3, 7 are read as 0, 2, 3, 7 (`artifacts/page/drawn.txt`).
+- Tests: 223 passed, 8 skipped. Service units: unchanged, 31,604 (no cluster job).
+
+### Failed approaches and why
+- Brightness from the local flux estimate inside the block (above): it follows n × intensity and never falls as
+  light leaves through the sides.
+- Writing the colour stops straight to the screen (the previous page): the reference passes them through a filmic
+  tone curve, which is what makes its purple magenta and its orange gold.
+- Line counts on the detectors as evidence that the lines are right: unweighted lines are not what is drawn; the
+  check now weighs each line by its brightness (change log table above).
+
+### Decisions
+- The detector plane's light is drawn 6 times brighter than the stencil's, so that the landing spots can be seen;
+  the scene labels it ("detectors · 6× brighter") and so does "About this picture".
+- More data (22.0 MB, was 14.7 MB) for planes inside the block: the slider was the visitor's only view of the
+  layers and showed a blend of planes up to 2 wavelengths away.
 
 ---
 
