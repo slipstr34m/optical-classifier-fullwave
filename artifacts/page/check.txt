@@ -1,4 +1,4 @@
-== page/dist/index.html (web server variant), build of commit c5bab36
+== page/dist/index.html (web server variant), build of commit 8fe0b47
 ok    desktop: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
 ok    desktop: the page is read as UTF-8 and Cal Sans is loaded (True)
 ok    desktop: test digit 0 (a 7): the light says 7
@@ -6,13 +6,14 @@ ok    desktop: the light on the flow lines picks the full simulation's answer on
 ok    desktop: the flow lines spread the light over the detectors like the simulation: total-variation distance at most 0.106 (median 0.057)
       desktop: light on the flow lines of test digit 0, launched light = 1: plane 0 1.12, plane 8 0.82, plane 24 0.65, plane 40 0.51, plane 41 0.55, plane 64 0.36
 ok    desktop: a 7 drawn with the mouse: the light says 7
-ok    desktop: the slider shows a layer: layer 16 of 32
+ok    desktop: the slider shows a layer: Layer 16 of 32
 ok    desktop: the design replays, twice, and hands back to the digit's light
 ok    desktop: a replay pressed while the light travels still ends with the answer
-ok    desktop: the side-view button is there once there is light
-ok    desktop: the side view opens ([True, 1, 'true']) and its button does not cover the answer
-ok    desktop: the button brings the 3-D view back
+ok    desktop: the mini-player is there once there is light
+ok    desktop: a tap on the mini-player swaps in the side view ([True, 1, '3-D view']); mini-player, answer and expand button do not overlap
+ok    desktop: a second tap swaps the 3-D view back
 ok    desktop: turning the scene by hand leaves the side view
+ok    desktop: expand fills the window (1280x900 of 1280x900) and Escape brings the page back
 ok    desktop: no sideways scrolling (page is 0 px wider than the screen)
 ok    desktop: nothing logged as an error or WebGL warning []
 ok    phone: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
@@ -22,21 +23,22 @@ ok    phone: the light on the flow lines picks the full simulation's answer on 1
 ok    phone: the flow lines spread the light over the detectors like the simulation: total-variation distance at most 0.122 (median 0.071)
       phone: light on the flow lines of test digit 0, launched light = 1: plane 0 1.11, plane 8 0.81, plane 24 0.63, plane 40 0.48, plane 41 0.52, plane 64 0.34
 ok    phone: a 7 drawn with the mouse: the light says 7
-ok    phone: the slider shows a layer: layer 16 of 32
+ok    phone: the slider shows a layer: Layer 16 of 32
 ok    phone: the design replays, twice, and hands back to the digit's light
 ok    phone: a replay pressed while the light travels still ends with the answer
-ok    phone: the side-view button is there once there is light
-ok    phone: the side view opens ([True, 1, 'true']) and its button does not cover the answer
-ok    phone: the button brings the 3-D view back
+ok    phone: the mini-player is there once there is light
+ok    phone: a tap on the mini-player swaps in the side view ([True, 1, '3-D view']); mini-player, answer and expand button do not overlap
+ok    phone: a second tap swaps the 3-D view back
 ok    phone: turning the scene by hand leaves the side view
+ok    phone: expand fills the window (400x860 of 400x860) and Escape brings the page back
 ok    phone: no sideways scrolling (page is 0 px wider than the screen)
 ok    phone: nothing logged as an error or WebGL warning []
-ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 128-304, #run 128-168, #answer 124-240)
+ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 132-308, #run 322-362, #answer 126-258)
 ok    reduced motion: the answer and the light at once
-ok    reduced motion: the side view opens at once, without a glide
+ok    reduced motion: the mini-player swaps in the side view at once, without a glide
 ok    reduced motion: nothing logged as an error []
 ok    without WebGL 2: the answer still comes and can be seen
-ok    without WebGL 2: the 3-D view is hidden and the light data are not downloaded
+ok    without WebGL 2: the 3-D view, the mini-player and expand are left out, and so are the light data
 ok    without WebGL 2: nothing logged as an error []
 all checks passed
 
@@ -48,13 +50,14 @@ ok    desktop: the light on the flow lines picks the full simulation's answer on
 ok    desktop: the flow lines spread the light over the detectors like the simulation: total-variation distance at most 0.106 (median 0.057)
       desktop: light on the flow lines of test digit 0, launched light = 1: plane 0 1.12, plane 8 0.82, plane 24 0.65, plane 40 0.51, plane 41 0.55, plane 64 0.36
 ok    desktop: a 7 drawn with the mouse: the light says 7
-ok    desktop: the slider shows a layer: layer 16 of 32
+ok    desktop: the slider shows a layer: Layer 16 of 32
 ok    desktop: the design replays, twice, and hands back to the digit's light
 ok    desktop: a replay pressed while the light travels still ends with the answer
-ok    desktop: the side-view button is there once there is light
-ok    desktop: the side view opens ([True, 1, 'true']) and its button does not cover the answer
-ok    desktop: the button brings the 3-D view back
+ok    desktop: the mini-player is there once there is light
+ok    desktop: a tap on the mini-player swaps in the side view ([True, 1, '3-D view']); mini-player, answer and expand button do not overlap
+ok    desktop: a second tap swaps the 3-D view back
 ok    desktop: turning the scene by hand leaves the side view
+ok    desktop: expand fills the window (1280x900 of 1280x900) and Escape brings the page back
 ok    desktop: no sideways scrolling (page is 0 px wider than the screen)
 ok    desktop: nothing logged as an error or WebGL warning []
 ok    phone: self-check: the page gives the full simulation's answer on 120 of 120 test digits (reads 111 correctly)
@@ -64,20 +67,21 @@ ok    phone: the light on the flow lines picks the full simulation's answer on 1
 ok    phone: the flow lines spread the light over the detectors like the simulation: total-variation distance at most 0.122 (median 0.071)
       phone: light on the flow lines of test digit 0, launched light = 1: plane 0 1.11, plane 8 0.81, plane 24 0.63, plane 40 0.48, plane 41 0.52, plane 64 0.34
 ok    phone: a 7 drawn with the mouse: the light says 7
-ok    phone: the slider shows a layer: layer 16 of 32
+ok    phone: the slider shows a layer: Layer 16 of 32
 ok    phone: the design replays, twice, and hands back to the digit's light
 ok    phone: a replay pressed while the light travels still ends with the answer
-ok    phone: the side-view button is there once there is light
-ok    phone: the side view opens ([True, 1, 'true']) and its button does not cover the answer
-ok    phone: the button brings the 3-D view back
+ok    phone: the mini-player is there once there is light
+ok    phone: a tap on the mini-player swaps in the side view ([True, 1, '3-D view']); mini-player, answer and expand button do not overlap
+ok    phone: a second tap swaps the 3-D view back
 ok    phone: turning the scene by hand leaves the side view
+ok    phone: expand fills the window (400x860 of 400x860) and Escape brings the page back
 ok    phone: no sideways scrolling (page is 0 px wider than the screen)
 ok    phone: nothing logged as an error or WebGL warning []
-ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 136-312, #run 136-176, #answer 132-248)
+ok    1366 x 768: the pad, Run and the answer are on the first screen (#pad 140-316, #run 330-370, #answer 134-266)
 ok    reduced motion: the answer and the light at once
-ok    reduced motion: the side view opens at once, without a glide
+ok    reduced motion: the mini-player swaps in the side view at once, without a glide
 ok    reduced motion: nothing logged as an error []
 ok    without WebGL 2: the answer still comes and can be seen
-ok    without WebGL 2: the 3-D view is hidden and the light data are not downloaded
+ok    without WebGL 2: the 3-D view, the mini-player and expand are left out, and so are the light data
 ok    without WebGL 2: nothing logged as an error []
 all checks passed

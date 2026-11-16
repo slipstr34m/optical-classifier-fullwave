@@ -50,6 +50,28 @@
 
 ---
 
+## 2026-11-16 00:30 — the page's polish: a mini-player, glowing detector digits, narration, plainer words
+
+### Done
+- At the owner's request (the text was verbose and did not say what is happening; small grey capital labels; the
+  side-view pill button; a detector plate that could be more intuitive), commit 8fe0b47:
+  - A mini-player in the scene's corner shows the other view live; a tap swaps the two, their cameras gliding past
+    each other. An expand button puts the scene on the whole window (full screen where the browser allows it).
+  - The detector plate's digits are drawn as light and glow with the light each caught; they are dim until the
+    light arrives, then the winner lights up white-gold. The panel beside the scene mirrors the plate as tiles.
+  - A run narrates itself in the scene's corner in three steps; the design replay and the side view say what they
+    show. Headings are plain white sentence case; three numbers replace the facts paragraph; "How to read it" has
+    six short lines.
+- `page/check.py` covers the mini-player (swap, swap back, no overlap with the answer or the expand button, a drag
+  leaves the side view) and expand (fills the window, Escape returns).
+
+### Metrics
+- Build of commit 8fe0b47 (`artifacts/page/build.json`): unchanged data, 21,954,560 bytes.
+- Browser checks (`artifacts/page/check.txt`): all passed on both variants.
+- Tests: 223 passed, 8 skipped. Service units: unchanged, 31,604 (no cluster job).
+
+---
+
 ## 2026-11-15 22:30 — a side view with the light's wave crests
 
 ### Done
