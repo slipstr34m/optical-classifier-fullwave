@@ -13,6 +13,8 @@
 :root{--bg:#0a0a0a;--stage:#050505;--card:#0f0f11;--tile:#141418;--line:#27272a;--line2:#3f3f46;--fg:#fafafa;--soft:#e4e4e7;--dim:#a1a1aa;
 --warm:#f1c84b;--gold:#ffecaa;--pink:#f5a3e8;--sans:"Cal Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+.answer[hidden]{display:block!important;visibility:hidden}   /* kept in the layout so the side view's frame holds still through a run */
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-weight:400;-webkit-font-smoothing:antialiased;
 padding-block:22px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 body.noscroll{overflow:hidden}
@@ -22,9 +24,15 @@ h1{font-weight:400;font-size:clamp(1.9rem,4.2vw,2.7rem);line-height:1.04;margin:
 .stage{border:1px solid var(--line);border-radius:16px;overflow:clip;background:var(--stage)}
 .view{position:relative;width:100%;aspect-ratio:16/9;max-width:100%;cursor:grab;touch-action:pan-y;background:var(--stage)}
 @media (min-width:761px) and (max-width:1023px){.view{aspect-ratio:auto;height:clamp(320px,calc(100vh - 320px),560px);height:clamp(320px,calc(100svh - 320px),560px)}}
-@media (max-width:760px){.view{aspect-ratio:1/1;position:sticky;top:env(safe-area-inset-top,0px);z-index:2}
+@media (max-width:760px){.view{aspect-ratio:auto;min-height:220px;height:min(calc(100vw - 34px),calc(100vh - 250px));height:min(calc(100vw - 34px),calc(100svh - 250px));
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:2}
   body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}}
-.view.expanded{position:fixed;inset:0;z-index:40;width:100vw;max-width:none;height:100vh;height:100dvh;aspect-ratio:auto;min-height:0}
+@media (max-width:760px) and (orientation:landscape){.view{position:relative;top:auto;height:calc(100vh - 24px);height:calc(100svh - 24px)}}
+.view.expanded{position:fixed;inset:0;z-index:40;width:100vw;max-width:none;height:100vh;height:100dvh;aspect-ratio:auto;min-height:0;touch-action:none}
+.view.expanded .iconbtn{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.view.expanded .pip{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.view.expanded .answer{right:calc(18px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}
+.view.expanded .cap,.view.expanded .status{left:calc(16px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px))}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ov{pointer-events:none}
 .status{position:absolute;left:16px;top:14px;font-size:.9rem;color:var(--soft);pointer-events:none;max-width:58%}
@@ -32,10 +40,11 @@ h1{font-weight:400;font-size:clamp(1.9rem,4.2vw,2.7rem);line-height:1.04;margin:
 .cap{position:absolute;left:16px;top:14px;pointer-events:none;max-width:min(60%,440px);opacity:0;transform:translateY(-4px);transition:opacity .35s ease,transform .35s ease}
 .cap.on{opacity:1;transform:none}
 .hasstatus .cap{visibility:hidden}
+.cap1,.cap2{text-wrap:balance}
 .cap1{display:flex;align-items:center;gap:9px;font-size:1.05rem;line-height:1.25;color:var(--fg)}
 .cap1 b{font-weight:400;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--warm);color:#0a0a0a;font-size:.8rem}
 .cap2{margin-top:6px;font-size:.84rem;line-height:1.3;color:var(--soft)}
-@media (max-width:640px){.cap{max-width:56%}.cap1{font-size:.95rem}}
+@media (max-width:640px){.cap{max-width:56%}.cap1{font-size:.95rem}.cap2{display:none}}
 /* the answer: top right */
 .answer{position:absolute;right:18px;top:12px;text-align:right;pointer-events:none}
 .answer .k{font-size:.95rem;color:var(--soft)}
@@ -48,25 +57,28 @@ h1{font-weight:400;font-size:clamp(1.9rem,4.2vw,2.7rem);line-height:1.04;margin:
 .pip{position:absolute;right:14px;bottom:14px;width:clamp(150px,24%,260px);aspect-ratio:16/10;padding:0;border-radius:12px;
   border:1px solid rgba(250,250,250,.3);background:transparent;box-shadow:0 12px 32px rgba(0,0,0,.6);cursor:pointer;
   transition:transform .2s ease,border-color .2s ease}
-.pip:hover{border-color:rgba(255,236,170,.85);transform:translateY(-2px)}
+@media (hover:hover){.pip:hover{border-color:rgba(255,236,170,.85);transform:translateY(-2px)}.iconbtn:hover{border-color:rgba(255,236,170,.85)}}
 .pip:active{transform:scale(.97)}
 .pip .pl{position:absolute;left:8px;top:8px;font-size:.74rem;line-height:1;padding:5px 9px;border-radius:999px;background:rgba(8,8,10,.74);color:var(--fg)}
 .pip .ps{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:rgba(8,8,10,.74);color:var(--fg);display:grid;place-items:center}
 .pip.flip{animation:flip .38s ease}
 @keyframes flip{0%{transform:scale(1)}40%{transform:scale(.88)}100%{transform:scale(1)}}
-@media (max-width:640px){.pip{top:12px;bottom:auto;right:12px;width:34%;aspect-ratio:4/3}}
+@media (max-width:640px){.pip{top:12px;bottom:auto;right:12px;width:34%;aspect-ratio:4/3}
+  .view.expanded .pip{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;right:calc(12px + env(safe-area-inset-right,0px))}
+  .view.expanded .answer{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));right:calc(14px + env(safe-area-inset-right,0px))}}
 /* the scene on the whole window */
 .iconbtn{position:absolute;left:14px;bottom:14px;width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;
   border:1px solid rgba(250,250,250,.28);background:rgba(8,8,10,.64);color:var(--fg);text-align:center}
-.iconbtn:hover{border-color:rgba(255,236,170,.85)}
 .nogl .view{aspect-ratio:auto;height:auto;min-height:150px;position:relative;cursor:default}
 .nogl #gl,.nogl #ov{display:none}
 .dock{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,.8fr);gap:24px;padding:18px;border-top:1px solid var(--line);background:var(--card);align-items:start}
 @media (max-width:760px){.dock{grid-template-columns:minmax(0,1fr)}.pre .slicectl{display:none}}
+@media (min-width:761px) and (max-width:1023px){.dock{grid-template-columns:auto max-content minmax(0,1fr);gap:20px}}
 /* wide screens: the scene on the left; the pad, the detector plate and the slice in a column beside it, all on one screen */
 @media (min-width:1024px){.stage{display:grid;grid-template-columns:minmax(0,1fr) 316px;align-items:stretch}
   .view{aspect-ratio:auto;height:auto;min-height:clamp(420px,calc(100vh - 150px),640px);min-height:clamp(420px,calc(100svh - 150px),640px)}
-  .dock{grid-template-columns:minmax(0,1fr);gap:24px;border-top:none;border-left:1px solid var(--line);align-content:start}}
+  .dock{grid-template-columns:minmax(0,1fr);gap:24px;border-top:none;border-left:1px solid var(--line);align-content:start}
+  .padwrap{flex-wrap:nowrap}.btns{flex:1 1 auto}.btns button{padding-inline:12px}}
 .h{margin:0 0 12px;font-weight:400;font-size:1.02rem;line-height:1.2;color:var(--fg);letter-spacing:0}
 .pre .slicectl{visibility:hidden}
 .nogl .look{display:none}
@@ -87,12 +99,14 @@ button.link:hover:not(:disabled){text-decoration:underline;text-underline-offset
 /* the detector plate, laid out as in the scene: one tile per digit, lit by the light it caught */
 .plate{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .prow{display:flex;gap:8px}
+.prow:not(:nth-child(2)){gap:24px;padding-left:14px}
+.plate:not(.lit) .tile{border-color:transparent;background-color:#0b0b0d}
 .tile{width:52px;height:58px;border-radius:12px;border:1px solid var(--line2);background-color:var(--tile);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
   transition:background-color .6s ease,border-color .6s ease,box-shadow .6s ease}
 .tile b{font-weight:400;font-size:1.35rem;line-height:1;color:var(--fg)}
 .tile span{font-size:.78rem;line-height:1;min-height:.78rem;color:var(--soft);font-variant-numeric:tabular-nums}
-.tile.win{border-color:rgba(255,236,170,.9);box-shadow:0 0 22px rgba(241,200,75,.35)}
-.tile.win b{color:var(--gold)}
+.tile.win{border-color:transparent;box-shadow:0 0 0 1px var(--gold),0 0 28px rgba(241,200,75,.5)}
+.tile.win span{color:#3a2f12}
 .look{display:flex;flex-direction:column;gap:14px}
 .look input{width:100%;accent-color:var(--warm);margin:0}
 .look .val{margin-top:8px;font-size:.92rem;color:var(--soft)}
@@ -107,7 +121,8 @@ summary{cursor:pointer;color:var(--fg);font-size:1rem}
 details ul{margin:10px 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px}
 .foot{margin:0;color:var(--dim);font-size:.82rem;line-height:1.5}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.hint.nudge,.pip.flip{animation:none}.tile,.hint,.cap,.pip{transition:none}}
+@media (prefers-reduced-motion:reduce){.hint.nudge,.pip.flip{animation:none}.tile,.hint,.cap,.pip{transition:none}.pip:hover,.pip:active{transform:none}}
+@media (min-width:1024px){.nogl .answer{right:auto;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}}
 </style>
 <main>
   <header>
@@ -123,7 +138,7 @@ details ul{margin:10px 0 0;padding-left:1.1em;display:flex;flex-direction:column
       <div class="status" id="status">Loading the simulation…</div>
       <div class="answer" id="answer" hidden><div class="k">The light says</div><div class="v" id="ansv">–</div><div class="n" id="ansn"></div></div>
       <button class="pip" id="pip" type="button" hidden aria-label="Swap views: show the side view"><span class="pl" id="pipl">Side view</span><span class="ps" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10l2.5 2.5"/></svg></span></button>
-      <button class="iconbtn" id="expand" type="button" hidden aria-label="Expand the scene" title="Expand"></button>
+      <button class="iconbtn" id="expand" type="button" hidden aria-label="Full screen" title="Full screen"></button>
       <div class="sr" id="say" role="status" aria-live="polite"></div>
     </div>
     <div class="dock pre" id="dock">
@@ -136,7 +151,7 @@ details ul{margin:10px 0 0;padding-left:1.1em;display:flex;flex-direction:column
         </div>
       </div>
       <div class="readout">
-        <h2 class="h">Light on each digit</h2>
+        <h2 class="h">Light on each detector</h2>
         <div class="plate" id="plate"></div>
       </div>
       <div class="look">
@@ -158,8 +173,8 @@ details ul{margin:10px 0 0;padding-left:1.1em;display:flex;flex-direction:column
   <details>
     <summary>How to read it</summary>
     <ul>
-      <li>Each line follows the light’s energy through the simulated field. Together they carry its light; one line is a guide, not a ray.</li>
-      <li>Each digit on the detector plate glows with the light it caught; the brightest one is the answer. The light landing there is drawn 6× brighter.</li>
+      <li>The lines follow the light’s energy through the simulation. Read them as a bundle: one line alone is a guide, not a ray.</li>
+      <li>Each digit on the detector plate glows with the light it caught; the brightest is the answer. Light on the plate is drawn 6× brighter than at your digit.</li>
       <li>In the side view, the stripes are the light’s wave crests.</li>
       <li>The blue shapes are the block’s __MEDIUM__ pockets. About __LOST__% of the light escapes through the block’s sides, so the lines dim inside it.</li>
       <li id="checkline">Checking this page against the full simulation…</li>
@@ -473,7 +488,7 @@ function sideFrame(W,H,m){var ml=m[0],mr=m[1],mt=m[2],mb=m[3],
   return{s:128*cs/H,zs:zs/cs,ox:2*(x0+32*zs)/W-1,oy:1-2*(y0+32*cs)/H}}
 function camAngles(e,turn){return{yaw:turn?yaw+wrapPi(-yaw)*e:yaw,pitch:turn?pitch*(1-e):pitch}}
 /* the matrix of a camera e of the way into the side view, for a view of W x H CSS pixels, into out */
-function camMatrix(out,W,H,e,turn,m){var asp=W/H,sq=asp<1.1,f0=1/Math.tan(sq?0.45:0.42),D0=1.95,cv=camAngles(e,turn);
+function camMatrix(out,W,H,e,turn,m){var asp=W/H,sq=asp<1.1,f0=1/Math.tan(sq?0.45:0.42)*Math.min(1,asp/0.9),D0=1.95,cv=camAngles(e,turn);
   /* into the side view the camera backs away as it zooms in (a dolly zoom), so the picture flattens to nearly orthographic */
   var sf=sideFrame(W,H,m),D=D0*Math.exp(Math.log(SIDE_D/D0)*e),f=(f0/D0*(1-e)+sf.s*e)*D,near=Math.max(0.05,D-2.5),far=D+2.5,zst=1+(sf.zs-1)*e;
   var cp=Math.cos(cv.pitch),sp=Math.sin(cv.pitch),cy=Math.cos(cv.yaw),sy=Math.sin(cv.yaw),ex=-D*cp*cy,ey=D*sp,ez=-D*cp*sy;
@@ -503,16 +518,25 @@ function frontAt(t){if(t<=KT[0])return 0;for(var i=0;i<3;i++)if(t<=KT[i+1]){var 
 var DIRTY=true;   /* with reduced motion the scene is drawn only when something changed */
 var BLOOM=0.25,EXPO=2.2,LINEG=0.11,GAM=2.4;   /* display: faint light stays dark violet, the bundles' cores go gold and white */
 var CREST_HZ=1.0,CREST_BASE=0.3;              /* side view: wave crests passing per second, and the light left between crests */
-var G_GLYPH=1.25;   /* the detector plate's digits: a faint glow when they caught nothing, white for the one that caught the most */
+var G_GLYPH=1.25,PIPN=0;   /* the detector plate's digits: a faint glow when they caught nothing, white for the one that caught the most */
 function fbo8(w,h){var t=tex(w,h,'b'),f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t:t,f:f,w:w,h:h}}
 /* the mini-player's own buffers, at its size */
 function pipTargets(w,h){if(PT&&PT.w===w&&PT.h===h)return PT;
   if(PT)[PT.acc,PT.bl1,PT.bl2,PT.out].forEach(function(o){gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f)});
-  var acc=fbo(w,h),bl1=fbo(Math.max(2,w>>2),Math.max(2,h>>2));PT={w:w,h:h,acc:acc,bl1:bl1,bl2:fbo(bl1.w,bl1.h),out:fbo8(w,h)};return PT}
+  var acc=fbo(w,h),bl1=fbo(Math.max(2,w>>2),Math.max(2,h>>2));PT={w:w,h:h,acc:acc,bl1:bl1,bl2:fbo(bl1.w,bl1.h),out:fbo8(w,h),fresh:true};return PT}
 /* where the mini-player sits on the canvas, inside its 1-px border, in device pixels (GL's y counts from the bottom) */
-function pipRect(){if(pipBtn.hidden)return null;var vr=glc.getBoundingClientRect(),br=pipBtn.getBoundingClientRect();if(br.width<20||vr.width<1)return null;
-  var dpr=glc.width/vr.width,x=Math.round((br.left-vr.left+1)*dpr),top=Math.round((br.top-vr.top+1)*dpr),w=Math.max(2,Math.round((br.width-2)*dpr)),h=Math.max(2,Math.round((br.height-2)*dpr));
-  return{x:x,y:glc.height-top-h,w:w,h:h,cw:br.width-2,ch:br.height-2,r:11*dpr}}
+function pipRect(){if(pipBtn.hidden||!pipBtn.offsetWidth)return null;var vr=glc.getBoundingClientRect(),br=pipBtn.getBoundingClientRect();if(br.width<20||vr.width<1)return null;
+  var dpr=glc.width/vr.width,k=br.width/pipBtn.offsetWidth,lw=pipBtn.offsetWidth-2,lh=pipBtn.offsetHeight-2,x=Math.round((br.left-vr.left+k)*dpr),top=Math.round((br.top-vr.top+k)*dpr),
+    w=Math.max(2,Math.round((br.width-2*k)*dpr)),h=Math.max(2,Math.round((br.height-2*k)*dpr));
+  return{x:x,y:glc.height-top-h,w:w,h:h,tw:Math.max(2,Math.round(lw*dpr)),th:Math.max(2,Math.round(lh*dpr)),cw:lw,ch:lh,r:11*k*dpr}}
+/* the side view keeps its rows of detectors clear of the answer and the mini-player in the right-hand column (their layout
+   boxes, which hover and press do not move) */
+var ROWT=Math.min.apply(null,CFG.rows.map(function(r){return r[0]-HALF})),ROWB=Math.max.apply(null,CFG.rows.map(function(r){return r[0]+HALF}));
+function sideMargins(W,H){var m=SIDE_M.slice(),top=0,bot=H;
+  [pipBtn,$('answer')].forEach(function(el){if(el===pipBtn&&el.hidden)return;var l=el.offsetLeft,t=el.offsetTop,w=el.offsetWidth,h=el.offsetHeight;
+    if(w<1||l+w<W-200)return;if(t>H*0.4)bot=Math.min(bot,t-22);else top=Math.max(top,t+h+22)});
+  var cs=Math.min((H-m[2]-m[3])/64,(bot-m[2])/ROWB),mt=m[2];if(mt+ROWT*cs<top){cs=Math.min(cs,(bot-top)/(ROWB-ROWT));mt=top-ROWT*cs}
+  cs=Math.max(cs,1);m[2]=mt;m[3]=Math.max(m[3],H-mt-64*cs);return m}
 function frame(now){
   requestAnimationFrame(frame);
   if(!gl||!FINAL||LOST||!VISIBLE||document.hidden)return;
@@ -532,7 +556,7 @@ function frame(now){
     head=1.6*(1-smooth(RUN_FRONT1,RUN_END,t));pulse=0.25+0.75*smooth(RUN_FRONT1,RUN_END,t);
     if(front>GIN&&front<GIN+S){sliceZ=front;sliceA=smooth(GIN,GIN+1.5,front)*(1-smooth(GIN+S-1.5,GIN+S,front))}
     if(t>=RUN_FRONT1&&!ANIM.revealed){ANIM.revealed=true;reveal()}
-    if(t>=RUN_END){ANIM.mode='steady'}}
+    if(t>=RUN_END+0.6){ANIM.mode='steady'}}
   if(mode==='carve'){var uc=Math.min(1,t/CARVE_T),pos=uc*LASTK;carveK=Math.min(LASTK-1,Math.floor(pos));carveF=pos-carveK;
     if(uc>=1){ANIM.mode=CUR?'steady':'idle';if(CUR&&!ANIM.revealed){ANIM.revealed=true;reveal()}}}
   if(mode==='steady'||mode==='idle'){
@@ -543,15 +567,17 @@ function frame(now){
   /* the detector plate's digits glow with the light each caught (the most = 1), all faintly until the light arrives */
   var glyph=new Float32Array(10),c;
   if(showLight&&CUR.share){var mx=Math.max.apply(null,CUR.share);for(c=0;c<10;c++)glyph[c]=0.16+0.84*glyphA*Math.pow(CUR.share[c]/mx,1.5)}else glyph.fill(0.16);
-  camMatrix(MVP,Math.max(1,glc.clientWidth),Math.max(1,glc.clientHeight),se,SIDEANG,SIDE_M);
+  var cw=Math.max(1,glc.clientWidth),ch=Math.max(1,glc.clientHeight);camMatrix(MVP,cw,ch,se,SIDEANG,sideMargins(cw,ch));
   var st={front:front,stencilA:stencilA,detA:detA,head:head,pulse:pulse,sliceZ:sliceZ,sliceA:sliceA,carveK:carveK,carveF:carveF,cut:cut,
     sliceGain:sliceGain,lineDim:lineDim,showLight:showLight,mode:mode,kk:kk,now:now,glyph:glyph};
   drawView({acc:ACC,bl1:BL1,bl2:BL2,fb:null,w:glc.width,h:glc.height},MVP,SIDEK,st);
   var pr=pipRect();
-  if(pr){var T=pipTargets(pr.w,pr.h);camMatrix(MVPP,pr.cw,pr.ch,smooth(0,1,1-SIDEK),true,PIP_M);
-    drawView({acc:T.acc,bl1:T.bl1,bl2:T.bl2,fb:T.out.f,w:T.w,h:T.h},MVPP,1-SIDEK,st);blitPip(pr,T.out)}
-  overlay(mode,sliceA>0?sliceZ:-1,se);
+  if(pr){var T=pipTargets(pr.tw,pr.th),fresh=T.fresh;T.fresh=false;
+    if(fresh||reduce||SIDEK!==(SIDE?1:0)||(PIPN++&1)===0){camMatrix(MVPP,pr.cw,pr.ch,smooth(0,1,1-SIDEK),true,PIP_M);
+      drawView({acc:T.acc,bl1:T.bl1,bl2:T.bl2,fb:T.out.f,w:T.w,h:T.h},MVPP,1-SIDEK,st)}
+    blitPip(pr,T.out)}
   narrate(mode,t,front,now);
+  overlay(mode,sliceA>0?sliceZ:-1,se,detA);
 }
 /* one view of the scene (k = how far into the side view): the light into its accumulation buffer, its glow, then the block
    and the light through the colour ramp into T.fb */
@@ -559,7 +585,7 @@ function drawView(T,mvp,k,st){var e=smooth(0,1,k),now=st.now;
   gl.bindFramebuffer(gl.FRAMEBUFFER,T.acc.f);gl.viewport(0,0,T.acc.w,T.acc.h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   if(st.showLight){
-    var lg=LINEG*(T.acc.h/720)*(900/NLINES)/ACCSCALE;
+    var lg=LINEG*(T.acc.h/720)*(900/NLINES)/ACCSCALE;lg*=1-(1-Math.min(1,(T.w/T.h)/0.9))*(1-e);   /* a tall view shows a smaller scene */
     gl.useProgram(P_LINE.p);gl.uniformMatrix4fv(P_LINE.u.uM,false,mvp);gl.uniform1f(P_LINE.u.uFront,st.front);gl.uniform1f(P_LINE.u.uTime,now/1000);
     gl.uniform1f(P_LINE.u.uGain,lg*st.lineDim*(1+0.3*e));gl.uniform1f(P_LINE.u.uPulse,st.pulse);gl.uniform1f(P_LINE.u.uHead,st.head);
     gl.uniform1f(P_LINE.u.uCrest,smooth(0.55,1,k));gl.uniform1f(P_LINE.u.uBase,CREST_BASE);gl.uniform1f(P_LINE.u.uWT,reduce?0:(now/1000*2*Math.PI*CREST_HZ)%(2*Math.PI));
@@ -608,41 +634,51 @@ function blitPip(pr,out){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(pr.
 var CAP={a:'',b:'',on:false};
 function narrate(mode,t,front,now){var a='',b='';
   if(mode==='run'&&t<RUN_END+0.6){var k=front<GIN?0:front<GIN+S?1:2;
-    a='<b>'+(k+1)+'</b>'+['Your digit becomes light','The block bends it, layer by layer','It gathers on one detector'][k];
-    b='Full-wave simulation · '+CFG.sims+' runs × '+CFG.cells_millions+' million cells'}
+    a='<b>'+(k+1)+'</b>'+['Your digit becomes light','The block bends it, layer by layer','One detector catches the most'][k];
+    b=['Full-wave simulation · '+CFG.sims+' runs × '+CFG.cells_millions+' million cells','Its '+(Math.abs(CFG.n_lo-1.33)<0.01?'water ':'')+'pockets steer the light','Its digit is the answer'][k]}
   else if(mode==='carve'){var sn=CFG.snaps[Math.min(LASTK,Math.round(Math.min(1,t/CARVE_T)*LASTK))];
-    a='Training carves the pockets';b='Design step '+sn[0].toLocaleString()+' of '+CFG.steps.toLocaleString()}
+    a='Training carves the pockets';b='Design step '+sn[0].toLocaleString()+' of '+CFG.steps.toLocaleString()+(STATE.ready||FAILED?'':' · loading '+Math.round(100*LOADED/TOTAL)+'%')}
   else if(SIDE&&(reduce||now-SIDE_T0<4500)){a='Side view';b='The stripes are the light’s wave crests'}
+  else if(reduce&&CUR&&CUR.T&&ANIM.revealed&&SLICE===0){a='Your digit became light; the block bent it onto one detector';b='Full-wave simulation · '+CFG.sims+' runs × '+CFG.cells_millions+' million cells'}
   if(a&&a!==CAP.a){$('cap1').innerHTML=a;CAP.a=a}
   if(a&&b!==CAP.b){$('cap2').textContent=b;CAP.b=b}
   var on=!!a;if(on!==CAP.on){$('cap').classList.toggle('on',on);CAP.on=on}}
-function overlay(mode,sliceZ,se){var W=ovc.width,H=ovc.height,dpr=W/Math.max(1,ovc.clientWidth);ov.clearRect(0,0,W,H);ov.textAlign='center';ov.textBaseline='middle';
+function overlay(mode,sliceZ,se,detA){var W=ovc.width,H=ovc.height,dpr=W/Math.max(1,ovc.clientWidth);ov.clearRect(0,0,W,H);ov.textAlign='center';ov.textBaseline='middle';
   var showAns=CUR&&ANIM.revealed&&mode!=='carve',best=showAns?CUR.best:-1,vr=glc.getBoundingClientRect(),taken=[];
   /* nothing is drawn under the answer, the mini-player, the expand button or the narration */
   function keepOut(el,p){if(!el||el.hidden)return;var r=el.getBoundingClientRect();if(r.width<1)return;taken.push([(r.left-vr.left-p)*dpr,(r.top-vr.top-p)*dpr,(r.right-vr.left+p)*dpr,(r.bottom-vr.top+p)*dpr])}
-  keepOut($('answer'),8);keepOut(pipBtn,8);keepOut(expBtn,6);if(CAP.on)keepOut($('cap'),6);
+  keepOut($('answer'),8);keepOut(pipBtn,8);keepOut(expBtn,6);if(CAP.on)keepOut($('cap'),6);if($('status').textContent)keepOut($('status'),6);
+  ov.save();ov.beginPath();ov.rect(0,0,W,H);[pipBtn,$('answer')].forEach(function(el){if(el.hidden)return;var r=el.getBoundingClientRect();if(r.width<1)return;
+    ov.rect((r.left-vr.left-3)*dpr,(r.top-vr.top-3)*dpr,(r.width+6)*dpr,(r.height+6)*dpr)});ov.clip('evenodd');   /* nothing shows through them */
   if(se<0.98){ov.globalAlpha=1-se;                 /* the detectors' outlines; their digits glow in the scene itself */
     for(var c=0;c<10;c++){var cy=DETS[c][0],cx=DETS[c][1],q=[proj(wx(cx-HALF),wy(cy-HALF),wz(M),W,H),proj(wx(cx+HALF),wy(cy-HALF),wz(M),W,H),proj(wx(cx+HALF),wy(cy+HALF),wz(M),W,H),proj(wx(cx-HALF),wy(cy+HALF),wz(M),W,H)];
       ov.beginPath();ov.moveTo(q[0][0],q[0][1]);for(var k=1;k<4;k++)ov.lineTo(q[k][0],q[k][1]);ov.closePath();var win=c===best;
       ov.lineWidth=(win?2:1)*dpr;ov.strokeStyle=win?'rgba(255,236,170,0.95)':'rgba(250,250,250,0.22)';ov.stroke()}
+    if(best>=0&&detA>0.5){   /* the winner's digit, crisp on its square: the brightest glow on the plate is also the hardest to read */
+      var wc=DETS[best],p0=proj(wx(wc[1]-HALF),wy(wc[0]-HALF),wz(M),W,H),p1=proj(wx(wc[1]+HALF),wy(wc[0]-HALF),wz(M),W,H),p3=proj(wx(wc[1]-HALF),wy(wc[0]+HALF),wz(M),W,H);
+      ov.save();ov.setTransform((p1[0]-p0[0])/100,(p1[1]-p0[1])/100,(p3[0]-p0[0])/100,(p3[1]-p0[1])/100,p0[0],p0[1]);ov.font='78px "Cal Sans",ui-sans-serif,sans-serif';
+      ov.textAlign='center';ov.textBaseline='middle';ov.lineJoin='round';ov.lineWidth=7;ov.strokeStyle='rgba(18,10,0,0.6)';ov.strokeText(String(best),50,57);
+      ov.fillStyle='#fff7d6';ov.fillText(String(best),50,57);ov.restore()}
     ov.globalAlpha=1}
-  if(se>0.02){ov.globalAlpha=se;ov.textAlign='left';     /* side view: the three rows of detectors at the end, the winner's row lit */
+  var rowsDrawn=0;
+  if(se>0.02){ov.globalAlpha=smooth(0.6,1,se);ov.textAlign='left';     /* side view: the three rows of detectors at the end, the winner's row lit */
     CFG.rows.forEach(function(r){var cy=r[0],a=proj(wx(32),wy(cy-HALF),wz(M),W,H),b=proj(wx(32),wy(cy+HALF),wz(M),W,H),on=r[1].some(function(x,i){return DETS.findIndex(function(d){return d[0]===cy&&d[1]===x})===best});
-      ov.lineWidth=(on?3:1.5)*dpr;ov.strokeStyle=on?'rgba(255,236,170,0.95)':'rgba(250,250,250,0.4)';ov.beginPath();ov.moveTo(a[0]+8*dpr,a[1]);ov.lineTo(b[0]+8*dpr,b[1]);ov.stroke();
-      var x=a[0]+16*dpr,y=(a[1]+b[1])/2,lr=[x-4*dpr,y-12*dpr,x+r[1].length*18*dpr,y+12*dpr];
-      if(taken.some(function(o){return lr[0]<o[2]&&lr[2]>o[0]&&lr[1]<o[3]&&lr[3]>o[1]}))return;
+      var x=a[0]+16*dpr,y=(a[1]+b[1])/2,lr=[a[0]+6*dpr,Math.min(a[1],b[1],y-12*dpr),x+r[1].length*18*dpr,Math.max(a[1],b[1],y+12*dpr)];
+      if(taken.some(function(o){return lr[0]<o[2]&&lr[2]>o[0]&&lr[1]<o[3]&&lr[3]>o[1]}))return;   /* a row that would run into the answer or the mini-player is left out */
+      rowsDrawn++;ov.lineWidth=(on?3:1.5)*dpr;ov.strokeStyle=on?'rgba(255,236,170,0.95)':'rgba(250,250,250,0.4)';ov.beginPath();ov.moveTo(a[0]+8*dpr,a[1]);ov.lineTo(b[0]+8*dpr,b[1]);ov.stroke();
       r[1].forEach(function(cx){var c=DETS.findIndex(function(d){return d[0]===cy&&d[1]===cx}),win=c===best;
         ov.font=Math.round((win?17:11)*dpr)+'px "Cal Sans",ui-sans-serif,sans-serif';ov.fillStyle=win?'#fff7d6':'rgba(250,250,250,0.6)';ov.fillText(String(c),x,y);x+=ov.measureText(String(c)).width+6*dpr})});
     ov.globalAlpha=1;ov.textAlign='center'}
   /* the other labels, most important first; one that would overlap another one is left out */
   var small=Math.round(11.5*dpr)+'px "Cal Sans",ui-sans-serif,sans-serif';
-  function place(text,x,y,align,font,color){ov.font=font;var w=ov.measureText(text).width,h=15*dpr,x0=align==='left'?x:x-w/2,r=[x0-4*dpr,y-h/2,x0+w+4*dpr,y+h/2];
+  function place(text,x,y,align,font,color){ov.font=font;var w=ov.measureText(text).width,h=15*dpr,x0=Math.max(8*dpr,Math.min(W-w-8*dpr,align==='left'?x:x-w/2)),r=[x0-4*dpr,y-h/2,x0+w+4*dpr,y+h/2];
     for(var i=0;i<taken.length;i++){var o=taken[i];if(r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1])return}
-    taken.push(r);ov.textAlign=align;ov.fillStyle=color;ov.fillText(text,x,y)}
+    taken.push(r);ov.textAlign='left';ov.fillStyle=color;ov.fillText(text,x0,y)}
   if(sliceZ>=0){var lay=Math.max(1,Math.min(S,Math.floor(sliceZ-GIN)+1)),p=proj(wx(64),wy(0),wz(sliceZ),W,H);place('Layer '+lay+' of '+S,p[0]+6*dpr,p[1],'left',small,'rgba(170,195,255,0.9)')}
-  var lit=!!(CUR&&CUR.T&&mode!=='carve');
-  [['Your digit',0],['Detectors'+(lit&&se<0.5?' · light 6× brighter':''),M],['The block',GIN+S/2]].forEach(function(l){
-    var a=proj(wx(32),wy(-6),wz(l[1]),W,H);place(l[0],a[0],a[1],'center',small,'rgba(250,250,250,0.62)')})}
+  var lit=!!(CUR&&CUR.T&&mode!=='carve'&&detA>0.5&&SLICE===0);
+  [['Your digit',0],['Detectors'+(lit&&se<0.5?' · light drawn 6× brighter':''),M],['The block',GIN+S/2]].forEach(function(l){
+    var a=proj(wx(32),wy(-6),wz(l[1]),W,H);a[1]=Math.max(a[1],18*dpr);place(l[0],a[0],a[1],'center',small,'rgba(250,250,250,0.62)')});
+  ov.restore();STATE.rowsDrawn=rowsDrawn}
 
 /* ---------- read-out: the detector plate as tiles, laid out as in the scene ---------- */
 /* the scene's colour step (the reference's ramp, brightened, ACES filmic, sRGB), as 0..255 numbers */
@@ -655,25 +691,28 @@ var TILES=[];
 CFG.rows.forEach(function(r){var row=document.createElement('div');row.className='prow';
   r[1].forEach(function(x){var c=DETS.findIndex(function(d){return d[0]===r[0]&&d[1]===x}),el=document.createElement('div');el.className='tile';el.innerHTML='<b>'+c+'</b><span></span>';TILES[c]=el;row.appendChild(el)});
   $('plate').appendChild(row)});
-function clearTiles(){TILES.forEach(function(el){el.className='tile';el.style.backgroundColor='';el.style.borderColor='';el.lastChild.textContent=''})}
-function showTiles(R){var mx=Math.max.apply(null,R.share);TILES.forEach(function(el,c){var rel=R.share[c]/mx,col=rampRGB(0.12+0.72*rel).join(',');
-  el.className='tile'+(c===R.best?' win':'');el.style.backgroundColor='rgba('+col+','+(0.08+0.30*rel).toFixed(3)+')';
-  el.style.borderColor=c===R.best?'':'rgba('+col+','+(0.22+0.45*rel).toFixed(3)+')';el.lastChild.textContent=(100*R.share[c]).toFixed(0)+'%'})}
+function clearTiles(){$('plate').classList.remove('lit');TILES.forEach(function(el){el.className='tile';el.style.backgroundColor='';el.style.borderColor='';el.style.boxShadow='';el.firstChild.style.color='';el.lastChild.textContent=''})}
+function showTiles(R){var mx=Math.max.apply(null,R.share);$('plate').classList.add('lit');
+  TILES.forEach(function(el,c){var rel=R.share[c]/mx,win=c===R.best,col=rampRGB(win?0.84:0.12+0.5*rel).join(',');el.className='tile'+(win?' win':'');
+    el.style.backgroundColor=win?'rgb('+col+')':'rgba('+col+','+(0.06+0.12*rel).toFixed(3)+')';el.style.borderColor=win?'':'rgba('+col+','+(0.25+0.6*rel).toFixed(3)+')';
+    el.style.boxShadow=win?'':'0 0 '+Math.round(4+22*rel)+'px rgba('+col+','+(0.15+0.45*rel).toFixed(3)+')';el.firstChild.style.color=win?'#16120a':'';
+    el.lastChild.textContent=(100*R.share[c]).toFixed(0)+'%'})}
 function reveal(){if(!CUR)return;DIRTY=true;showTiles(CUR);$('dock').classList.remove('pre');$('answer').hidden=false;$('ansv').textContent=String(CUR.best);
   var n=$('ansn'),known=CUR.label!==undefined,ok=known&&CUR.label===CUR.best;n.className='n'+(known?(ok?' ok':' no'):'');
-  n.textContent=known?(ok?'✓ Correct':'✗ It’s a '+CUR.label):(100*CUR.share[CUR.best]).toFixed(0)+'% of the light caught';
-  $('say').textContent='The light says '+CUR.best+'.'+(known?' '+(ok?'Correct.':'Wrong, it is a '+CUR.label+'.'):'');
-  if(!FAILED&&(PL||!gl))setStatus('');HAVE_RUN=true;if(gl&&PL){$('slice').disabled=false;if(CUR.T)pipBtn.hidden=false}}
+  var pct=(100*CUR.share[CUR.best]).toFixed(0)+'% of the detected light';n.textContent=known?(ok?'✓ Correct':'✗ It’s a '+CUR.label):pct;
+  $('say').textContent='The light says '+CUR.best+'.'+(known?' '+(ok?'Correct.':'Wrong, it is a '+CUR.label+'.'):' '+pct+'.');
+  if(!FAILED){if(!gl)setStatus('This browser cannot draw the 3-D light; the answers still come from the full simulation.');else if(PL)setStatus('')}HAVE_RUN=true;if(gl&&PL){$('slice').disabled=false;if(CUR.T)pipBtn.hidden=false}}
 function setStatus(s){$('status').textContent=s;$('view').classList.toggle('hasstatus',!!s)}
 
 /* ---------- running a digit ---------- */
+function emptyRun(){if(ANIM.mode!=='run')setStatus('Draw a digit first.');$('say').textContent='Nothing drawn yet. Draw on the pad, or press Example.'}
 function run(img,label,keepReadout){
-  if(!DET)return;var Pd=powers(mixDet(img)),tot=0;for(var c=0;c<10;c++)tot+=Pd[c];
-  if(!(tot>0)){setStatus('Draw a digit first.');return}
+  if(!DET)return;$('say').textContent='';var Pd=powers(mixDet(img)),tot=0;for(var c=0;c<10;c++)tot+=Pd[c];
+  if(!(tot>0)){emptyRun();return}
   var share=Array.prototype.map.call(Pd,function(v){return v/tot});
   if(!PL||!gl){CUR={best:argmax(Pd),share:share,label:label};STATE.last={answer:CUR.best,label:label,shares:share,light:false};
     ANIM.revealed=true;reveal();
-    if(gl&&!PL){if(FAILED)setStatus('The light could not be loaded; the answer above is the full simulation’s.');else{setStatus('Loading the light…');ANIM.pending=[img,label]}}
+    if(gl&&!PL){if(FAILED)setStatus('The light could not be loaded; the answers still come from the full simulation.');else{setStatus('Loading the light…');ANIM.pending=[img,label]}}
     return}
   var R=compute(img);R.label=label;CUR=R;uploadLight(R);STATE.light=true;
   STATE.last={answer:R.best,label:label,shares:R.share,eff:R.eff,lines_on_detectors:R.ends,line_shares:R.lineShare,ms:Math.round(R.ms),light:true};
@@ -684,10 +723,10 @@ function run(img,label,keepReadout){
 function gimg(g){var img=new Float32Array(NPIX);for(var i=0;i<PIXN;i++)for(var j=0;j<PIXN;j++){var o=g*784+(2*i)*28+2*j;img[i*PIXN+j]=((GAL[o]+GAL[o+1]+GAL[o+28]+GAL[o+29])/4)/255}return img}
 
 /* ---------- drawing pad ---------- */
-var pad=$('pad'),pc=pad.getContext('2d'),drawing=null,dirty=false,last=null,PW=pad.width;
+var pad=$('pad'),pc=pad.getContext('2d',{willReadFrequently:true}),drawing=null,dirty=false,last=null,PW=pad.width;
 function padReset(){pc.fillStyle='#000';pc.fillRect(0,0,PW,PW);pc.strokeStyle='#fff';pc.lineWidth=PW*0.075;pc.lineCap='round';pc.lineJoin='round';dirty=false;$('hint').style.opacity='1'}
 function pos(e){var r=pad.getBoundingClientRect();return[(e.clientX-r.left)*PW/r.width,(e.clientY-r.top)*PW/r.height]}
-pad.addEventListener('pointerdown',function(e){if(drawing!==null)return;e.preventDefault();ANIM.pending=null;drawing=e.pointerId;last=pos(e);pc.beginPath();pc.arc(last[0],last[1],pc.lineWidth/2,0,7);pc.fillStyle='#fff';pc.fill();dirty=true;$('hint').style.opacity='0';try{pad.setPointerCapture(e.pointerId)}catch(_){}});
+pad.addEventListener('pointerdown',function(e){if(drawing!==null)return;e.preventDefault();if($('status').textContent==='Draw a digit first.')setStatus('');ANIM.pending=null;drawing=e.pointerId;last=pos(e);pc.beginPath();pc.arc(last[0],last[1],pc.lineWidth/2,0,7);pc.fillStyle='#fff';pc.fill();dirty=true;$('hint').style.opacity='0';try{pad.setPointerCapture(e.pointerId)}catch(_){}});
 pad.addEventListener('pointermove',function(e){if(e.pointerId!==drawing)return;var p=pos(e);pc.beginPath();pc.moveTo(last[0],last[1]);pc.lineTo(p[0],p[1]);pc.stroke();last=p});
 ['pointerup','pointercancel'].forEach(function(n){pad.addEventListener(n,function(e){if(e.pointerId===drawing)drawing=null})});
 function readPad(){var d=pc.getImageData(0,0,PW,PW).data,x0=PW,y0=PW,x1=-1,y1=-1,i,j;for(i=0;i<PW;i++)for(j=0;j<PW;j++)if(d[(i*PW+j)*4]>40){if(j<x0)x0=j;if(j>x1)x1=j;if(i<y0)y0=i;if(i>y1)y1=i}
@@ -705,26 +744,28 @@ STATE.flowCheck=function(g){if(!PL)return null;var R=compute(gimg(g)),s=R.share.
   [0,GIN,GIN+S/2,GIN+S,GIN+S+1,M].forEach(function(z){var v=2*z,t=0;for(var l=0;l<T.NL;l++)if(T.AL[v*T.NL+l])t+=R.B[v*T.NL+l];bundle[z]=t/T.NL});
   var tv=0;for(var c=0;c<10;c++)tv+=Math.abs(R.lineShare[c]-R.share[c])/2;
   return{best:R.best,label:CFG.labels[g],margin:s[0]-s[1],lineBest:argmax(R.lineShare),tv:tv,bundle:bundle,eff:R.eff,ms:R.ms}};
-$('run').addEventListener('click',function(){if(!dirty){var h=$('hint');h.classList.remove('nudge');void h.offsetWidth;h.classList.add('nudge');setStatus('Draw a digit first.');return}var img=readPad();if(img)run(img,undefined)});
+$('run').addEventListener('click',function(){if(!dirty){var h=$('hint');h.classList.remove('nudge');void h.offsetWidth;h.classList.add('nudge');emptyRun();return}var img=readPad();if(img)run(img,undefined)});
 $('clear').addEventListener('click',function(){ANIM.pending=null;padReset()});
 $('sample').addEventListener('click',function(){runTest(Math.floor(Math.random()*CFG.ng))});
 $('slice').addEventListener('input',function(){SLICE=+this.value;DIRTY=true;var txt=SLICE>0?'Layer '+SLICE+' of '+S:'Off';$('sliceval').textContent=txt;this.setAttribute('aria-valuetext',txt)});
-$('replay').addEventListener('click',function(){if(reduce||!gl)return;if(ANIM.mode==='run'&&!ANIM.revealed){ANIM.revealed=true;reveal()}ANIM.mode='carve';ANIM.t0=performance.now()});
+$('replay').addEventListener('click',function(){if(reduce||!gl)return;if(ANIM.mode==='run'&&!ANIM.revealed){ANIM.revealed=true;reveal()}if(SIDE)setSide(false,false);
+  ANIM.mode='carve';ANIM.t0=performance.now();if(!STATE.ready&&!FAILED&&!ANIM.pending)setStatus('')});
 var view=$('view');
 /* the mini-player shows the other view; tapping it swaps the two (their cameras glide past each other); turning the scene
    by hand leaves the side view.  Expand puts the scene on the whole window. */
 var pipBtn=$('pip'),expBtn=$('expand');
 function setSide(on,byDrag){if(on===SIDE)return;if(!on&&byDrag){var cv=camAngles(smooth(0,1,SIDEK),SIDEANG);yaw=cv.yaw;pitch=cv.pitch;SIDEANG=false}else SIDEANG=true;
   SIDE=on;STATE.side=on;if(on)SIDE_T0=performance.now();$('pipl').textContent=on?'3-D view':'Side view';
-  pipBtn.setAttribute('aria-label','Swap views: show the '+(on?'3-D':'side')+' view');DIRTY=true}
+  pipBtn.setAttribute('aria-label','Swap views: show the '+(on?'3-D':'side')+' view');$('say').textContent=on?'Side view. The stripes are the light’s wave crests.':'3-D view.';DIRTY=true}
 function stopDrag(e){e.stopPropagation()}
 pipBtn.addEventListener('pointerdown',stopDrag);
 pipBtn.addEventListener('click',function(){setSide(!SIDE,false);pipBtn.classList.remove('flip');void pipBtn.offsetWidth;if(!reduce)pipBtn.classList.add('flip')});
 var ICON_OPEN='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg>',
   ICON_CLOSE='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4"/></svg>';
 function setExpanded(on){view.classList.toggle('expanded',on);document.body.classList.toggle('noscroll',on);expBtn.innerHTML=on?ICON_CLOSE:ICON_OPEN;
-  expBtn.setAttribute('aria-label',on?'Back to the page':'Expand the scene');expBtn.title=on?'Back':'Expand';STATE.expanded=on;DIRTY=true;
-  try{if(on&&view.requestFullscreen&&!document.fullscreenElement)view.requestFullscreen().catch(function(){});
+  expBtn.setAttribute('aria-label',on?'Exit full screen':'Full screen');expBtn.title=on?'Exit full screen':'Full screen';STATE.expanded=on;DIRTY=true;
+  [document.querySelector('main>header'),$('dock'),document.querySelector('.stats'),document.querySelector('main>details'),document.querySelector('.foot')].forEach(function(el){if(el)el.inert=on});
+  try{if(on&&document.fullscreenEnabled&&view.requestFullscreen&&!document.fullscreenElement)view.requestFullscreen().catch(function(){});
     if(!on&&document.fullscreenElement)document.exitFullscreen().catch(function(){})}catch(_){}}
 expBtn.innerHTML=ICON_OPEN;
 expBtn.addEventListener('pointerdown',stopDrag);
@@ -732,9 +773,12 @@ expBtn.addEventListener('click',function(){setExpanded(!view.classList.contains(
 document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement&&view.classList.contains('expanded'))setExpanded(false)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&view.classList.contains('expanded'))setExpanded(false)});
 STATE.side=false;STATE.expanded=false;
-view.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;ly=e.clientY;view.style.cursor='grabbing';try{view.setPointerCapture(e.pointerId)}catch(_){}});
-view.addEventListener('pointermove',function(e){if(!drag)return;var dx=e.clientX-lx,dy=e.clientY-ly;if(Math.abs(dx)+Math.abs(dy)>0){if(SIDE)setSide(false,true);turned=true;DIRTY=true;yaw+=dx*0.006;pitch=Math.max(-1.1,Math.min(1.1,pitch+dy*0.005))}lx=e.clientX;ly=e.clientY});
-['pointerup','pointercancel'].forEach(function(n){view.addEventListener(n,function(){drag=false;view.style.cursor='grab'})});
+var dragId=null;function endDrag(){dragId=null;drag=false;view.style.cursor='grab'}
+view.addEventListener('pointerdown',function(e){if(dragId!==null){if(e.pointerType==='touch')endDrag();return}if(!e.isPrimary||e.button!==0)return;dragId=e.pointerId;
+  drag=true;lx=e.clientX;ly=e.clientY;view.style.cursor='grabbing';try{view.setPointerCapture(e.pointerId)}catch(_){}});
+view.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==dragId)return;if(e.pointerType==='mouse'&&!(e.buttons&1)){endDrag();return}var dx=e.clientX-lx,dy=e.clientY-ly;if(Math.abs(dx)+Math.abs(dy)>0){if(SIDE)setSide(false,true);turned=true;DIRTY=true;yaw+=dx*0.006;pitch=Math.max(-1.1,Math.min(1.1,pitch+dy*0.005))}lx=e.clientX;ly=e.clientY});
+['pointerup','pointercancel','lostpointercapture'].forEach(function(n){view.addEventListener(n,function(e){if(e.pointerId===dragId)endDrag()})});
+view.addEventListener('contextmenu',endDrag);
 if('IntersectionObserver' in window)new IntersectionObserver(function(en){VISIBLE=en[0].isIntersecting;DIRTY=true}).observe(view);
 window.addEventListener('resize',function(){DIRTY=true});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){DIRTY=true;if(gl&&G.quad)makeGlyphs()});
@@ -743,11 +787,12 @@ padReset();
 /* ---------- self-check: the page's own arithmetic against the full simulation's answers ---------- */
 function selfCheck(){var g=0,agree=0,right=0;function step(){var end=Math.min(CFG.ng,g+15);for(;g<end;g++){var b=argmax(powers(mixDet(gimg(g))));if(b===CFG.pred[g])agree++;if(b===CFG.labels[g])right++}
   if(g<CFG.ng)setTimeout(step,20);else{STATE.selfcheck={agree:agree,total:CFG.ng,right:right};document.documentElement.dataset.selfcheck=agree+'/'+CFG.ng;
-    $('checkline').textContent='Self-check: on '+agree+' of '+CFG.ng+' test digits this page gives the full simulation’s answer; it reads '+right+' of them correctly.'}}setTimeout(step,300)}
+    $('checkline').textContent='Self-check: on '+(agree===CFG.ng?'all '+CFG.ng:agree+' of '+CFG.ng)+' example digits this page gives the full simulation’s answer; it gets '+right+' of the '+CFG.ng+' right.'}}setTimeout(step,300)}
 
 /* ---------- context loss ---------- */
-glc.addEventListener('webglcontextlost',function(e){e.preventDefault();LOST=true});
-glc.addEventListener('webglcontextrestored',function(){try{initGL();G={};buildStatic();MESH=new Map();ACC=BL1=BL2=null;PT=null;LIGHT=null;if(CUR&&CUR.T)uploadLight(CUR);LOST=false;DIRTY=true}catch(e){console.error(e)}});
+glc.addEventListener('webglcontextlost',function(e){e.preventDefault();LOST=true;glc.style.visibility='hidden';ov.clearRect(0,0,ovc.width,ovc.height)});
+glc.addEventListener('webglcontextrestored',function(){try{initGL();G={};MESH=new Map();ACC=BL1=BL2=null;PT=null;LIGHT=null;if(FINAL){buildStatic();if(CUR&&CUR.T)uploadLight(CUR)}
+  LOST=false;DIRTY=true;glc.style.visibility=''}catch(e){console.error(e)}});
 
 /* ---------- loading ---------- */
 function fetchBytes(name,onp){return fetch(name).then(function(r){if(!r.ok)throw new Error(name+' '+r.status);var txt=/\.txt$/.test(name);
@@ -756,7 +801,7 @@ function fetchBytes(name,onp){return fetch(name).then(function(r){if(!r.ok)throw
     if(txt){var s='';for(var i=0;i<out.length;i+=65536)s+=String.fromCharCode.apply(null,out.subarray(i,i+65536));return b64(s.trim())}return out}
     parts.push(x.value);got+=x.value.length;if(onp)onp(x.value.length);return pump()})}return pump()})}
 var LOADED=0,TOTAL=CFG.text_bytes,SHOWN=-1;
-function progress(n){LOADED+=n;var tenth=Math.floor(20*LOADED/TOTAL);if(STATE.ready||FAILED||tenth===SHOWN)return;SHOWN=tenth;   /* every 5% */
+function progress(n){LOADED+=n;var tenth=Math.floor(20*LOADED/TOTAL);if(STATE.ready||FAILED||tenth===SHOWN||(ANIM.mode==='carve'&&!ANIM.pending))return;SHOWN=tenth;   /* every 5% */
   setStatus((ANIM.pending?'Loading the light · ':'Loading the simulation · ')+(LOADED/1e6).toFixed(1)+' of '+(TOTAL/1e6).toFixed(0)+' MB')}
 function cat(arrs){var n=0;arrs.forEach(function(a){n+=a.length});var o=new Uint8Array(n),k=0;arrs.forEach(function(a){o.set(a,k);k+=a.length});return o}
 function getAll(list){return Promise.all(list.map(function(f){return fetchBytes(f,progress)})).then(cat)}
@@ -768,13 +813,13 @@ Promise.all([getAll(CFG.files.det),getAll(CFG.files.block)]).then(function(b){
   FINAL=bitsOf(LASTK);
   if(gl){try{buildStatic();requestAnimationFrame(frame);expBtn.hidden=false}catch(e){console.error(e);gl=null;document.body.classList.add('nogl')}}
   ['run','sample'].forEach(function(id){$(id).disabled=false});selfCheck();
-  if(gl&&!reduce){ANIM.mode='carve';ANIM.t0=performance.now();$('replay').disabled=false}else if(gl)$('replay').disabled=true;
+  if(gl&&!reduce){ANIM.mode='carve';ANIM.t0=performance.now();$('replay').disabled=false;setStatus('')}else if(gl)$('replay').hidden=true;
   if(!gl){STATE.ready=true;STATE.phase='ready';setStatus('This browser cannot draw the 3-D light; the answers still come from the full simulation.');return null}
   return getAll(CFG.files.planes)}).then(function(p){
   if(!p)return;PL=new Int8Array(p.buffer,p.byteOffset,p.byteLength);if(PL.length!==NPIX*NPL*ND*2)throw new Error('plane data do not match the page');
   STATE.ready=true;STATE.phase='ready';setStatus('');DIRTY=true;
   if(HAVE_RUN)$('slice').disabled=false;
   if(ANIM.pending){var a=ANIM.pending;ANIM.pending=null;run(a[0],a[1],true)}
-}).catch(function(e){FAILED=true;setStatus('Could not load the simulation ('+e.message+'). Reload the page to try again.');console.error(e)});
+}).catch(function(e){FAILED=true;setStatus((DET?'The light could not be loaded':'Could not load the simulation')+' ('+e.message+'). Reload the page to try again.');console.error(e)});
 })();
 </script>

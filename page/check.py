@@ -12,7 +12,8 @@ below 0.15); a digit drawn on the pad gets an answer; the slider shows a layer; 
 when pressed while the light is still on its way; nothing is logged as an error or as a WebGL warning; the page
 does not scroll sideways; once there is light the mini-player appears, a tap swaps it with the main view (the side
 view with the light's wave crests) and back, turning the scene by hand leaves the side view, and the expand button puts
-the scene on the whole window and Escape brings it back.  On a 1366 x 768 laptop screen the pad, Run and the answer are all on the first screen.
+the scene on the whole window and Escape brings it back.  On 1366 x 768 and 1280 x 720 laptop screens the pad, Run, the answer, the mini-player and expand are all on
+the first screen.
 Once more with reduced motion: no animation, the answer at once.  Once more without WebGL 2: the answer still
 comes and can be seen, the 3-D view and the light data are left out.
 Needs the playwright package and an installed Google Chrome (serve page/dist with `python -m http.server`).
@@ -121,14 +122,15 @@ with sync_playwright() as p:
         need(page.is_visible("#pip"), "%s: the mini-player is there once there is light" % name)
         page.click("#pip")
         page.wait_for_timeout(1800)
-        st = page.evaluate("[window.__ocf.side, window.__ocf.sideK, document.getElementById('pipl').textContent]")
+        st = page.evaluate("[window.__ocf.side, window.__ocf.sideK, document.getElementById('pipl').textContent, window.__ocf.rowsDrawn]")
         page.screenshot(path=os.path.join(out, "%s_7_side.png" % name))
         boxes = [page.locator(sel).bounding_box() for sel in ("#pip", "#answer", "#expand")]
         def apart(a, b):
             return a["x"] + a["width"] <= b["x"] or b["x"] + b["width"] <= a["x"] or a["y"] + a["height"] <= b["y"] or b["y"] + b["height"] <= a["y"]
         clear = apart(boxes[0], boxes[1]) and apart(boxes[0], boxes[2]) and apart(boxes[1], boxes[2])
-        need(st[0] is True and st[1] == 1 and st[2] == "3-D view" and clear,
-             "%s: a tap on the mini-player swaps in the side view (%s); mini-player, answer and expand button do not overlap" % (name, st))
+        need(st[0] is True and st[1] == 1 and st[2] == "3-D view" and clear and st[3] == 3,
+             "%s: a tap on the mini-player swaps in the side view with all three rows of detectors labelled (%s); mini-player, answer and "
+             "expand button do not overlap" % (name, st))
         page.click("#pip")
         page.wait_for_timeout(1800)
         need(page.evaluate("[window.__ocf.side, window.__ocf.sideK, document.getElementById('pipl').textContent]") == [False, 0, "Side view"],
@@ -157,15 +159,17 @@ with sync_playwright() as p:
         need(not errors, "%s: nothing logged as an error or WebGL warning %s" % (name, errors[:3]))
         page.screenshot(path=os.path.join(out, "%s_6_full.png" % name), full_page=True)
 
-    page = browser.new_context(viewport={"width": 1366, "height": 768}).new_page()
-    page.goto(url)
-    page.wait_for_function("window.__ocf && window.__ocf.ready", timeout=120000)
-    page.evaluate("window.__ocf.runTest(0)")
-    page.wait_for_function(ANSWERED, timeout=20000)
-    seen = {sel: page.locator(sel).bounding_box() for sel in ("#pad", "#run", "#answer")}
-    need(page.evaluate("window.scrollY") == 0 and all(b and b["y"] >= 0 and b["y"] + b["height"] <= 768 for b in seen.values()),
-         "1366 x 768: the pad, Run and the answer are on the first screen (%s)" % ", ".join(
-             "%s %d-%d" % (k, v["y"], v["y"] + v["height"]) for k, v in seen.items() if v))
+    for lw, lh in ((1366, 768), (1280, 720)):
+        page = browser.new_context(viewport={"width": lw, "height": lh}).new_page()
+        page.goto(url)
+        page.wait_for_function("window.__ocf && window.__ocf.ready", timeout=120000)
+        page.evaluate("window.__ocf.runTest(0)")
+        page.wait_for_function(ANSWERED, timeout=20000)
+        page.wait_for_timeout(300)
+        seen = {sel: page.locator(sel).bounding_box() for sel in ("#pad", "#run", "#answer", "#pip", "#expand")}
+        need(page.evaluate("window.scrollY") == 0 and all(b and b["y"] >= 0 and b["y"] + b["height"] <= lh for b in seen.values()),
+             "%d x %d: the pad, Run, the answer, the mini-player and expand are on the first screen (%s)" % (lw, lh, ", ".join(
+                 "%s %d-%d" % (k, v["y"], v["y"] + v["height"]) for k, v in seen.items() if v)))
 
     page = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page()
     errors, _ = watch(page)
