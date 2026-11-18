@@ -18,8 +18,8 @@
   own formula, max(billing, CPUs + GB/4), gives 31,727 for the same jobs
 - **Last job ids:** nothing queued or running. Last finished: 14264762 (all-planes sweep of c32_water, 71 minutes)
 - **Cluster clone commit:** 65a8c15 or later
-- **NEEDS HUMAN:** in Obsidian (vault "thinking"), Publish changes: `publish.js` only (every other file already
-  matches the live site). Then `gates/GATE_5.md`: how long the talk is; reword slide 10 (how AI was used) in their
+- **NEEDS HUMAN:** in Obsidian (vault "thinking"), Publish changes: `publish.js` and `publish.css` (the calmer
+  demo and the site's new colours; every other file already matches the live site). Then `gates/GATE_5.md`: how long the talk is; reword slide 10 (how AI was used) in their
   own words. Decided by the human on 2026-11-17: the page is hosted
   on their Obsidian Publish site shresthrana.com. Decided by the human on 2026-11-15: the README carries no statement about AI use (it
   is reserved for the slides); the human will make the repository public themselves.
@@ -49,6 +49,31 @@
 | date | what changed | before → after | reason | evidence |
 |------|--------------|----------------|--------|----------|
 | 2026-11-15 | the page check of its flow lines (`page/check.py`) | the detector with the most line ends is the answer, for test digit 0 → on all 120 test digits, the light the lines carry onto the detectors picks the simulation's answer wherever its top two detectors differ by at least 3% of the detected light, and its spread over the detectors is within a total-variation distance of 0.15 | unweighted line counts are not what is drawn and disagree with the solver on about one digit in five (review); with about 900 lines, near-ties flip: the misses are 0.4 to 2.6% apart | `artifacts/page/check.txt` |
+
+---
+
+## 2026-11-17 22:30 — a calmer demo on the site, and the site's colours
+
+### Done
+- The human found the embedded demo visually too busy, keeping all of its functions. In the loader's embed
+  stylesheet (`page/obsidian_loader.js`, the site only; the repository's page is unchanged): one framed object
+  (the scene); the controls sit on the page's black with no panel or divider; the pad is smaller; Clear and
+  Example are quiet text buttons beside Run; the detector readout is two rows of five with no borders or glows,
+  the winner the only lit tile; the slider and "Replay the design" are neutral, so gold is left to the light, the
+  answer and the winner.
+- The human allowed a new colour scheme for the whole site, colours only. In the vault's `publish.css` (backup:
+  `publish.css.backup-dither-cream`) the tokens and the few literal colours change, nothing else: the frame takes
+  the demo's black with a violet tint (#0d0b12), the paper a cleaner cream (#f5ecd3), ink violet-black, the accent
+  violet on paper (#6d28d9, replacing olive) and the light's gold on the frame (#f1c84b); images are duotoned
+  violet to cream; code tokens follow the same palette. Every text pairing was checked for contrast (body text
+  14.8:1, muted text 6.4:1, links 6.0:1, the lowest text pairing 5.6:1). The demo's title now takes the paper
+  colour from the tokens. `publish.js`: only the duotone fallback colours changed.
+- Shown on the live site by serving the new files in place of the published ones, before and after, at desktop and
+  phone width.
+
+### Metrics
+- `artifacts/page/obsidian_check.txt`: all 18 checks passed.
+- Tests: 226 passed, 8 skipped. Service units: unchanged, 31,604 (no cluster job).
 
 ---
 

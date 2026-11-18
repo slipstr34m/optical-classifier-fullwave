@@ -119,13 +119,43 @@
     return ocfPvh;
   }
 
+  /* The embed's own look, after the page's styles so it wins: just the
+     scene and its controls, calmer. One framed object (the scene); the
+     controls sit on the page's black without outlines; the readout is two
+     rows of five with no borders or glows, the winner the only lit tile;
+     gold is left to the light, the answer and the winner. */
+  var OCF_EMBED_CSS = [
+    'main>header,.stats,main>details,.foot{display:none!important}',
+    'body{padding:0!important}main{max-width:none;gap:0}',
+    '.stage{border:0;border-radius:0;background:transparent;overflow:visible}',
+    '.view{border:1px solid #1c1c21;border-radius:14px;overflow:hidden}',
+    '.view.expanded{border:0;border-radius:0}',
+    '.dock{background:transparent;border:0;padding:22px 2px 4px;gap:36px;align-items:start}',
+    '.padbox,#pad{width:136px;height:136px}',
+    '#pad{border-color:#1f1f24;border-radius:10px}',
+    '.padwrap{gap:12px}.btns{gap:2px}',
+    '.btns button{font-size:.9rem;padding:7px 12px}',
+    '.btns button:not(.primary){border-color:transparent;color:var(--soft)}',
+    '.btns button:not(.primary):hover:not(:disabled){color:var(--fg);background:#141418}',
+    '.h{font-size:.9rem;color:var(--soft);margin:0 0 10px}',
+    '.plate{display:grid!important;grid-template-columns:repeat(5,40px);gap:6px}',
+    '.prow{display:contents!important}',
+    '.tile{width:40px;height:44px;border:0!important;box-shadow:none!important;border-radius:9px;gap:3px}',
+    '.tile b{font-size:1.05rem}.tile span{font-size:.68rem}',
+    '.look{gap:12px}.look input{accent-color:#d4d4d8}.look .val{margin-top:6px;font-size:.85rem}',
+    'button.link{color:var(--soft)}button.link:hover:not(:disabled){color:var(--fg)}',
+    '.pip{border-color:rgba(250,250,250,.16);box-shadow:0 8px 24px rgba(0,0,0,.45)}',
+    '.iconbtn{border-color:rgba(250,250,250,.16)}',
+    '@media (max-width:760px){.padbox,#pad{width:156px;height:156px}.dock{gap:26px;padding-top:18px}}'
+  ].join('');
+
   function ocfSource(html) {
     var cfg = { base: ocfBase(), files: OCF_FILES };
-    var inject = '<style id="sr-pvh">:root{--pvh:' + ocfViewport() + 'px}</style>' +
-      '<style>main>header,.stats,main>details,.foot{display:none!important}body{padding:0!important}' +
-      'main{max-width:none;gap:0}</style>' +
+    var first = '<style id="sr-pvh">:root{--pvh:' + ocfViewport() + 'px}</style>' +
       '<script>(' + ocfShim.toString() + ')(' + JSON.stringify(cfg) + ');<\/script>';
-    return html.replace(/100[sd]?vh/g, 'var(--pvh)').replace(/<head>/i, '<head>' + inject);
+    return html.replace(/100[sd]?vh/g, 'var(--pvh)')
+      .replace(/<head>/i, '<head>' + first)
+      .replace(/<\/head>/i, '<style id="sr-embed">' + OCF_EMBED_CSS + '</style></head>');
   }
 
   var OCF_FRAME_CSS = 'display:block;width:100%;margin:1.6em 0 2.4em;border:1px solid var(--dt-coal, #26241e);' +
@@ -176,7 +206,7 @@
       'body.sr-ocf-page .markdown-preview-sizer{max-width:none!important;margin-right:0!important}' +
       'body.sr-ocf-page .markdown-preview-sizer::after{display:none!important}' +
       'body.sr-ocf-page .site-body-center-column{background:#0a0a0a!important}' +
-      'body.sr-ocf-page .published-container .markdown-rendered h1.page-header{color:#f3e7b8!important}' +
+      'body.sr-ocf-page .published-container .markdown-rendered h1.page-header{color:var(--dt-paper,#f5ecd3)!important}' +
       'body.sr-ocf-page h1.page-header::after{background-color:transparent!important;' +
       'background-image:linear-gradient(90deg,#6d28d9,#c026d3 35%,#f472b6 55%,#f1c84b 80%,#fff7d6)!important}' +
       'body.sr-ocf-page .sr-views{color:#a1a1aa!important}' +

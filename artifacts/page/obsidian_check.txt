@@ -3,17 +3,17 @@ PASS desktop 1440 x 900: test digit 0 is read as 7 (label 7)
 PASS desktop 1440 x 900: frame lines up with the text (x 382, 996 px wide; text x 382, 996 px), clear of the right column, no sideways scroll
 PASS desktop 1440 x 900: on the demo's note the sheet takes the demo's black and the right column steps aside
 PASS desktop 1440 x 900: inside the frame only the scene and its controls are shown
-PASS desktop 1440 x 900: frame grew to fit the page, 821 px tall
+PASS desktop 1440 x 900: frame grew to fit the page, 722 px tall
 PASS desktop 1440 x 900: full screen covers the window (frame position fixed)
-PASS desktop 1440 x 900: leaving full screen gives the page back (frame 821 px tall)
+PASS desktop 1440 x 900: leaving full screen gives the page back (frame 722 px tall)
 PASS desktop 1440 x 900: no script errors
 PASS phone 390 x 844: loaded from the PNG attachments; on 120 of 120 example digits the page gives the simulation's answer (111 right)
 PASS phone 390 x 844: test digit 0 is read as 7 (label 7)
 PASS phone 390 x 844: frame lines up with the text (x 38, 314 px wide; text x 38, 314 px), clear of the right column, no sideways scroll
 PASS phone 390 x 844: on the demo's note the sheet takes the demo's black and the right column steps aside
 PASS phone 390 x 844: inside the frame only the scene and its controls are shown
-PASS phone 390 x 844: frame grew to fit the page, 1028 px tall
+PASS phone 390 x 844: frame grew to fit the page, 735 px tall
 PASS phone 390 x 844: full screen covers the window (frame position fixed)
-PASS phone 390 x 844: leaving full screen gives the page back (frame 1028 px tall)
+PASS phone 390 x 844: leaving full screen gives the page back (frame 735 px tall)
 PASS phone 390 x 844: no script errors
 all checks passed
