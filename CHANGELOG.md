@@ -7,9 +7,9 @@
   5 (report, page, slides): README current; the interactive page is built from the full simulation's fields,
   checked in a browser and shown to the human as a private preview; a draft deck of 11 slides exists. Waiting at
   gate 5 for the human's go before anything is published beyond the repository
-- **Next task:** (1) Once the human has published the note on shresthrana.com, check the live page in Chrome
-  (read only) and put its address (shresthrana.com/light) in the README and on slide 8. (2) The rest of
-  `gates/GATE_5.md`: talk length; their own wording for the slide on AI use. (2) Optional
+- **Next task:** (1) After the human republishes `publish.js`, check https://shresthrana.com/light in Chrome (read
+  only); put the address on slide 8. (2) The rest of `gates/GATE_5.md`: talk length; their own wording for the
+  slide on AI use. (2) Optional
   work that does not need the human: more seeds for the main designs; a pocket-connectivity constraint for the
   water design; the solver's gradient in the design loop (the backward run is ready).
 - **Blockers:** none
@@ -18,9 +18,9 @@
   own formula, max(billing, CPUs + GB/4), gives 31,727 for the same jobs
 - **Last job ids:** nothing queued or running. Last finished: 14264762 (all-planes sweep of c32_water, 71 minutes)
 - **Cluster clone commit:** 65a8c15 or later
-- **NEEDS HUMAN:** in Obsidian (vault "thinking"), Publish changes: the note "a block of plastic that reads
-  handwriting", `me.md`, `publish.js` and the five `assets/ocf-*.png`. Then `gates/GATE_5.md`: how long the talk
-  is; reword slide 10 (how AI was used) in their own words. Decided by the human on 2026-11-17: the page is hosted
+- **NEEDS HUMAN:** in Obsidian (vault "thinking"), Publish changes: `publish.js` only (every other file already
+  matches the live site). Then `gates/GATE_5.md`: how long the talk is; reword slide 10 (how AI was used) in their
+  own words. Decided by the human on 2026-11-17: the page is hosted
   on their Obsidian Publish site shresthrana.com. Decided by the human on 2026-11-15: the README carries no statement about AI use (it
   is reserved for the slides); the human will make the repository public themselves.
 - **Private previews (only the owner of the Claude account can open them):** page
@@ -49,6 +49,39 @@
 | date | what changed | before → after | reason | evidence |
 |------|--------------|----------------|--------|----------|
 | 2026-11-15 | the page check of its flow lines (`page/check.py`) | the detector with the most line ends is the answer, for test digit 0 → on all 120 test digits, the light the lines carry onto the detectors picks the simulation's answer wherever its top two detectors differ by at least 3% of the detected light, and its spread over the detectors is within a total-variation distance of 0.15 | unweighted line counts are not what is drawn and disagree with the solver on about one digit in five (review); with about 900 lines, near-ties flip: the misses are 0.4 to 2.6% apart | `artifacts/page/check.txt` |
+
+---
+
+## 2026-11-17 21:00 — the live page: the demo alone, in the site's frame
+
+### Done
+- The human published the note; https://shresthrana.com/light loaded the page from the attachments (self-check 120
+  of 120, a test 7 read as 7, checked read-only in Chrome with the site's view counter blocked), but the layout was
+  wrong: the loader widened the frame to the sheet's edges, and the site's graph column, absolutely positioned
+  over the sheet's right side (the text column keeps a 300 px right margin for it), covered the page's controls.
+  The mock had no right column, so the check missed it.
+- At the human's direction ("just have the demo in the page and get rid of the text", like kavang.com/atom; "make it
+  pleasing to look at"; lose the credit line):
+  - The note is now the slot alone. On it the loader hides the graph column, lets the text column take the whole
+    sheet, turns the sheet the demo's black (#0a0a0a), keeps the site's cream title and colours its dither ramp
+    with the light's violet, magenta, gold and white; other pages are untouched.
+  - Inside the frame only the scene and its controls are shown (no header, stats, "How to read it" or credit
+    line; MNIST is credited in this README). The frame sits on the text column's edges like an image.
+- Each version was tried on the live site before the human republished, by serving the new `publish.js` in place
+  of the published one in a local Chrome (desktop 1440 x 900, laptop 1280 x 720, phone 390 x 844).
+- `page/obsidian_check.py`: the mock now has a right column laid over the sheet like the real site, and checks that
+  the frame lines up with the text, that the demo's note gets the dark sheet and no right column, and that only
+  the scene and controls show inside the frame.
+
+### Metrics
+- `artifacts/page/obsidian_check.txt`: all 18 checks passed.
+- Live files compared by SHA-256 with the vault: the note, `me.md` and the attachments match; `publish.js` is the
+  one file to republish.
+- Tests: 226 passed, 8 skipped. Service units: unchanged, 31,604 (no cluster job).
+
+### Failed approaches and why
+- Widening the frame to the sheet's edges: on the real site the graph column covers that space. Width now comes
+  from the text column, which the demo's note widens to the whole sheet only after the graph column is hidden.
 
 ---
 

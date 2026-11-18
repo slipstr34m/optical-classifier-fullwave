@@ -1,7 +1,7 @@
 # GATE 5 — publishing the interactive page (and showing the slides)
 
-Nothing has been published beyond this repository. The page and the slides exist as private previews that only
-the owner of the Claude account can open.
+The page is public at https://shresthrana.com/light (published by the human, 2026-11-17). The slides exist as a
+private preview that only the owner of the Claude account can open.
 
 ## Decided
 
@@ -12,6 +12,8 @@ the owner of the Claude account can open.
   handwriting" (permalink `light`) and a line for it on the home note `me.md`. Publishing is the human's own
   action in Obsidian (Publish changes); the agent has not published anything. Checked against a mock of the site:
   `artifacts/page/obsidian_check.txt`.
+- **Published by the human on 2026-11-17:** https://shresthrana.com/light (the note, `me.md`, `publish.js`, the five
+  attachments). A layout fix to `publish.js` followed the same day (CHANGELOG, 2026-11-17 21:00).
 - Question 2 (the slides, the talk's length) is still open.
 
 ## What to look at

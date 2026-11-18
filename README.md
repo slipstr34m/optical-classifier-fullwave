@@ -496,9 +496,11 @@ For the author's site, which is built with Obsidian Publish and serves only note
 stores the page and its data as five PNG attachments (each a valid 1 × 1 image with the file's bytes after the IEND
 chunk) and installs `page/obsidian_loader.js` into the site's `publish.js`. On a note containing
 `<div class="sr-ocf"></div>` the loader fetches the page, hands it those bytes when it asks for its data files,
-and runs it in a frame that grows to fit it. `page/obsidian_check.py` drives that in Chrome against a mock of a
-Publish page, at desktop and phone width: the page's self-check agrees with the simulation on all 120 example
-digits, and the frame, its width and full screen behave (`artifacts/page/obsidian_check.txt`).
+and runs it in a frame that grows to fit it. The note is the demo alone: on it the site's graph column steps aside,
+the sheet takes the demo's black, and inside the frame only the scene and its controls are shown. It is live at
+https://shresthrana.com/light. `page/obsidian_check.py` drives the loader in Chrome against a mock of a Publish
+page, at desktop and phone width: the page's self-check agrees with the simulation on all 120 example digits, and
+the layout and full screen behave (`artifacts/page/obsidian_check.txt`).
 
 ```bash
 python3 page/obsidian.py page/dist "<vault>" --publish-js     # writes <vault>/assets/ocf-*.png, updates publish.js
@@ -547,8 +549,6 @@ Open MPI 5.0.5 on the cluster. Cluster jobs are in `jobs/wave3d_*.sbatch` and go
 - Putting the solver inside the design loop: the backward run exists and is verified; the training loop on the
   cluster does not exist yet.
 - Polarised light; a connectivity constraint so that pockets can be emptied.
-- Hosting the page: it is packed for the author's Obsidian Publish site and checked against a mock of it; it goes
-  public when he publishes the note.
 
 ## References
 

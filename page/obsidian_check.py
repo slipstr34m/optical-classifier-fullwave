@@ -6,7 +6,8 @@ Packs the page with page/obsidian.py into a temporary folder laid out like the s
 (/access/<site>/assets/...), serves it with a mock of a Publish page (sheet, text column, a note with
 <div class="sr-ocf"></div>) whose publish.js is only page/obsidian_loader.js, and checks: the page loads from the
 PNG attachments, its own self-check agrees with the simulation on every example digit, a test digit is read,
-the frame is wider than the text column on a desktop and fits the screen on a phone, and the page's full-screen
+the note shows only the demo (dark sheet, no right column, no text inside the frame), the frame lines up with
+the text column, and the page's full-screen
 button covers the window and gives the page back on exit. Prints one line per check; exits 1 if any fails.
 Needs the playwright package and an installed Google Chrome.
 """
@@ -28,16 +29,17 @@ spec.loader.exec_module(ob)
 MOCK = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <style>
 body{margin:0;background:#26241e;font:17px/1.68 system-ui;color:#29271f}
-.site-body{display:flex}.site-body-left-column{width:260px;flex:none}
-.site-body-center-column{flex:1;min-width:0;background:#f3e7b8;border:14px solid #26241e}
-.markdown-preview-view{padding:32px 40px}.markdown-preview-sizer{max-width:700px;margin:0 auto}
-@media (max-width:750px){.site-body-left-column{display:none}.markdown-preview-view{padding:20px 16px}}
+.site-body{display:flex}.site-body-left-column{width:320px;flex:none}
+.site-body-center-column{position:relative;flex:1;min-width:0;background:#f3e7b8;border:14px solid #26241e}
+.site-body-right-column{position:absolute;top:0;right:0;width:320px;height:400px}
+.markdown-preview-sizer{max-width:792px;padding:0 48px;box-sizing:border-box}
+@media (max-width:1100px){.site-body-left-column,.site-body-right-column{display:none}.markdown-preview-sizer{padding:0 24px}}
 </style>
 <script>window.siteInfo={uid:'site',host:location.host};</script><script src="publish.js"></script></head><body>
 <div class="site-body"><div class="site-body-left-column"></div><div class="site-body-center-column">
 <div class="markdown-preview-view markdown-rendered"><div class="markdown-preview-sizer">
-<h1>a note</h1><p>Text before.</p><div class="sr-ocf"><p>The simulation loads here.</p></div><p>Text after.</p>
-</div></div></div></div></body></html>
+<h1>a note</h1><p id="text">Text before.</p><div class="sr-ocf"><p>The simulation loads here.</p></div><p>Text after.</p>
+</div></div><div class="site-body-right-column">graph</div></div></div></body></html>
 """
 
 
@@ -87,10 +89,19 @@ def main():
             last = app.evaluate("[window.__ocf.last.answer, window.__ocf.last.label]")
             check(last[0] == last[1], "%s: test digit 0 is read as %s (label %s)" % (name, last[0], last[1]))
             box = page.locator(".sr-ocf iframe").bounding_box()
-            col = page.locator(".markdown-preview-sizer").bounding_box()
-            wide = box["width"] > col["width"] + 50 if vp["width"] >= 1024 else box["x"] >= 0 and box["x"] + box["width"] <= vp["width"]
-            check(wide and page.evaluate("document.documentElement.scrollWidth") <= vp["width"],
-                  "%s: frame %d px wide (text column %d px), no sideways scroll" % (name, box["width"], col["width"]))
+            text = page.locator("#text").bounding_box()
+            right = page.evaluate("(() => { const e = document.querySelector('.site-body-right-column'); const b = e.getBoundingClientRect(); return b.width ? b.x : 1e9 })()")
+            lined = abs(box["x"] - text["x"]) <= 2 and abs(box["width"] - text["width"]) <= 2 and box["x"] + box["width"] <= right
+            check(lined and page.evaluate("document.documentElement.scrollWidth") <= vp["width"],
+                  "%s: frame lines up with the text (x %d, %d px wide; text x %d, %d px), clear of the right column, no sideways scroll"
+                  % (name, box["x"], box["width"], text["x"], text["width"]))
+            styled = page.evaluate("""(() => { const c = document.querySelector('.site-body-center-column'),
+                r = document.querySelector('.site-body-right-column');
+                return document.body.classList.contains('sr-ocf-page') && getComputedStyle(c).backgroundColor === 'rgb(10, 10, 10)'
+                  && getComputedStyle(r).display === 'none' })()""")
+            check(styled, "%s: on the demo's note the sheet takes the demo's black and the right column steps aside" % name)
+            bare = app.evaluate("['main>header', '.stats', 'main>details', '.foot'].every(q => getComputedStyle(document.querySelector(q)).display === 'none')")
+            check(bare, "%s: inside the frame only the scene and its controls are shown" % name)
             check(box["height"] > 500, "%s: frame grew to fit the page, %d px tall" % (name, box["height"]))
             frame.locator("#expand").click()
             page.wait_for_timeout(800)
