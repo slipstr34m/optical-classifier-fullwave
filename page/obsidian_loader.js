@@ -146,16 +146,73 @@
     'button.link{color:var(--soft)}button.link:hover:not(:disabled){color:var(--fg)}',
     '.pip{border-color:rgba(250,250,250,.16);box-shadow:0 8px 24px rgba(0,0,0,.45)}',
     '.iconbtn{border-color:rgba(250,250,250,.16)}',
-    '@media (max-width:760px){.padbox,#pad{width:156px;height:156px}.dock{gap:26px;padding-top:18px}}'
+    '@media (max-width:760px){.padbox,#pad{width:156px;height:156px}.dock{gap:26px;padding-top:18px}' +
+      '.readout{order:1}.look{order:2}.padwrap{order:3}}',
+    /* on wider frames the results live on the scene and only drawing stays below: the detector readout joins the
+       answer card (top right, hidden in the side view so its framing is unchanged), and slicing and the replay sit
+       in a bar at the bottom left, beside the full-screen button */
+    '@media (min-width:761px){' +
+      '.view{height:clamp(380px,calc(var(--pvh) - 220px),620px)}' +
+      '.answer{background:rgba(9,9,11,.78);border:1px solid #1c1c21;border-radius:12px;padding:12px 14px 14px;' +
+        '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
+      '.answer .v{font-size:3.2rem}' +
+      '.answer .readout{margin-top:12px;text-align:left}.answer .readout .h{margin:0 0 8px;font-size:.82rem}' +
+      '.answer .plate{grid-template-columns:repeat(5,36px);gap:5px}.answer .tile{width:36px;height:40px}' +
+      '.view.ocf-side .answer .readout{display:none}' +
+      '.ocf-tools{position:absolute;left:62px;bottom:14px;z-index:3;display:flex;align-items:center;height:38px;' +
+        'padding:0 16px;border-radius:999px;background:rgba(9,9,11,.72);border:1px solid rgba(250,250,250,.12)}' +
+      '.view.expanded .ocf-tools{left:calc(62px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}' +
+      '.ocf-tools .look{display:flex;flex-direction:row;align-items:center;gap:16px}' +
+      '.ocf-tools .slicectl{display:flex;flex-direction:row;align-items:center;gap:10px;visibility:visible}' +
+      '.ocf-tools .slicectl .h{margin:0;font-size:.82rem;white-space:nowrap}.ocf-tools .slicectl input{width:150px}' +
+      '.ocf-tools .val{margin:0;font-size:.8rem;min-width:64px;white-space:nowrap}' +
+      '.ocf-tools button.link{font-size:.85rem;white-space:nowrap}' +
+      '.ocf-tools.pre .slicectl{display:none}' +
+    '}'
   ].join('');
+
+  /* Runs inside the frame after the page's markup and before its script: moves the readout and the slice/replay
+     controls onto the scene on wider frames (and back into the panel on narrow ones), keeps the scene from
+     turning when they are used, and mirrors the page's "before the first run" and "side view" states as classes. */
+  function ocfLayout() {
+    var view = document.getElementById('view'), ans = document.getElementById('answer'), dock = document.getElementById('dock');
+    var readout = dock && dock.querySelector('.readout'), look = dock && dock.querySelector('.look');
+    if (!view || !ans || !readout || !look) return;
+    var tools = document.createElement('div');
+    tools.className = 'ocf-tools pre';
+    view.appendChild(tools);
+    tools.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    function place() {
+      var wide = window.innerWidth >= 761;
+      if (wide) {
+        if (readout.parentNode !== ans) ans.appendChild(readout);
+        if (look.parentNode !== tools) tools.appendChild(look);
+      } else {
+        if (readout.parentNode !== dock) dock.insertBefore(readout, dock.firstChild);
+        if (look.parentNode !== dock) dock.appendChild(look);
+      }
+      tools.hidden = !wide;
+    }
+    place();
+    window.addEventListener('resize', place);
+    new MutationObserver(function () { tools.classList.toggle('pre', dock.classList.contains('pre')); })
+      .observe(dock, { attributes: true, attributeFilter: ['class'] });
+    var pipl = document.getElementById('pipl');
+    if (pipl) {
+      new MutationObserver(function () { view.classList.toggle('ocf-side', pipl.textContent === '3-D view'); })
+        .observe(pipl, { childList: true, characterData: true, subtree: true });
+    }
+  }
 
   function ocfSource(html) {
     var cfg = { base: ocfBase(), files: OCF_FILES };
     var first = '<style id="sr-pvh">:root{--pvh:' + ocfViewport() + 'px}</style>' +
       '<script>(' + ocfShim.toString() + ')(' + JSON.stringify(cfg) + ');<\/script>';
+    var layout = '<script>(' + ocfLayout.toString() + ')();<\/script>';
     return html.replace(/100[sd]?vh/g, 'var(--pvh)')
       .replace(/<head>/i, '<head>' + first)
-      .replace(/<\/head>/i, '<style id="sr-embed">' + OCF_EMBED_CSS + '</style></head>');
+      .replace(/<\/head>/i, '<style id="sr-embed">' + OCF_EMBED_CSS + '</style></head>')
+      .replace(/(<body[^>]*>[\s\S]*?)(<script>)/i, function (m, before, tag) { return before + layout + tag; });
   }
 
   var OCF_FRAME_CSS = 'display:block;width:100%;margin:1.6em 0 2.4em;border:1px solid var(--dt-coal, #26241e);' +

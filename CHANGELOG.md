@@ -52,6 +52,23 @@
 
 ---
 
+## 2026-11-17 23:30 — results on the scene, drawing below
+
+### Done
+- At the human's request ("push light on each detector and replay the design onto the simulation ... keep draw a
+  digit on the bottom"), in the loader only: on frames 761 px and wider a small script, run before the page's
+  own, moves the detector readout into the answer card (top right) and slicing and "Replay the design" into a bar
+  at the scene's bottom left; below the scene only the pad and Run, Clear, Example remain. Slicing moved too, as it
+  acts on the block. The readout hides in the side view, whose framing keeps clear of the answer card, so that
+  view is unchanged. On narrow frames the readout, slicing and the replay stack above the pad. Pointer presses on
+  the bar do not turn the scene; the bar hides slicing before the first run, like the panel did.
+
+### Metrics
+- `artifacts/page/obsidian_check.txt`: all 20 checks passed (two new: where the readout and controls sit at each
+  width). Tests: 226 passed, 8 skipped. Service units: unchanged, 31,604.
+
+---
+
 ## 2026-11-17 22:30 — a calmer demo on the site, and the site's colours
 
 ### Done

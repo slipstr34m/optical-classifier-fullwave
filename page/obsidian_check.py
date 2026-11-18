@@ -102,6 +102,12 @@ def main():
             check(styled, "%s: on the demo's note the sheet takes the demo's black and the right column steps aside" % name)
             bare = app.evaluate("['main>header', '.stats', 'main>details', '.foot'].every(q => getComputedStyle(document.querySelector(q)).display === 'none')")
             check(bare, "%s: inside the frame only the scene and its controls are shown" % name)
+            place = app.evaluate("""(() => { const r = document.querySelector('.readout'), t = document.querySelector('.ocf-tools'),
+                l = document.querySelector('.look'); return [r.parentNode.id || r.parentNode.className, !!t && !t.hidden && l.parentNode === t] })()""")
+            wide = vp["width"] >= 1024
+            check((place[0] == "answer") == wide and place[1] == wide,
+                  "%s: %s" % (name, "the readout is in the answer card and slicing and the replay sit on the scene; only drawing stays below" if wide
+                              else "on a narrow frame the readout, slicing and the replay stack above the drawing pad"))
             check(box["height"] > 500, "%s: frame grew to fit the page, %d px tall" % (name, box["height"]))
             frame.locator("#expand").click()
             page.wait_for_timeout(800)
