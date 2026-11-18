@@ -3,6 +3,17 @@
 Nothing has been published beyond this repository. The page and the slides exist as private previews that only
 the owner of the Claude account can open.
 
+## Decided
+
+- **Question 1, 2026-11-17, in chat:** "go to my Obsidian setup on local and set everything up there so that it
+  can run and host this solver on that page." That is (a), the human's own website: shresthrana.com, built with
+  Obsidian Publish from the vault "thinking". The agent packed the page into that vault (`page/obsidian.py`:
+  `assets/ocf-*.png`, the LIGHT DEMO block in `publish.js`), added the note "a block of plastic that reads
+  handwriting" (permalink `light`) and a line for it on the home note `me.md`. Publishing is the human's own
+  action in Obsidian (Publish changes); the agent has not published anything. Checked against a mock of the site:
+  `artifacts/page/obsidian_check.txt`.
+- Question 2 (the slides, the talk's length) is still open.
+
 ## What to look at
 
 1. **The page** (private preview): https://claude.ai/artifact/VptWwUxzekJmT9xcX7N3Ne

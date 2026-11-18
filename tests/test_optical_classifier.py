@@ -321,3 +321,58 @@ def test_a_rebuild_removes_only_data_files_of_earlier_builds():
         assert re.fullmatch(pat, f)
     for f in ("index.html", "build.json", "optical-classifier-fullwave.html", "det.json", "planes.0.txt.bak"):
         assert not re.fullmatch(pat, f)
+
+
+def page_obsidian():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("page_obsidian", os.path.join(ROOT, "page", "obsidian.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_files_packed_for_obsidian_are_images_that_give_back_every_byte(tmp_path):
+    import struct
+    import zlib
+    o = page_obsidian()
+    head = o.png_1x1()
+    assert head[:8] == b"\x89PNG\r\n\x1a\n" and head.count(b"IEND") == 1 and head.endswith(b"IEND\xaeB`\x82")
+    pos = 8
+    while pos < len(head):                                          # every chunk's CRC is right, so viewers accept it
+        n, kind = struct.unpack(">I4s", head[pos:pos + 8])
+        assert struct.unpack(">I", head[pos + 8 + n:pos + 12 + n])[0] == zlib.crc32(kind + head[pos + 8:pos + 8 + n]) & 0xFFFFFFFF
+        pos += 12 + n
+    for data in (b"", b"IEND" * 3 + os.urandom(5000), os.urandom(70000)):   # payload text that looks like a chunk is kept
+        assert o.unwrap(o.wrap(data)) == data
+    with pytest.raises(ValueError):
+        o.unwrap(b"not a png" * 1000)
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    parts = {"index.html": b"<!doctype html><head></head>", "det.bin": os.urandom(999), "block.bin": os.urandom(33), "planes.bin": os.urandom(4001)}
+    for name, data in parts.items():
+        (dist / name).write_bytes(data)
+    packed = o.pack(str(dist))
+    assert o.unwrap(packed["ocf-page.png"]) == parts["index.html"] and o.unwrap(packed["ocf-det.png"]) == parts["det.bin"]
+    assert o.unwrap(packed["ocf-planes-1.png"]) + o.unwrap(packed["ocf-planes-2.png"]) == parts["planes.bin"]
+
+
+def test_the_obsidian_loader_asks_for_exactly_the_packed_files_and_the_pages_data_names():
+    import re
+    o = page_obsidian()
+    js = open(o.LOADER, encoding="utf-8").read()
+    assert o.loader_names(js) == {"ocf-page.png", "ocf-det.png", "ocf-block.png", "ocf-planes-1.png", "ocf-planes-2.png"}
+    files = re.search(r"var OCF_FILES = \{(.*?)\};", js, re.S).group(1)
+    assert set(re.findall(r"'([a-z]+\.bin)'", files)) == {"det.bin", "block.bin", "planes.bin"}   # what build.py names them
+    assert re.findall(r"'(planes\.bin)': \['assets/ocf-planes-1\.png', 'assets/ocf-planes-2\.png'\]", files)   # halves in order
+    assert js.strip().startswith(o.BEGIN) and js.strip().endswith(o.END)
+
+
+def test_installing_the_obsidian_loader_replaces_only_the_marked_block():
+    o = page_obsidian()
+    loader = open(o.LOADER, encoding="utf-8").read()
+    site = "(function () {\n  var a = 1;\n  /* >>> LIGHT DEMO */\n  /* <<< LIGHT DEMO */\n  setupOcf();\n})();\n"
+    once = o.install_loader(site, loader)
+    assert once.startswith("(function () {\n  var a = 1;\n  /* >>> LIGHT DEMO") and once.endswith("/* <<< LIGHT DEMO */\n  setupOcf();\n})();\n")
+    assert o.install_loader(once, loader) == once and once.count(o.BEGIN) == 1
+    with pytest.raises(SystemExit):
+        o.install_loader("(function () {})();", loader)

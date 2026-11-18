@@ -7,8 +7,9 @@
   5 (report, page, slides): README current; the interactive page is built from the full simulation's fields,
   checked in a browser and shown to the human as a private preview; a draft deck of 11 slides exists. Waiting at
   gate 5 for the human's go before anything is published beyond the repository
-- **Next task:** (1) Act on the human's answers to `gates/GATE_5.md` (where the page goes live; talk length; their
-  own wording for the slide on AI use), then put the page's address in the README and on slide 8. (2) Optional
+- **Next task:** (1) Once the human has published the note on shresthrana.com, check the live page in Chrome
+  (read only) and put its address (shresthrana.com/light) in the README and on slide 8. (2) The rest of
+  `gates/GATE_5.md`: talk length; their own wording for the slide on AI use. (2) Optional
   work that does not need the human: more seeds for the main designs; a pocket-connectivity constraint for the
   water design; the solver's gradient in the design loop (the backward run is ready).
 - **Blockers:** none
@@ -17,9 +18,10 @@
   own formula, max(billing, CPUs + GB/4), gives 31,727 for the same jobs
 - **Last job ids:** nothing queued or running. Last finished: 14264762 (all-planes sweep of c32_water, 71 minutes)
 - **Cluster clone commit:** 65a8c15 or later
-- **NEEDS HUMAN:** `gates/GATE_5.md`: may the page be published, and where (own website, GitHub Pages from this
-  repository once it is public, or the private preview only); how long the talk is; reword slide 10 (how AI was
-  used) in their own words. Decided by the human on 2026-11-15: the README carries no statement about AI use (it
+- **NEEDS HUMAN:** in Obsidian (vault "thinking"), Publish changes: the note "a block of plastic that reads
+  handwriting", `me.md`, `publish.js` and the five `assets/ocf-*.png`. Then `gates/GATE_5.md`: how long the talk
+  is; reword slide 10 (how AI was used) in their own words. Decided by the human on 2026-11-17: the page is hosted
+  on their Obsidian Publish site shresthrana.com. Decided by the human on 2026-11-15: the README carries no statement about AI use (it
   is reserved for the slides); the human will make the repository public themselves.
 - **Private previews (only the owner of the Claude account can open them):** page
   https://claude.ai/artifact/VptWwUxzekJmT9xcX7N3Ne (republish `page/dist/optical-classifier-fullwave.html` with `det.txt`,
@@ -47,6 +49,44 @@
 | date | what changed | before → after | reason | evidence |
 |------|--------------|----------------|--------|----------|
 | 2026-11-15 | the page check of its flow lines (`page/check.py`) | the detector with the most line ends is the answer, for test digit 0 → on all 120 test digits, the light the lines carry onto the detectors picks the simulation's answer wherever its top two detectors differ by at least 3% of the detected light, and its spread over the detectors is within a total-variation distance of 0.15 | unweighted line counts are not what is drawn and disagree with the solver on about one digit in five (review); with about 900 lines, near-ties flip: the misses are 0.4 to 2.6% apart | `artifacts/page/check.txt` |
+
+---
+
+## 2026-11-17 19:10 — the page packed for the human's Obsidian Publish site
+
+### Done
+- The human asked to host the page on their own site, shresthrana.com, which is built with Obsidian Publish from
+  the vault "thinking" (recorded in `gates/GATE_5.md`). Publish serves notes and images only, so:
+  - `page/obsidian.py` stores the page (`index.html`) and its data (`det.bin`, `block.bin`, `planes.bin` in two
+    halves) as five PNG attachments, each a valid 1 x 1 image with the file's bytes after the IEND chunk, checks
+    that each reads back, and installs `page/obsidian_loader.js` between LIGHT DEMO markers in the vault's
+    `publish.js`.
+  - The loader runs only on a note containing `<div class="sr-ocf"></div>`: it fetches the page from the site's
+    file host, answers the page's requests for its data files with the attachments' bytes (streamed, so the
+    progress readout still works), and runs it in a same-origin frame that grows to fit it and is wider than the
+    text column on wide screens. The page's own viewport-height units are replaced by the real window's height
+    (otherwise a frame sized to its content would never settle); its full-screen button covers the window.
+  - In the vault: the five `assets/ocf-*.png` (22.2 MB), the loader block and one call in `publish.js`, the note
+    "a block of plastic that reads handwriting" (permalink `light`), and its line on the home note `me.md`. Nothing
+    has been published; the human publishes from Obsidian.
+- Checked before writing anything: the live site serves attachments byte for byte with
+  `access-control-allow-origin: https://shresthrana.com`, its content security policy allows inline scripts,
+  same-origin frames and https fetches, and a 17.9 MB image is already published there.
+- `page/obsidian_check.py`: the loader against a mock of a Publish page in Chrome, desktop and phone width.
+- Tests: three for the packer (valid PNG chunks, every byte back including payloads that contain "IEND", the
+  loader asks for exactly the packed files, installing replaces only the marked block).
+
+### Metrics
+- `artifacts/page/obsidian_check.txt`: all 14 checks passed; the page's self-check agrees with the simulation on
+  120 of 120 example digits when loaded from the attachments, at both widths.
+- Tests: 226 passed, 8 skipped. Service units: unchanged, 31,604 (no cluster job).
+
+### Failed approaches and why
+- None. Hosting the data as notes (base64 text) was not tried: notes would show in the site's search and graph.
+
+### Open questions for the human
+- Publish the note and the files listed under NEEDS HUMAN. The project repository is private, so the note does not
+  link to it yet.
 
 ---
 
