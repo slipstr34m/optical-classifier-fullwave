@@ -1,6 +1,8 @@
 """The README's charts, drawn from the committed result files (light and dark versions of each).
 
   python scripts/figures.py finding            docs/figures/finding_{light,dark}.png   cheap model's score vs full simulation
+  python scripts/figures.py verdict            docs/figures/verdict_{light,dark}.png   the same for six blocks, the README's short version
+  python scripts/figures.py evidence           docs/figures/evidence_{light,dark}.png  solver error against exact answers; speed on one node
   python scripts/figures.py budget             docs/figures/budget_{light,dark}.png    where the light goes, per block
   python scripts/figures.py scaling <job id>   docs/scaling/*.png + docs/scaling/scaling_<job id>.csv
 
@@ -17,6 +19,7 @@ import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 from matplotlib.patches import FancyBboxPatch, Rectangle
 
 THEMES = {
@@ -54,21 +57,23 @@ def save(fig, t, name, folder="docs/figures"):
     print("wrote", os.path.join(folder, name))
 
 
-def finding():
+def finding(plain=PLAIN, name="finding", width=8.6, legend=("what the cheap design model promised", "what the full simulation measured"), promised=None):
+    """One row per block: what its design model promised and what the full simulation measured. `plain` names the
+    blocks to show, in order, with the label of each row; `promised` replaces a block's promised score."""
     rows = []
     for f in sorted(glob.glob("artifacts/scores/*_r6*.json")):
         d = json.load(open(f))
-        if "accuracy_full_wave" in d:
+        if "accuracy_full_wave" in d and d["design"] in plain:
             rows.append(d)
-    order = {k: i for i, k in enumerate(PLAIN)}
+    order = {k: i for i, k in enumerate(plain)}
     rows.sort(key=lambda d: order.get(d["design"], 99))
     for mode, t in THEMES.items():
-        fig, ax = plt.subplots(figsize=(8.6, 0.62 * len(rows) + 1.5))
+        fig, ax = plt.subplots(figsize=(width, 0.62 * len(rows) + 1.5))
         fig.patch.set_facecolor(t["surface"])
         style(ax, t)
         for i, d in enumerate(rows):
             y = len(rows) - 1 - i
-            a, b = 100 * d["accuracy_design_model"], 100 * d["accuracy_full_wave"]
+            a, b = 100 * (promised or {}).get(d["design"], d["accuracy_design_model"]), 100 * d["accuracy_full_wave"]
             ax.plot([a, b], [y, y], color=t["link"], linewidth=2, solid_capstyle="round", zorder=2)
             ax.scatter([a], [y], s=70, color=t["before"], edgecolors=t["surface"], linewidths=1.5, zorder=3)
             ax.scatter([b], [y], s=70, color=t["after"], edgecolors=t["surface"], linewidths=1.5, zorder=4)
@@ -77,7 +82,7 @@ def finding():
                         fontsize=10, fontweight="bold", color=t["ink"], fontfamily=FONT)
             ax.annotate("%.1f%%" % a, (a, y), xytext=(9, 0), textcoords="offset points", ha="left", va="center", fontsize=9, color=t["ink2"],
                         fontfamily=FONT)
-            ax.text(0, y + 0.36, PLAIN.get(d["design"], d["design"]), fontsize=9, color=t["ink2"], ha="left", va="center", fontfamily=FONT,
+            ax.text(0, y + 0.36, plain.get(d["design"], d["design"]), fontsize=9, color=t["ink2"], ha="left", va="center", fontfamily=FONT,
                     bbox={"facecolor": t["surface"], "edgecolor": "none", "pad": 1.5}, zorder=5)
         ax.set_xlim(0, 104)
         ax.set_ylim(-0.6, len(rows) - 0.25)
@@ -89,13 +94,94 @@ def finding():
         top = 1 - 0.16 / fig.get_figheight()
         fig.text(0.02, top, "Digits read correctly, of 10,000 unseen ones", fontsize=12, fontweight="bold", color=t["ink"], ha="left", va="top", fontfamily=FONT)
         handles = [plt.Line2D([], [], marker="o", linestyle="", markersize=7, color=c, label=l)
-                   for c, l in ((t["before"], "what the cheap design model promised"), (t["after"], "what the full simulation measured"))]
+                   for c, l in ((t["before"], legend[0]), (t["after"], legend[1]))]
         leg = fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.012, 1 - 0.42 / fig.get_figheight()), ncol=2, frameon=False, fontsize=9,
                          handletextpad=0.3, columnspacing=2.0)
         for txt in leg.get_texts():
             txt.set_color(t["ink2"]); txt.set_fontfamily(FONT)
         fig.subplots_adjust(left=0.03, right=0.985, top=1 - 0.95 / fig.get_figheight(), bottom=0.45 / fig.get_figheight())
-        save(fig, t, "finding_%s.png" % mode)
+        save(fig, t, "%s_%s.png" % (name, mode))
+
+
+# the README's short version: six blocks, numbered so that the text can point at a row
+SHORT = {"a0": "1 · Air pockets. The cheap model treats the block as thin masks with air between them",
+         "b_nlo1.00": "2 · + it is told the light travels in polymer",
+         "b2_air": "3 · + light that leaves sideways before or behind the block is lost, not wrapped around",
+         "c32_air": "4 · + each voxel's sharp edges are sampled at 3 × 3 points (and 2 steps per layer)",
+         "c32_air_ft1": "5 · + one round of correction with the solver's own fields",
+         "c32_water": "6 · The model of row 4, pockets filled with water instead of air"}
+
+
+def verdict():
+    """Row 5's promise is what the corrected model predicted for the block it produced (the training log), not the
+    uncorrected model's score of that block, which is what the score file holds and the report's chart shows."""
+    log = open("artifacts/designs/c32_air_ft1_train.log").read()
+    corrected = float(log.split("CORRECTED model")[1].split("->")[1].split("predicted now")[0])
+    finding(SHORT, "verdict", 7.8, ("what the cheap model promised", "what the full-wave solver measured"), {"c32_air_ft1": corrected})
+
+
+def evidence():
+    """Two charts side by side: the solver against exact answers at three resolutions (three of the seven cases in
+    artifacts/verify: the easiest, the device-sized one and the hardest), and its speed on one node against that
+    node's measured ceiling (docs/scaling/scaling_14255346.json)."""
+    cases = [("thick_pixel", "solid block,\none lit pixel"), ("thick", "solid block of the\ndevice's thickness"), ("empty", "empty space")]
+    err = {k: [100 * json.load(open("artifacts/verify/%s.r%d.verify.json" % (k, r)))["error_detector_plane"] for r in (4, 6, 8)] for k, _ in cases}
+    sc = json.load(open("docs/scaling/scaling_14255346.json"))
+    strong = [(d["processes"], d["cell_updates_per_s"] / 1e9) for d in sc["strong"]["r6"] if d["processes"] <= 64]
+    ceiling = sc["alone"]["node_total"] / 1e9
+    at6 = sorted(v[1] for v in err.values())
+    for mode, t in THEMES.items():
+        fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.75))
+        fig.patch.set_facecolor(t["surface"])
+        for ax in axes:
+            style(ax, t, grid="both")
+        blue = t["cat"][0]
+
+        def titles(ax, title, sub):
+            ax.text(0, 1.125, title, transform=ax.transAxes, fontsize=10.5, fontweight="bold", color=t["ink"], ha="left", va="bottom", fontfamily=FONT)
+            ax.text(0, 1.04, sub, transform=ax.transAxes, fontsize=8.5, color=t["ink2"], ha="left", va="bottom", fontfamily=FONT)
+
+        ax = axes[0]
+        ax.plot([4, 6], [17, 17 / 1.5 ** 4], color=t["context"], linewidth=1.2, zorder=1)
+        ax.text(5.0, 8.1, "4th order", color=t["muted"], fontsize=8.5, ha="left", va="bottom", fontfamily=FONT, rotation=-48, rotation_mode="anchor")
+        for k, label in cases:
+            ax.plot([4, 6, 8], err[k], color=blue, linewidth=2, marker="o", markersize=6, markeredgecolor=t["surface"], markeredgewidth=1.5, zorder=3)
+            ax.annotate(label, (4, err[k][0]), xytext=(-8, 0), textcoords="offset points", ha="right", va="center", fontsize=9, color=t["ink2"],
+                        fontfamily=FONT, linespacing=1.25)
+            ax.annotate("%.1f%%" % err[k][1], (6, err[k][1]), xytext=(6, 5), textcoords="offset points", ha="left", va="bottom", fontsize=9.5,
+                        fontweight="bold", color=t["ink"], fontfamily=FONT)
+        ax.set_yscale("log")
+        ax.set_ylim(0.25, 45)
+        ax.set_yticks([0.3, 1, 3, 10, 30])
+        ax.set_yticklabels(["0.3%", "1%", "3%", "10%", "30%"], fontfamily=FONT)
+        ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax.yaxis.tick_right()
+        ax.set_xlim(1.7, 8.5)
+        ax.set_xticks([4, 6, 8])
+        ax.set_xticklabels(["4", "6, used for\nevery score", "8"], fontfamily=FONT)
+        ax.set_xlabel("grid cells per half wavelength", color=t["muted"], fontsize=9, fontfamily=FONT)
+        titles(ax, "Verified: within %.1f to %.1f%% of exact answers" % (at6[0], at6[-1]), "error of the solver's field at the detectors")
+        ax = axes[1]
+        xs, ys = [n for n, _ in strong], [v for _, v in strong]
+        ax.axhline(ceiling, color=t["context"], linewidth=1.2, zorder=1)
+        ax.text(1, ceiling / 1.09, "the ceiling: 64 separate\nruns on the node at once", color=t["ink2"], fontsize=9, va="top", ha="left", fontfamily=FONT,
+                linespacing=1.25)
+        ax.plot(xs, ys, color=blue, linewidth=2, marker="o", markersize=6, markeredgecolor=t["surface"], markeredgewidth=1.5, zorder=3)
+        ax.text(4, 1.72, "the first 8 processes share\none memory domain", color=t["ink2"], fontsize=9, ha="center", va="top", fontfamily=FONT, linespacing=1.25)
+        ax.set_xscale("log", base=2)
+        ax.set_yscale("log", base=2)
+        ax.set_xticks(xs)
+        ax.set_xticklabels([str(n) for n in xs], fontfamily=FONT)
+        ax.set_xlim(0.85, 76)
+        ax.set_yticks([1, 2, 4, 8, 16, 32])
+        ax.set_yticklabels(["1", "2", "4", "8", "16", "32"], fontfamily=FONT)
+        ax.set_ylim(0.9, 40)
+        ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax.set_xlabel("processes on one 64-core node (69 million cells)", color=t["muted"], fontsize=9, fontfamily=FONT)
+        titles(ax, "Parallel: %.0f%% of the node's ceiling on 64 cores" % (100 * ys[-1] / ceiling), "billions of cell updates per second")
+        fig.subplots_adjust(left=0.01, right=0.985, top=0.84, bottom=0.2, wspace=0.18)
+        save(fig, t, "evidence_%s.png" % mode)
 
 
 def heading(fig, t, title, swatches):
@@ -334,6 +420,10 @@ if __name__ == "__main__":
     what = sys.argv[1]
     if what == "finding":
         finding()
+    elif what == "verdict":
+        verdict()
+    elif what == "evidence":
+        evidence()
     elif what == "budget":
         budget()
     elif what == "scaling":
