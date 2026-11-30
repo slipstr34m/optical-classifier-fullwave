@@ -1,14 +1,15 @@
 """The README's animated top image: the built page reading two test digits, recorded frame by frame, with the
-project's finding in three numbers under it.
+page's own three headline numbers under the scene.
 
   python page/record.py <url of the built page> <out.webp> [first digit] [second digit]
 
-Run from the repository's root. The digits are indices into the 120 test digits the page carries (default 0 and
-82: a 7 and a 2). The loop opens on the second digit already read, runs the first, then the second, and closes
-where it opened.
+The digits are indices into the 120 test digits the page carries (default 0 and 82: a 7 and a 2). The loop opens
+on the second digit already read, runs the first, then the second, and closes where it opened.
 
-The recording is the page as a visitor sees it in a window 1100 pixels wide, with three things done so that the
-file is the same on every machine and loops without a jump.
+The recording is the page as a visitor sees it in a window 1100 pixels wide: the scene with its controls, and the
+row of numbers the page shows under it (the block's score on 10,000 unseen digits, the number of full-wave
+simulations behind every drawing, and the grid cells in each). Four things are done so that the file is the same on
+every machine, loops without a jump and can be read at the README's width.
 - The page's clock is replaced by one this script steps (Playwright's clock), so each frame is the page at an exact
   time however long the screenshot takes. CSS transitions run on the browser's own clock, so they are paused and
   stepped by the same amount.
@@ -17,16 +18,12 @@ file is the same on every machine and loops without a jump.
   just before the first one.
 - The narration is cut instead of faded out: the page fades it over a third of a second while the scene's "Your digit"
   label is already drawn under it.
-
-The line of numbers under the recording is not part of the page. It is added here, in the page's own type, from
-the result files: what the first design's model promised and what the full-wave solver measured for it
-(artifacts/scores/a0_r6.json), and what the solver measured for the block on the page (the score file named in
-page/dist/build.json).
+- The row of numbers is set in larger type than on the page, and the scene is as tall as its controls, not as the
+  window.
 
 Needs the playwright and pillow packages and an installed Google Chrome (serve page/dist with `python -m http.server`).
 """
 import io
-import json
 import math
 import os
 import sys
@@ -49,22 +46,8 @@ VIEW, PAD = (1100, 900), 10
 SWAY, PULSE = 6500.0, 2000
 assert DIGIT % STEP == 0 and OPEN % STEP == 0 and (2 * DIGIT) % PULSE == 0
 
-first_block = json.load(open("artifacts/scores/a0_r6.json"))
-shown_block = json.load(open(json.load(open("page/dist/build.json"))["score"]))      # the score file the page was built with
-pct = lambda v: "%.1f%%" % (100 * v)
-NUMBERS = """<div id="rec">
- <div><div class="rh">First design: digits read correctly, of 10,000 unseen ones</div>
-  <div class="rr"><span class="rn">%s</span><span class="rl">promised by<br>the cheap model</span><span class="ra">&rarr;</span>
-   <span class="rn">%s</span><span class="rl">measured by the<br>full-wave solver</span></div></div>
- <div class="rs"><div class="rh">With the cheap model repaired</div>
-  <div class="rr"><span class="rn">%s</span><span class="rl">measured for<br>the block shown</span></div></div>
-</div>
-<style>.view{min-height:0!important}.cap:not(.on){transition:none!important}
-#rec{display:flex;gap:44px;padding:4px 14px 0;font-family:var(--sans)}#rec .rs{border-left:1px solid var(--line2);padding-left:44px}
-#rec .rh{font-size:15px;color:var(--dim);margin-bottom:6px}#rec .rr{display:flex;align-items:center;gap:12px}
-#rec .rn{font-size:50px;line-height:1;color:var(--fg)}#rec .rl{font-size:16px;line-height:1.25;color:var(--soft)}
-#rec .ra{font-size:34px;color:var(--dim);margin:0 6px}</style>""" % (
-    pct(first_block["accuracy_design_model"]), pct(first_block["accuracy_full_wave"]), pct(shown_block["accuracy_full_wave"]))
+STYLE = """.view{min-height:0!important}.cap:not(.on){transition:none!important}
+.stats{padding:2px 12px 0}.stats b{font-size:2.8rem!important}.stats span{font-size:1.15rem!important}"""
 
 STEP_CSS = """window.__step = (dt) => { for (const a of document.getAnimations()) {
   if (a.__t === undefined) { a.pause(); a.__t = 0 }
@@ -80,7 +63,7 @@ with sync_playwright() as p:
     page.goto(url)
     page.wait_for_function("window.__ocf && window.__ocf.ready && window.__ocf.selfcheck", timeout=120000)
     page.wait_for_function("window.__ocf.mode === 'idle'", timeout=60000)          # the design replay has finished
-    page.evaluate("(h) => document.querySelector('.stage').insertAdjacentHTML('afterend', h)", NUMBERS)
+    page.add_style_tag(content=STYLE)
     page.evaluate(STEP_CSS)
     page.clock.pause_at(page.evaluate("Date.now()") / 1000 + 0.1)
     now = page.evaluate("performance.now()")
@@ -89,7 +72,8 @@ with sync_playwright() as p:
     while start < now + 200:
         start += 2 * math.pi * SWAY
     page.clock.run_for(round(start - now))
-    box, num = page.locator(".stage").bounding_box(), page.locator("#rec").bounding_box()
+    box, num = page.locator(".stage").bounding_box(), page.locator(".stats").bounding_box()
+    numbers = page.evaluate("[...document.querySelectorAll('.stats > div')].map(d => d.querySelector('b').textContent + ' ' + d.querySelector('span').textContent)")
     clip = {"x": box["x"] - PAD, "y": box["y"] - PAD, "width": box["width"] + 2 * PAD, "height": num["y"] + num["height"] - box["y"] + 2 * PAD}
     assert clip["y"] + clip["height"] <= VIEW[1], "the window is too short for the recording"
 
@@ -121,4 +105,5 @@ frames[0].save(out, save_all=True, append_images=frames[1:], duration=FRAME, loo
 for g, r in zip((second, first, second), read):
     print("test digit %d, a %d: the light says %d, with %.0f%% of the detected light" % (g, r["label"], r["answer"], 100 * max(r["shares"])))
     assert r["answer"] == r["label"] and r["light"]
+print("under the scene: " + "; ".join(numbers))
 print("wrote %s: %d frames of %d x %d, %.1f s, %.2f MB" % (out, n, frames[0].width, frames[0].height, n * FRAME / 1000, os.path.getsize(out) / 1e6))
