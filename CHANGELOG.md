@@ -110,6 +110,10 @@
   renderer and stylesheet at README width, light and dark; the animation plays in Chrome (200 frames of 60 ms,
   endless loop); https://shresthrana.com/light, opened read-only, loads and its self-check agrees with the
   simulation on 120 of 120 digits.
+- After the push (commits 1dd68e7, d59d5c5, 9eb881c) the repository's page on github.com was opened read-only at
+  1440 x 900: the README's three images load, the charts switch with the theme, the animation plays, and the title,
+  the animation with its three numbers and the caption fit on the first screen. The README starts below the file
+  list, so the address to open for the talk is the repository's with `#readme` at the end.
 
 ### Metrics
 - `page/record.py`: test digit 0, a 7, is read as 7 with 46% of the detected light; test digit 82, a 2, as 2 with

@@ -78,7 +78,7 @@ it through the block. The page (`page/`) is drawn from the solver's fields, not 
 
 - A real block. Everything here is simulation: one colour of light, no polarisation, perfectly clear materials.
 - More random starts per design (all but one were designed once), rows 1 and 2 again with the current solver, and
-  a sweep on a finer grid.
+  a scoring run on a finer grid.
 - The solver's exact gradient inside the design loop: its backward run is built and verified, the training loop on
   the cluster is not. And a rule that every pocket connects to the outside.
 
