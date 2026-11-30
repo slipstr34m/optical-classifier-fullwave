@@ -23,13 +23,17 @@ Audience: the professor and class; then the general public, ML engineers and rec
 interactive page (construction replay, then light running through the block) on the human's website.
 "Good" = a verified parallel solver with scaling results on CARC, a measured answer to "how much accuracy
 survives the full simulation", and the live page.
-Hard dates: meet the professor by Fri 2026-11-20; likely in-class talk Mon 2026-11-30 or Wed 2026-12-02
-(unconfirmed); repository due Fri 2026-12-11. The human asked for fail-fast iteration, not a schedule.
+Hard dates: meet the professor by Fri 2026-11-20; in-class talk Mon 2026-11-30 or Wed 2026-12-02, about one
+minute, informal, and only the GitHub repository may be shown (the course handout, pasted by the human on
+2026-11-29); repository due Fri 2026-12-11. The human asked for fail-fast iteration, not a schedule.
 
 ## 2. Deliverables, in priority order
-D1 (class deliverable, due 2026-12-11): this repository with README.md as the report, in the professor's
-    format (Problem -> However -> We find -> So what), a 100-millisecond top image, verification shown,
-    scaling plots, and an active commit history.
+D1 (class deliverable, due 2026-12-11): this repository. README.md is the one-minute version, which is also
+    what the in-class talk shows: the professor's format (Problem -> However -> We find -> So what), an
+    animated 100-millisecond top image, one chart for verification and scaling, one chart for the results.
+    docs/REPORT.md is the full report (every table, every number with its source). The human asked on
+    2026-11-29 to keep the README "real tight": new detail goes into the report, not the README. The
+    references and "What was already known" stay in the README as they are. An active commit history.
 D2: `solver/wave3d` — the parallel full-wave solver, verified against exact answers (empty space, slab).
 D3: the honesty test — one-way designs scored by the full-wave solver on unseen digits.
 D4: a design that survives the full simulation (iterate the cheap model and/or full-wave fine-tuning).
@@ -109,7 +113,8 @@ scripts/     remote.sh, pull_artifacts.sh, watch_job.sh, sbatch_guard.sh, cluste
 tests/       pytest; run before every commit
 gates/       GATE_<n>.md files for human review
 artifacts/   curated outputs + MANIFEST.json (small files only)
-docs/        PLAYBOOK.md, LESSONS.md, scaling/ (CSV + PNG), write-ups
+docs/        REPORT.md (the full report), figures/ (the README's and the report's images), PLAYBOOK.md,
+             LESSONS.md, scaling/ (CSV + PNG), cluster/ (logs), review/
 ```
 
 ## 5. Specification
@@ -216,6 +221,7 @@ weak scaling, bit-identical results across decompositions, and in-browser visual
 2. Strong and weak scaling measured on CARC, with plots and job ids.
 3. The honesty test is reported with converged full-wave numbers.
 4. At least one design method is shown to close (or is honestly shown not to close) the gap.
-5. README.md is the complete report in the professor's format; every number cites a log.
+5. README.md is the one-minute version in the professor's format and docs/REPORT.md the complete report;
+   every number in the report cites a log, and every number in the README is in the report.
 6. The interactive page shows full-wave results and is linked from the README.
 7. Slides exist. Everything is pushed; CHANGELOG.md is current.

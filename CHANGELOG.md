@@ -4,25 +4,32 @@
 - **Phase:** 1 (solver v2 with a verified backward run) done; 2 (exact scores) done for nine blocks; 3 (a design
   that survives): air pockets 86.6% and 87.4% from two random starts, 89.1% after one correction round (a second
   round gains nothing); water-filled pockets 91.5%; 4 (scaling) done on one and two nodes and written up;
-  5 (report, page, slides): README current; the interactive page is built from the full simulation's fields,
-  checked in a browser and shown to the human as a private preview; a draft deck of 11 slides exists. Waiting at
-  gate 5 for the human's go before anything is published beyond the repository
-- **Next task:** (1) After the human republishes `publish.js`, check https://shresthrana.com/light in Chrome (read
-  only); put the address on slide 8. (2) The rest of `gates/GATE_5.md`: talk length; their own wording for the
-  slide on AI use. (2) Optional
-  work that does not need the human: more seeds for the main designs; a pocket-connectivity constraint for the
-  water design; the solver's gradient in the design loop (the backward run is ready).
+  5 (report, page, slides): `README.md` is the one-minute version (animated top image, one chart for verification
+  and scaling, one for the results) and `docs/REPORT.md` the full report; the interactive page is live at
+  https://shresthrana.com/light (seen read-only on 2026-11-29: it loads, and its self-check agrees with the
+  simulation on 120 of 120 digits); a draft deck of 11 slides exists, but the in-class talk may show only the
+  repository. The GitHub repository is public (the human made it so; seen on 2026-11-29)
+- **Next task:** (1) The in-class talk is on Mon 2026-11-30 or Wed 2026-12-02: about one minute, informal, and only
+  the repository may be shown, so the README is the talk. Ask the human how it went and what the professor said.
+  (2) Before the repository is due on Fri 2026-12-11, optional work that does not need the human: more seeds for the
+  main designs; a pocket-connectivity constraint for the water design; the solver's gradient in the design loop
+  (the backward run is ready). Put new detail in `docs/REPORT.md`; the human asked for a short README.
+  (3) `gates/GATE_5.md`: the slide on AI use in the human's own words, if the deck is still wanted.
 - **Blockers:** none
 - **SUs used / cap:** 31,604 / 250,000 (`docs/cluster/sacct_2026-11-15_0914.txt`, billing column × minutes as in
   all earlier entries: sweeps 28,772, one-node scaling 1,800, two-node scaling 996, smoke 36). The budget guard's
   own formula, max(billing, CPUs + GB/4), gives 31,727 for the same jobs
 - **Last job ids:** nothing queued or running. Last finished: 14264762 (all-planes sweep of c32_water, 71 minutes)
-- **Cluster clone commit:** 65a8c15 or later
-- **NEEDS HUMAN:** in Obsidian (vault "thinking"), Publish changes: `publish.js` and `publish.css` (the calmer
-  demo and the site's new colours; every other file already matches the live site). Then `gates/GATE_5.md`: how long the talk is; reword slide 10 (how AI was used) in their
-  own words. Decided by the human on 2026-11-17: the page is hosted
-  on their Obsidian Publish site shresthrana.com. Decided by the human on 2026-11-15: the README carries no statement about AI use (it
-  is reserved for the slides); the human will make the repository public themselves.
+- **Cluster clone commit:** 65a8c15 or later. The commits of 2026-11-29 went to GitHub only: the ssh connection to
+  the cluster was closed, so the bare repository there is behind until the next `git push` with `ssh -fN discovery`
+  open (nothing on the cluster needs them: no code that runs there changed)
+- **NEEDS HUMAN:** nothing blocks. To decide when convenient: whether the deck is still wanted now that the talk
+  shows only the repository (`gates/GATE_5.md`), and its slide on AI use in their own words. Decided by the human
+  on 2026-11-29: the README is kept "real tight" (one minute to go through it), with the references and "What
+  was already known" as they were. Decided on 2026-11-17: the page is hosted on their Obsidian Publish site
+  shresthrana.com (the live page shows the last loader's layout, so `publish.js` has been republished). Decided on
+  2026-11-15: the README carries no statement about AI use (it is reserved for the slides); the human makes the
+  repository public themselves (done).
 - **Private previews (only the owner of the Claude account can open them):** page
   https://claude.ai/artifact/VptWwUxzekJmT9xcX7N3Ne (republish `page/dist/optical-classifier-fullwave.html` with `det.txt`,
   `block.txt`, `planes.0.txt`, `planes.1.txt`, `planes.2.txt` beside it); slides https://claude.ai/artifact/4mvuJ7BAt7RK6dAC5yM8V3
@@ -49,6 +56,81 @@
 | date | what changed | before → after | reason | evidence |
 |------|--------------|----------------|--------|----------|
 | 2026-11-15 | the page check of its flow lines (`page/check.py`) | the detector with the most line ends is the answer, for test digit 0 → on all 120 test digits, the light the lines carry onto the detectors picks the simulation's answer wherever its top two detectors differ by at least 3% of the detected light, and its spread over the detectors is within a total-variation distance of 0.15 | unweighted line counts are not what is drawn and disagree with the solver on about one digit in five (review); with about 900 lines, near-ties flip: the misses are 0.4 to 2.6% apart | `artifacts/page/check.txt` |
+
+---
+
+## 2026-11-29 18:30 — the README becomes the one-minute version, with an animated top image
+
+### Done
+- The human's in-class talk is about one minute and may show only the repository (the course handout, pasted by
+  the human; dates Mon 2026-11-30 or Wed 2026-12-02). The human asked for a README that is "real tight", touches
+  every required part (problem, methods, results), stands for the whole project when gone through, and has an
+  animated image; and, while the work ran, to keep the references and how they were used as they are.
+- `README.md`, 568 lines before and about 150 now: the one-sentence description; the animated image with the
+  finding in three numbers; the abstract in the professor's four parts (Problem, However, We find, So what);
+  Method (four steps and one chart for verification and scaling); Results (one chart and five numbered findings);
+  Try it; Not done yet; where things are; Reproduce; and, unchanged, "What was already known" and the references.
+  In the README the block's 131,072 design cells are called voxels, so that "cells" means the solver's grid.
+- `docs/REPORT.md`, the full report: every other section of the old README moved there word for word (abstract,
+  device, solver, verification, scaling, all result sections, the page, how the work was checked, not done yet);
+  only image and link paths changed, and a few lines on how the animated image is made were added.
+- `page/record.py` makes `docs/figures/hero.webp`: the built page, in a window 1100 pixels wide, reading test
+  digits 0 and 82 (a 7 and a 2), recorded frame by frame. The page's clock is stepped by the script (Playwright's
+  clock) and CSS transitions are paused and stepped by the same amount, so the frames do not depend on the
+  machine's speed. The loop is 16 s of page time, which is 8 periods of the light's pulses, placed on the camera's
+  sway so that both ends match; the last six frames are blended into the frames recorded before the first one. It
+  opens on the second digit already read, so the first frame is the whole picture. Under the recording the script
+  adds one line in the page's own type, from the result files: 90.2% promised and 21.7% measured for the first
+  design (`artifacts/scores/a0_r6.json`), 91.5% measured for the block shown (the score file named in
+  `page/dist/build.json`).
+- `scripts/figures.py verdict` makes `docs/figures/verdict_{light,dark}.png`: six of the nine blocks, numbered, each
+  label saying what changed (`finding()` now takes the blocks, their labels, the legend's words and replacement
+  promises). Row 5 shows what the corrected model itself predicted for its block, 89.4%, read from
+  `artifacts/designs/c32_air_ft1_train.log`; the report's chart shows the uncorrected model's score of that block,
+  90.1%, as its text says. `scripts/figures.py evidence` makes `docs/figures/evidence_{light,dark}.png`: the
+  solver's error against exact answers at three resolutions for three of the seven cases (the easiest, the
+  device-sized one and the hardest), and its speed on 1 to 64 processes against the node's measured ceiling; both
+  titles state the finding.
+- The test command printed in the README lacked matplotlib, which two tests of the scaling tables import: as
+  printed it gave 2 failed, 224 passed, 8 skipped. With `--with matplotlib` it gives 226 passed, 8 skipped.
+- `CLAUDE.md`: the README and report split, the talk's format, the human's instruction to keep the README short.
+- Two independent readers went over the first draft, and everything below was acted on.
+  - One checked every number against the report and the result files. All numbers were right. It found: a dropped
+    qualifier (only blocks "many wavelengths across" are designed with cheap models; one of the two cited blocks
+    was designed with a full-wave solver); a claim the work does not support ("not as the design engine": the
+    solver was never tried as one); the promise shown for the corrected block; a row label that hid a second
+    change (two sub-steps per layer came with the 3 x 3 samples); the scope left off the verification numbers
+    (layered test blocks, the detector plane; the same-bytes check ran on a small test block); that rows 1 and 2
+    are scores of the solver's first version; and "three points" where a second random start is 3.4 points off.
+  - One read it as a classmate who knows nothing about the project. The top image showed the device and not the
+    finding ("a light-simulation app"); "196 inputs" read as digits, not pixels; nothing said why it matters or
+    that no block was built; the row labels were jargon and unnumbered; the upper chart's titles named axes, and
+    its "83%" label sat by the 32-process point; the cheap model and the solver each went by four names.
+- Checked: every relative link and image in both files resolves; the README laid out with GitHub's own Markdown
+  renderer and stylesheet at README width, light and dark; the animation plays in Chrome (200 frames of 60 ms,
+  endless loop); https://shresthrana.com/light, opened read-only, loads and its self-check agrees with the
+  simulation on 120 of 120 digits.
+
+### Metrics
+- `page/record.py`: test digit 0, a 7, is read as 7 with 46% of the detected light; test digit 82, a 2, as 2 with
+  45%. The file: 200 frames of 960 x 628, 12.0 s, 4.78 MB.
+- Tests: 234 passed with every package present (matplotlib and huggingface_hub as well); 226 passed and 8 skipped
+  with the README's command. Service units: unchanged, 31,604 (no cluster job).
+
+### Failed approaches and why
+- A first recording stepped only the page's clock: CSS transitions run on the browser's own clock, so a fading
+  caption was caught at arbitrary points. They are now paused and stepped with the page.
+- WebP at quality 60 with size minimisation left blocky patches on the dark panel; quality 80 with regular key
+  frames does not.
+- A top image that was only the recording: a first-time reader saw a glowing box beside an app panel and not the
+  finding, so the finding's three numbers are now part of the image.
+- A verification chart with four labelled lines had no free place for the value labels; three lines are drawn and
+  the range over all seven cases is in the text.
+
+### Decisions
+- The README is the one-minute version and the full report a separate file (the human's instructions above).
+- The README's results chart shows six of the nine blocks; the second random start, the finer-steps variant and
+  the n = 1.40 block are in the report's chart.
 
 ---
 
