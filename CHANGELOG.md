@@ -8,7 +8,8 @@
   and scaling, one for the results) and `docs/REPORT.md` the full report; the interactive page is live at
   https://shresthrana.com/light (seen read-only on 2026-11-29: it loads, and its self-check agrees with the
   simulation on 120 of 120 digits); a draft deck of 11 slides exists, but the in-class talk may show only the
-  repository. The GitHub repository is public (the human made it so; seen on 2026-11-29)
+  repository. The GitHub repository is public (the human made it so; seen on 2026-11-29). Since 2026-11-30 the
+  README has no Verification section and its scaling plot shows measured against ideal only (the human's choice)
 - **Next task:** (1) The in-class talk is on Mon 2026-11-30 or Wed 2026-12-02: about one minute, informal, and only
   the repository may be shown, so the README is the talk. Ask the human how it went and what the professor said.
   (2) Before the repository is due on Fri 2026-12-11, optional work that does not need the human: more seeds for the
@@ -56,6 +57,25 @@
 | date | what changed | before → after | reason | evidence |
 |------|--------------|----------------|--------|----------|
 | 2026-11-15 | the page check of its flow lines (`page/check.py`) | the detector with the most line ends is the answer, for test digit 0 → on all 120 test digits, the light the lines carry onto the detectors picks the simulation's answer wherever its top two detectors differ by at least 3% of the detected light, and its spread over the detectors is within a total-variation distance of 0.15 | unweighted line counts are not what is drawn and disagree with the solver on about one digit in five (review); with about 900 lines, near-ties flip: the misses are 0.4 to 2.6% apart | `artifacts/page/check.txt` |
+
+---
+
+## 2026-11-30 — the README without the Verification section; the scaling plot against the ideal only
+
+### Done
+- At the human's request, on the day of the talk: the Verification section and its plot are removed from
+  `README.md`, and the memory-bandwidth limit line is removed from the README's scaling plot
+  (`scripts/figures.py speedup`, `docs/figures/scaling.png`), which now shows the measured curve and the ideal in
+  both panels.
+- The text under the scaling plot says in words what the line showed: 64 separate copies of the solver, run at
+  once with no communication, each run at a quarter of the speed of one alone, and the parallel run reaches 83%
+  (strong) and 76% (weak) of that.
+- The verification plot (`docs/figures/verification.png`) now stands in the report's Verification section, above
+  its table. The report's own scaling plots keep the node's limit line; its text is about that limit.
+- `CLAUDE.md` records both decisions.
+
+### Metrics
+- Tests: 234 passed with every package present. Service units: unchanged, 31,604 (no cluster job).
 
 ---
 

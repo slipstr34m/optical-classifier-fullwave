@@ -108,6 +108,10 @@ Error of the field on the detector plane against the exact answer (relative L2, 
 r = fine cells per half wavelength. Every test block is uniform sideways, so the exact answer is a
 transfer-matrix calculation per plane wave, reflections included, and the input is not uniform.
 
+![Error of the solver against exact solutions at 4, 6 and 8 grid cells per half wavelength, for empty space, a solid block and a solid block with one lit pixel, with a 4th-order reference line](figures/verification.png)
+
+The plot shows three of the seven cases (the first and the last two rows of the table).
+
 | case (exact answer: transfer matrices) | r = 4 | r = 6 | r = 8 | inside the block, r = 6 | cheap model A | cheap model B |
 |---|---|---|---|---|---|---|
 | empty space | 3.10% | 0.66% | 0.36% | 0.71% | 3.0% | 27.3% |

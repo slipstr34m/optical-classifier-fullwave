@@ -111,19 +111,15 @@ def verification():
 # ---------- strong and weak scaling on one node ----------
 def speedup():
     """Strong scaling: speedup over one process for the 69-million-cell problem. Weak scaling: efficiency, the
-    cell updates per second per process over those of one process, at 20.5 million cells per process. The dotted
-    line is the node's measured memory-bandwidth limit: what each core delivers when all 64 run a copy of the
-    solver at once, with no communication (the `alone` runs)."""
+    cell updates per second per process over those of one process, at 20.5 million cells per process. Both on
+    one 64-core node, each against the ideal."""
     sc = json.load(open(SUMMARY))
-    limit = sc["alone"]["mean_per_core"]
     strong = [(d["processes"], d["cell_updates_per_s"]) for d in sc["strong"]["r6"] if d["processes"] <= 64]
     weak = [(d["processes"], d["cell_updates_per_s_per_process"]) for d in sc["weak"] if d["processes"] <= 64]
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(11, 4.4))
     p = [n for n, _ in strong]
     ax.loglog(p, [v / strong[0][1] for _, v in strong], "o-", base=2, label="measured")
     ax.loglog(p, p, "k--", base=2, label="ideal")
-    full = [n for n in p if n >= 8]                                # 8 processes fill one memory domain
-    ax.loglog(full, [n * limit / strong[0][1] for n in full], ":", color="gray", base=2, label="memory-bandwidth limit")
     log2_axis(ax.xaxis, p)
     log2_axis(ax.yaxis, p)
     ax.set_xlabel("number of processes")
@@ -133,8 +129,6 @@ def speedup():
     p = [n for n, _ in weak]
     bx.semilogx(p, [v / weak[0][1] for _, v in weak], "o-", base=2, label="measured")
     bx.semilogx(p, [1] * len(p), "k--", base=2, label="ideal")
-    full = [n for n in p if n >= 8]
-    bx.semilogx(full, [limit / weak[0][1]] * len(full), ":", color="gray", base=2, label="memory-bandwidth limit")
     log2_axis(bx.xaxis, p)
     bx.set_ylim(0, 1.1)
     bx.set_xlabel("number of processes")

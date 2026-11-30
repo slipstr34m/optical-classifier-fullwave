@@ -37,27 +37,19 @@ The [full report](docs/REPORT.md) has every table and the source of every number
    10,000 test digits (about 75 minutes on 32 cores of USC's CARC cluster).
 4. **Repair.** Fix what the referee shows to be wrong in the cheap model, then design and score again.
 
-## Verification
-
-<img src="docs/figures/verification.png" width="560" alt="Error of the solver against exact solutions at 4, 6 and 8 grid cells per half wavelength, for empty space, a solid block and a solid block with one lit pixel, with a 4th-order reference line">
-
-On seven layered test blocks with exact solutions, the solver's field at the detectors is within 0.7 to 2.2% at the
-resolution used for every score, 6 cells per half wavelength (6.7% for a single lit pixel, the hardest). From 4 to
-6 cells the error falls at order 3.2 to 3.8, against the method's 4. A test block gives the same bytes on 1, 8, 27,
-64 and 128 processes.
-
 ## Scaling
 
-![Strong scaling: speedup on 1 to 64 processes for 69 million cells, against the ideal and the node's memory-bandwidth limit. Weak scaling: parallel efficiency on 1, 8, 27 and 64 processes at 20.5 million cells per process](docs/figures/scaling.png)
+![Strong scaling: speedup on 1 to 64 processes for 69 million cells, against the ideal. Weak scaling: parallel efficiency on 1, 8, 27 and 64 processes at 20.5 million cells per process, against the ideal](docs/figures/scaling.png)
 
-Measured on one 64-core node of USC's CARC cluster. The dotted line is the node's memory-bandwidth limit, found by
-running 64 separate copies of the solver at once: one process alone has a whole memory domain to itself, 64
-processes share eight.
+Measured on one 64-core node of USC's CARC cluster.
 
-- **Strong scaling** (69 million cells): 13 times faster on 64 processes than on one, which is 83% of that limit.
-- **Weak scaling** (20.5 million cells per process): 76% of that limit on 64 processes.
+- **Strong scaling** (69 million cells): 13 times faster on 64 processes than on one.
+- **Weak scaling** (20.5 million cells per process): each of 64 processes runs at 19% of the speed of one alone.
 
-Two nodes, other problem sizes and where the time goes are in the [report](docs/REPORT.md#parallel-behaviour).
+The gap to the ideal is the node's memory, not the parallel code: 64 separate copies of the solver, run at once
+with no communication, each run at a quarter of the speed of one alone. The parallel run reaches 83% (strong) and
+76% (weak) of that. Two nodes, other problem sizes and where the time goes are in the
+[report](docs/REPORT.md#parallel-behaviour).
 
 ## Results
 

@@ -30,8 +30,10 @@ minute, informal, and only the GitHub repository may be shown (the course handou
 ## 2. Deliverables, in priority order
 D1 (class deliverable, due 2026-12-11): this repository. README.md is the one-minute version, which is also
     what the in-class talk shows: an animated top image, the abstract in the professor's format (Problem ->
-    However -> We find -> So what), then Method, Verification, Scaling (strong and weak) and Results, each
-    with one plot. docs/REPORT.md is the full report (every table, every number with its source). The human
+    However -> We find -> So what), then Method, Scaling (strong and weak, measured against the ideal only)
+    and Results. The human had the Verification section and its plot taken out of the README, and the
+    memory-limit line taken off the README's scaling plot (2026-11-30): both stay in the report.
+    docs/REPORT.md is the full report (every table, every number with its source). The human
     asked on 2026-11-29 for three things that hold from now on: keep the README "real tight" (new detail goes
     into the report); make every plot "the very standard matplotlib ones which are not verbose and very easy
     to read" (scripts/figures.py: default colours, a legend, labelled axes, a short title, no text inside the
