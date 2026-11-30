@@ -29,11 +29,15 @@ minute, informal, and only the GitHub repository may be shown (the course handou
 
 ## 2. Deliverables, in priority order
 D1 (class deliverable, due 2026-12-11): this repository. README.md is the one-minute version, which is also
-    what the in-class talk shows: the professor's format (Problem -> However -> We find -> So what), an
-    animated 100-millisecond top image, one chart for verification and scaling, one chart for the results.
-    docs/REPORT.md is the full report (every table, every number with its source). The human asked on
-    2026-11-29 to keep the README "real tight": new detail goes into the report, not the README. The
-    references and "What was already known" stay in the README as they are. An active commit history.
+    what the in-class talk shows: an animated top image, the abstract in the professor's format (Problem ->
+    However -> We find -> So what), then Method, Verification, Scaling (strong and weak) and Results, each
+    with one plot. docs/REPORT.md is the full report (every table, every number with its source). The human
+    asked on 2026-11-29 for three things that hold from now on: keep the README "real tight" (new detail goes
+    into the report); make every plot "the very standard matplotlib ones which are not verbose and very easy
+    to read" (scripts/figures.py: default colours, a legend, labelled axes, a short title, no text inside the
+    plot, no light and dark variants); and lead with what works, the block's 91.5%, not with the first
+    design's promised-against-measured pair, which "makes it look weak and hard to explain in under a minute".
+    The references and "What was already known" stay in the README as they are. An active commit history.
 D2: `solver/wave3d` — the parallel full-wave solver, verified against exact answers (empty space, slab).
 D3: the honesty test — one-way designs scored by the full-wave solver on unseen digits.
 D4: a design that survives the full simulation (iterate the cheap model and/or full-wave fine-tuning).

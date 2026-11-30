@@ -59,6 +59,46 @@
 
 ---
 
+## 2026-11-29 19:30 — plain plots, strong and weak scaling in the README, the animation reframed
+
+### Done
+- The human asked for three changes to the README of the entry below: every plot as "the very standard matplotlib
+  ones which are not verbose and very easy to read" (this is for CSCI 596); the strong and the weak scaling shown
+  in the README; and the "90.2% -> 21.7%" under the animation reframed, because it "makes it look weak and hard to
+  explain in under a minute".
+- `scripts/figures.py` now draws every plot with matplotlib's defaults: default colours, a legend, labelled axes, a
+  short title, no text inside the plot, one file per plot (no light and dark variants). The part of `scaling()` that
+  writes `docs/scaling/scaling_14255346.csv` and `.json` is untouched, and both files came out byte for byte the
+  same.
+  - New, for the README: `verification` (`docs/figures/verification.png`: error against exact solutions at 4, 6 and
+    8 cells per half wavelength for three of the seven cases, with a 4th-order line), `speedup`
+    (`docs/figures/scaling.png`: strong-scaling speedup for the 69-million-cell problem and weak-scaling efficiency
+    at 20.5 million cells per process, both on one node, each with the ideal and with the node's measured
+    memory-bandwidth limit), `verdict` (`docs/figures/verdict.png`: six designs as two bars each).
+  - Redrawn, for the report: `finding`, `budget`, and `scaling`'s three plots (`strong_`, `weak_`, `time_`). The
+    report now shows the weak-scaling plot as well.
+  - Removed: the fourteen themed files they replace (`*_light.png`, `*_dark.png`, and `evidence_*`).
+- `README.md`: a Verification section and a Scaling section, each with its plot; the Results list starts with
+  what works (the final block's 91.5%, promised 91.7%) and gives the first design's 21.7% against 90.2% as what the
+  solver caught; "We find" in the abstract is reordered the same way. The numbers are the same as before.
+- `page/record.py` and `docs/figures/hero.webp`: the line added under the recording is gone. The recording now
+  takes in the row of numbers the page itself shows under the scene: 91.5% right on 10,000 digits it never saw,
+  196 full-wave simulations, 69M grid cells in each. It is set in larger type for the recording.
+- `CLAUDE.md`: the three instructions above, as standing ones.
+
+### Metrics
+- `docs/figures/hero.webp`: 200 frames of 960 x 647, 12.0 s, 4.71 MB.
+- The limit drawn in `scaling.png` is the mean of the 64 separate one-process runs, 3.56e8 cell updates per second
+  per core (`alone.mean_per_core` in `docs/scaling/scaling_14255346.json`). Strong scaling at 64 processes: speedup
+  13.4, limit 16.1, so 83%. Weak scaling at 64 processes: efficiency 0.189, limit 0.250, so 76%.
+- Tests: 234 passed with every package present. Service units: unchanged, 31,604 (no cluster job).
+
+### Decisions
+- Speedup and efficiency are taken against one process, as in the course, so the plots show the fall from one
+  process to eight; the dotted limit line is what explains it.
+
+---
+
 ## 2026-11-29 18:30 — the README becomes the one-minute version, with an animated top image
 
 ### Done

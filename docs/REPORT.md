@@ -145,10 +145,9 @@ cores each; gcc 13.3, Open MPI 5.0.5; one process pinned per core, in core order
 69-million-cell points run for 8 to 12 s on 1 to 4 processes and for about 21 s on 8 to 64, and are medians of
 three runs that agree within 1.3%.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="scaling/strong_14255346_dark.png">
-  <img src="scaling/strong_14255346_light.png" alt="Cell updates per second against the number of processes for three problem sizes, in total and per process, with the node's ceiling marked">
-</picture>
+![Strong scaling for three problem sizes: cell updates per second against the number of processes, for the whole run and per process, with the ideal line and one node's measured limit](scaling/strong_14255346.png)
+
+![Weak scaling at 20.5 million cells per process: parallel efficiency on 1, 8, 27, 64 and 125 processes, with one node's measured limit](scaling/weak_14255346.png)
 
 The 69-million-cell problem (r = 6, the working resolution):
 
@@ -180,10 +179,7 @@ The 69-million-cell problem (r = 6, the working resolution):
 - **The answer does not depend on any of this.** The same bytes come out on 1, 8, 27 and 64 processes and for
   three ways of cutting, compared on non-zero data (`CORRECT` lines of `docs/cluster/scaling_14255346.log`).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="scaling/time_14255346_dark.png">
-  <img src="scaling/time_14255346_light.png" alt="Share of a process's time spent updating cells, in MPI calls and copying halo cells, for 1 to 64 processes">
-</picture>
+![Share of a process's time spent updating cells, in MPI calls and copying to and from buffers, for 1 to 128 processes](scaling/time_14255346.png)
 
 On 64 processes about half of a process's time is no longer spent updating cells. A run with a barrier before
 each exchange splits the rest: 57% updating, 8% copying halo cells, 20% moving them, 15% waiting for neighbours.
@@ -221,10 +217,7 @@ Three further measurements (job 14259557, two nodes of the same type; `docs/clus
 
 ### Scores on all 10,000 test digits
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/finding_dark.png">
-  <img src="figures/finding_light.png" alt="For each block, the share of 10,000 unseen digits read correctly: what the cheap design model promised against what the full simulation measured">
-</picture>
+![For each of the nine blocks, the share of 10,000 unseen digits read correctly: what the cheap design model promised and what the full simulation measured](figures/finding.png)
 
 The solver is linear in the input, so one solve per input pixel (196) gives the detector fields of every digit,
 with no sampling error. What remains is the solver's own error; "close calls" are digits whose top two detectors
@@ -371,10 +364,7 @@ digits; only the gentler attempt used held-out digits, as a clean protocol shoul
 
 ### Where the light goes
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="figures/budget_dark.png">
-  <img src="figures/budget_light.png" alt="For each block, the share of the incoming light that reaches the detector plane, leaves through the sides, or is reflected back">
-</picture>
+![For each block, the share of the incoming light that reaches the detector plane, leaves through the sides, or is reflected back](figures/budget.png)
 
 | block | reflected | still in the box just behind the block | reaches the detector plane | lands on a detector | leaves through the sides |
 |---|---|---|---|---|---|
@@ -476,8 +466,8 @@ uv run --no-project --with playwright --with pillow python page/record.py http:/
 
 The last line makes the README's animated image: the page reading two of its test digits (a 7 and a 2), recorded
 frame by frame with the page's clock stepped by the script, so the file does not depend on the machine's speed.
-The three numbers under the recording are added by the script from the result files: the first design's promised
-and measured scores (`artifacts/scores/a0_r6.json`) and the measured score of the block the page shows.
+The row of numbers under the scene is the page's own (the block's score, the number of simulations and the grid
+cells in each), set in larger type for the recording.
 
 For the author's site, which is built with Obsidian Publish and serves only notes and images, `page/obsidian.py`
 stores the page and its data as five PNG attachments (each a valid 1 × 1 image with the file's bytes after the IEND

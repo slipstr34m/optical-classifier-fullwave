@@ -3,7 +3,7 @@
 **A block of clear plastic that reads handwriting with light, and a parallel full-wave simulation that checks
 whether it really would.**
 
-![A handwritten 2 and a handwritten 7 go into the block as light; the light flows through the block and the detector with that digit lights up. Underneath: the first design was promised 90.2% and measured at 21.7%; with the cheap model repaired, the block shown measures 91.5%](docs/figures/hero.webp)
+![A handwritten 2 and a handwritten 7 go into the block as light; the light flows through the block and the detector with that digit lights up. Underneath: 91.5% right on 10,000 digits it never saw; 196 full-wave simulations; 69 million grid cells in each, run on USC's CARC cluster](docs/figures/hero.webp)
 
 *A handwritten digit goes in as a pattern of light, pockets carved into a block of polymer bend it, and the
 brightest of ten detectors is the answer. Simulated, not printed: this is the full-wave solver's light, recorded
@@ -17,10 +17,9 @@ the full wave (the wave equation on a grid, reflections included) is expensive.
 it cannot check against itself. If it is wrong, the block that gets printed does not work, and nothing in the
 design loop says so.
 
-**We find.** A block that the cheap model promised would read 90.2% of handwritten digits reads 21.7% in the
-full-wave solver written for this project (C and MPI, 69 million grid cells). The solver shows what is wrong in
-the cheap model. With that repaired, new blocks read about 87% with air pockets and 91.5% with water-filled ones,
-within three and a half points of their promise.
+**We find.** A block designed on a laptop reads 91.5% of 10,000 unseen handwritten digits in the full-wave solver
+written for this project (C and MPI, 69 million grid cells), where its cheap model promised 91.7%. Getting there
+took the solver: it caught an early design that would have failed and showed what to repair in the cheap model.
 
 **So what.** The expensive solver earns its cost as a referee: it says which cheap model to trust and corrects it
 where it is off. Design stays on a laptop, plus 196 cluster runs per check.
@@ -38,36 +37,44 @@ The [full report](docs/REPORT.md) has every table and the source of every number
    10,000 test digits (about 75 minutes on 32 cores of USC's CARC cluster).
 4. **Repair.** Fix what the referee shows to be wrong in the cheap model, then design and score again.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/evidence_dark.png">
-  <img src="docs/figures/evidence_light.png" alt="Left: the solver's error against exact answers falls as the grid gets finer, to 0.7, 2.2 and 6.7% at the resolution used. Right: cell updates per second on 1 to 64 processes of one node, reaching 83% of the node's measured ceiling">
-</picture>
+## Verification
 
-- **Verified.** On seven layered test blocks with exact answers, the solver's field at the detectors is within 0.7
-  to 2.2% at the resolution used (6.7% for a single lit pixel, the hardest). A test block gives the same bytes on
-  1, 8, 27, 64 and 128 processes.
-- **Parallel.** 18.9 billion cell updates per second on 64 cores: 13 times one process and 83% of that node's
-  measured ceiling, which memory bandwidth sets, not the number of cores. Weak scaling and two nodes:
-  [report](docs/REPORT.md#parallel-behaviour).
+<img src="docs/figures/verification.png" width="560" alt="Error of the solver against exact solutions at 4, 6 and 8 grid cells per half wavelength, for empty space, a solid block and a solid block with one lit pixel, with a 4th-order reference line">
+
+On seven layered test blocks with exact solutions, the solver's field at the detectors is within 0.7 to 2.2% at the
+resolution used for every score, 6 cells per half wavelength (6.7% for a single lit pixel, the hardest). From 4 to
+6 cells the error falls at order 3.2 to 3.8, against the method's 4. A test block gives the same bytes on 1, 8, 27,
+64 and 128 processes.
+
+## Scaling
+
+![Strong scaling: speedup on 1 to 64 processes for 69 million cells, against the ideal and the node's memory-bandwidth limit. Weak scaling: parallel efficiency on 1, 8, 27 and 64 processes at 20.5 million cells per process](docs/figures/scaling.png)
+
+Measured on one 64-core node of USC's CARC cluster. The dotted line is the node's memory-bandwidth limit, found by
+running 64 separate copies of the solver at once: one process alone has a whole memory domain to itself, 64
+processes share eight.
+
+- **Strong scaling** (69 million cells): 13 times faster on 64 processes than on one, which is 83% of that limit.
+- **Weak scaling** (20.5 million cells per process): 76% of that limit on 64 processes.
+
+Two nodes, other problem sizes and where the time goes are in the [report](docs/REPORT.md#parallel-behaviour).
 
 ## Results
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/verdict_dark.png">
-  <img src="docs/figures/verdict_light.png" alt="Six blocks, numbered: what the cheap model promised against what the full-wave solver measured. Row 1: 90.2% promised, 21.7% measured. Row 6: 91.7% promised, 91.5% measured">
-</picture>
+![Six designs: the share of 10,000 unseen test digits read correctly, as the cheap model promised and as the full-wave solver measured. Design 1: 90.2 promised, 21.7 measured. Design 6: 91.7 promised, 91.5 measured](docs/figures/verdict.png)
 
-1. **The verdict** (row 1). The cheap model promised 90.2%. The solver measured 21.7%.
-2. **What was wrong.** Mainly two things in the cheap model: the material it assumes the light travels in (row 2)
-   and how coarsely it samples the voxels' sharp edges (row 4). Row 3 fixes a third, smaller one.
-3. **What was not.** Reflections: they are 7 to 10% of the light in every block, and the repaired model still has
-   none.
-4. **The repair** (rows 4 to 6). A block designed with the repaired model reads 87.4% (86.6% from a second random
-   start), 89.1% after one round of correction by the solver, and 91.5% with water in the pockets. That last one
-   is the version a printer could plausibly make: 98% of its pocket volume connects to the outside, so it can be
-   rinsed and filled.
-5. **How sure.** Counting every close call as wrong, then as right, row 6 reads 90.5% to 92.7%. Rows 1 and 2 were
-   scored with the solver's first version.
+1. **It works.** Design 6 reads 91.5% of 10,000 unseen digits in the full-wave solver, and its cheap model promised
+   91.7%. With air in the pockets, design 4 reads 87.4% (86.6% from a second random start) and design 5, after one
+   round of correction by the solver, 89.1%.
+2. **What the solver caught.** Design 1 read 21.7% where its cheap model promised 90.2%. Mainly two things were
+   wrong in that model: the material it assumes the light travels in (fixed in design 2) and how coarsely it
+   samples the voxels' sharp edges (design 4). Design 3 fixes a third, smaller one.
+3. **What was not the cause.** Reflections: they are 7 to 10% of the light in every block, and the repaired model
+   still has none.
+4. **Why water.** Design 6 is the version a printer could plausibly make: 98% of its pocket volume connects to the
+   outside, so it can be rinsed and filled.
+5. **How sure.** Counting every close call as wrong, then as right, design 6 reads 90.5% to 92.7%. Designs 1 and 2
+   were scored with the solver's first version.
 
 ## Try it
 
@@ -77,8 +84,8 @@ it through the block. The page (`page/`) is drawn from the solver's fields, not 
 ## Not done yet
 
 - A real block. Everything here is simulation: one colour of light, no polarisation, perfectly clear materials.
-- More random starts per design (all but one were designed once), rows 1 and 2 again with the current solver, and
-  a scoring run on a finer grid.
+- More random starts per design (all but one were designed once), designs 1 and 2 again with the current solver,
+  and a scoring run on a finer grid.
 - The solver's exact gradient inside the design loop: its backward run is built and verified, the training loop on
   the cluster is not. And a rule that every pocket connects to the outside.
 
